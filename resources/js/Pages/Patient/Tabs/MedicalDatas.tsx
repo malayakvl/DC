@@ -201,7 +201,7 @@ export default function MedicalDatas({
 
         {element.type === 'psr' && (
           <div className="w-full flex flex-row">
-            <div className="w-1/2">
+            <div className="w-full">
               <ViewPSR psrData={element} />
             </div>
           </div>

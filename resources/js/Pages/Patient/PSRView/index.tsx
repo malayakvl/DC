@@ -1,6 +1,6 @@
-import React, { useRef, useState, useEffect } from 'react';
-import { useDispatch, useSelector } from 'react-redux';
+import React, { useMemo } from 'react';
 import { faMinus, faStar } from '@fortawesome/free-solid-svg-icons';
+import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import Tooth48 from './Tooth48';
 import Tooth47 from './Tooth47';
 import Tooth46 from './Tooth46';
@@ -33,120 +33,326 @@ import Tooth15 from './Tooth15';
 import Tooth16 from './Tooth16';
 import Tooth17 from './Tooth17';
 import Tooth18 from './Tooth18';
-import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
-export default function PSR({ psrData }: { psrData: any }) {
-  const [values] = useState(psrData.length ? psrData.values : []); // Массив для хранения значений
-  const [stars] = useState(psrData.length ?psrData.stars : []); // Массив для хранения звездочек
-  const [minuses] = useState(psrData.length ? psrData.minuses : []); // Массив для хранения звездочек
+interface PsrData {
+  values?: (string | number | null)[];
+  stars?: number[];
+  minuses?: number[];
+}
+
+const ALL_SEXTANTS = [
+  { index: 0, code: 'S1', teeth: '17–14' },
+  { index: 1, code: 'S2', teeth: '13–23' },
+  { index: 2, code: 'S3', teeth: '24–27' },
+  { index: 3, code: 'S6', teeth: '47–44' },
+  { index: 4, code: 'S5', teeth: '43–33' },
+  { index: 5, code: 'S4', teeth: '34–37' },
+];
+
+const PSR_LEGEND = [
+  {
+    code: 0,
+    dot: 'bg-emerald-500',
+    badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    title: 'Код 0:',
+    desc: '<3.5 мм, чорна мітка видна, без кровоточивості та каменю.',
+  },
+  {
+    code: 1,
+    dot: 'bg-lime-500',
+    badge: 'bg-lime-50 text-lime-700 border-lime-200',
+    title: 'Код 1:',
+    desc: '<3.5 мм, є кровоточивість при зондуванні (BOP).',
+  },
+  {
+    code: 2,
+    dot: 'bg-amber-500',
+    badge: 'bg-amber-50 text-amber-700 border-amber-200',
+    title: 'Код 2:',
+    desc: '<3.5 мм, зубний камінь або нависаючі краї пломб.',
+  },
+  {
+    code: 3,
+    dot: 'bg-orange-500',
+    badge: 'bg-orange-50 text-orange-700 border-orange-200',
+    title: 'Код 3:',
+    desc: 'Кишеня 3.5–5.5 мм (чорна зона частково занурена).',
+  },
+  {
+    code: 4,
+    dot: 'bg-rose-500',
+    badge: 'bg-rose-50 text-rose-700 border-rose-200',
+    title: 'Код 4:',
+    desc: 'Кишеня >5.5 мм (чорна зона повністю зникла).',
+  },
+];
+
+const RECOMMENDATIONS: Record<number, { label: string; text: string; tone: string }> = {
+  0: {
+    label: 'Пародонт здоровий',
+    text: 'Підтримуюча індивідуальна гігієна та плановий огляд через 6 місяців.',
+    tone: 'bg-emerald-50 border-emerald-200 text-emerald-800',
+  },
+  1: {
+    label: 'Гінгівіт / кровоточивість',
+    text: 'Рекомендована професійна гігієна та корекція техніки чищення зубів.',
+    tone: 'bg-lime-50 border-lime-200 text-lime-800',
+  },
+  2: {
+    label: 'Над- / під’ясенні відкладення',
+    text: 'Професійне зняття зубних відкладень, полірування пломб, контроль гігієни.',
+    tone: 'bg-amber-50 border-amber-200 text-amber-800',
+  },
+  3: {
+    label: 'Помірні пародонтальні кишені',
+    text: 'Потрібне поглиблене зондування уражених секстантів та пародонтограма.',
+    tone: 'bg-orange-50 border-orange-200 text-orange-800',
+  },
+  4: {
+    label: 'Глибокі пародонтальні кишені',
+    text: 'Показане комплексне пародонтологічне обстеження всієї щелепи (пародонтограма).',
+    tone: 'bg-rose-50 border-rose-200 text-rose-800',
+  },
+};
+
+export default function PSR({ psrData }: { psrData?: PsrData | null }) {
+  const values = psrData?.values ?? [];
+  const stars = psrData?.stars ?? [];
+  const minuses = psrData?.minuses ?? [];
+
+  const summary = useMemo(() => {
+    const numericValues = [0, 1, 2, 3, 4, 5]
+      .map((i) =>
+        values[i] !== null && values[i] !== undefined && values[i] !== '' ? Number(values[i]) : null
+      )
+      .filter((v): v is number => v !== null && !Number.isNaN(v));
+
+    const maxCode = numericValues.length ? Math.max(...numericValues) : null;
+    const presentCodes = new Set(numericValues);
+    const starsCount = [0, 1, 2, 3, 4, 5].filter((i) => stars[i] === 1).length;
+    const affectedCount = numericValues.filter((v) => v > 0).length;
+
+    const attentionSextants = ALL_SEXTANTS.filter(({ index }) => {
+      const val = Number(values[index]);
+      return (!Number.isNaN(val) && val >= 3) || stars[index] === 1;
+    });
+
+    return { maxCode, presentCodes, starsCount, affectedCount, attentionSextants };
+  }, [values, stars]);
+
+  const renderSextantRow = (sextants: typeof ALL_SEXTANTS) => (
+    <div className="grid grid-cols-3 gap-3 my-2.5 max-w-[420px] mx-auto">
+      {sextants.map(({ index, code, teeth }) => {
+        const val = values[index];
+        const hasStar = stars[index] === 1;
+        const hasMinus = minuses[index] === 1;
+
+        return (
+          <div
+            key={index}
+            className="rounded-xl border border-slate-200/80 bg-white px-3 py-2 text-center shadow-2xs"
+          >
+            <div className="text-[11px] font-medium text-slate-400 whitespace-nowrap">
+              {code} ({teeth})
+            </div>
+            <div className="psr-view-value text-lg font-bold text-slate-800 my-0.5 leading-tight">
+              {val !== null && val !== undefined && val !== '' ? val : '—'}
+            </div>
+            <div className="h-[1px] w-10 mx-auto bg-slate-200 my-1.5" />
+            <div className="flex items-center justify-center gap-3 text-xs">
+              <span className={`c-gray ${hasMinus ? 'active text-amber-500' : 'text-slate-300'}`}>
+                <FontAwesomeIcon icon={faMinus} />
+              </span>
+              <span className={`c-gray ${hasStar ? 'active text-purple-600' : 'text-slate-300'}`}>
+                <FontAwesomeIcon icon={faStar} />
+              </span>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+
+  const rec = summary.maxCode !== null ? RECOMMENDATIONS[summary.maxCode] : null;
 
   return (
-    <div className="w-full scroll-x">
-      <section className="psr-jaw-up">
-        <svg
-          version="1.1"
-          xmlns="http://www.w3.org/2000/svg"
-          xmlnsXlink="http://www.w3.org/1999/xlink"
-          x="0px"
-          y="0px"
-          viewBox="0 0 2085 550"
-          xmlSpace="preserve"
-        >
-          <Tooth28 />
-          <Tooth27 psrValue={values[2]} psrStar={stars[2]} />
-          <Tooth26 psrValue={values[2]} psrStar={stars[2]} />
-          <Tooth25 psrValue={values[2]} psrStar={stars[2]} />
-          <Tooth24 psrValue={values[2]} psrStar={stars[2]} />
-          <Tooth23 psrValue={values[1]} psrStar={stars[1]} />
-          <Tooth22 psrValue={values[1]} psrStar={stars[1]} />
-          <Tooth21 psrValue={values[1]} psrStar={stars[1]} />
-          <Tooth11 psrValue={values[1]} psrStar={stars[1]} />
-          <Tooth12 psrValue={values[1]} psrStar={stars[1]} />
-          <Tooth13 psrValue={values[1]} psrStar={stars[1]} />
-          <Tooth14 psrValue={values[0]} psrStar={stars[0]} />
-          <Tooth15 psrValue={values[0]} psrStar={stars[0]} />
-          <Tooth16 psrValue={values[0]} psrStar={stars[0]} />
-          <Tooth17 psrValue={values[0]} psrStar={stars[0]} />
-          <Tooth18 />
-        </svg>
-      </section>
-      <div className="clearfix" />
-      <div className="flex flex-row psr-b-inputs" style={{ margin: '15px 0', height: '32px' }}>
-        <div
-          style={{ maxWidth: '450px', margin: 'auto' }}
-          className=" flex flex-row max-w-[650px] pl-[20px]"
-        >
-          <div className="flex">
-            {[0, 1, 2].map((index) => (
-              <div className={`text-center grid mr-[${index != 2 ? 6 : ''}0px] mt-[10px]`}>
-                <span className={'psr-view-value'}>{values[index]}</span>
-                <div>
-                  <span className={`c-gray ${minuses[index] === 1 ? 'active' : ''}`}>
-                    <FontAwesomeIcon icon={faMinus} className="mr-3" />
-                  </span>
-                  <span className={`c-gray ${stars[index] === 1 ? 'active' : ''}`}>
-                    <FontAwesomeIcon icon={faStar} className="mr-3" />
-                  </span>
-                </div>
-                <div className="clearfix" />
-              </div>
-            ))}
-          </div>
+    <div className="w-full grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+      {/* Левая колонка: дуги зубов + матрица секстантов */}
+      <div className="xl:col-span-7 rounded-2xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-2xs">
+        <section className="psr-jaw-up max-w-[680px] mx-auto">
+          <svg
+            className="w-full h-auto block"
+            version="1.1"
+            xmlns="http://www.w3.org/2000/svg"
+            xmlnsXlink="http://www.w3.org/1999/xlink"
+            viewBox="0 0 2085 550"
+            xmlSpace="preserve"
+          >
+            <Tooth28 />
+            <Tooth27 psrValue={values[2]} psrStar={stars[2]} />
+            <Tooth26 psrValue={values[2]} psrStar={stars[2]} />
+            <Tooth25 psrValue={values[2]} psrStar={stars[2]} />
+            <Tooth24 psrValue={values[2]} psrStar={stars[2]} />
+            <Tooth23 psrValue={values[1]} psrStar={stars[1]} />
+            <Tooth22 psrValue={values[1]} psrStar={stars[1]} />
+            <Tooth21 psrValue={values[1]} psrStar={stars[1]} />
+            <Tooth11 psrValue={values[1]} psrStar={stars[1]} />
+            <Tooth12 psrValue={values[1]} psrStar={stars[1]} />
+            <Tooth13 psrValue={values[1]} psrStar={stars[1]} />
+            <Tooth14 psrValue={values[0]} psrStar={stars[0]} />
+            <Tooth15 psrValue={values[0]} psrStar={stars[0]} />
+            <Tooth16 psrValue={values[0]} psrStar={stars[0]} />
+            <Tooth17 psrValue={values[0]} psrStar={stars[0]} />
+            <Tooth18 />
+          </svg>
+        </section>
+
+        <div className="my-4">
+          {renderSextantRow(ALL_SEXTANTS.slice(0, 3))}
+          {renderSextantRow(ALL_SEXTANTS.slice(3, 6))}
         </div>
-      </div>
-      <div className="clearfix" />
-      <div className="flex flex-row psr-b-inputs" style={{ margin: '45px 0', height: '32px' }}>
-        <div
-          style={{ maxWidth: '450px', margin: 'auto' }}
-          className=" flex flex-row max-w-[650px] pl-[20px]"
-        >
-          <div className="flex">
-            {[3, 4, 5].map((index) => (
-              <div className={`text-center grid mr-[${index != 2 ? 6 : ''}0px] mt-[10px]`}>
-                <span className={'psr-view-value'}>{values[index]}</span>
-                <div>
-                  <span className={'c-gray'}>
-                    <FontAwesomeIcon icon={faMinus} className="mr-3" />
-                  </span>
-                  <span className={`c-gray ${stars[index] === 1 ? 'active' : ''}`}>
-                    <FontAwesomeIcon icon={faStar} className="mr-3" />
-                  </span>
-                </div>
-                <div className="clearfix" />
-              </div>
-            ))}
-          </div>
-        </div>
+
+        <section className="psr-jaw-down max-w-[680px] mx-auto">
+          <svg
+            className="w-full h-auto block"
+            version="1.1"
+            xmlns="http://www.w3.org/2000/svg"
+            xmlnsXlink="http://www.w3.org/1999/xlink"
+            viewBox="0 1002.9 2085 550"
+            xmlSpace="preserve"
+          >
+            <Tooth48 />
+            <Tooth47 psrValue={values[3]} psrStar={stars[3]} />
+            <Tooth46 psrValue={values[3]} psrStar={stars[3]} />
+            <Tooth45 psrValue={values[3]} psrStar={stars[3]} />
+            <Tooth44 psrValue={values[3]} psrStar={stars[3]} />
+            <Tooth43 psrValue={values[4]} psrStar={stars[4]} />
+            <Tooth42 psrValue={values[4]} psrStar={stars[4]} />
+            <Tooth41 psrValue={values[4]} psrStar={stars[4]} />
+            <Tooth31 psrValue={values[4]} psrStar={stars[4]} />
+            <Tooth32 psrValue={values[4]} psrStar={stars[4]} />
+            <Tooth33 psrValue={values[4]} psrStar={stars[4]} />
+            <Tooth34 psrValue={values[4]} psrStar={stars[4]} />
+            <Tooth35 psrValue={values[5]} psrStar={stars[5]} />
+            <Tooth36 psrValue={values[5]} psrStar={stars[5]} />
+            <Tooth37 psrValue={values[5]} psrStar={stars[5]} />
+            <Tooth38 />
+          </svg>
+        </section>
       </div>
 
-      <section className="psr-jaw-down">
-        <svg
-          version="1.1"
-          xmlns="http://www.w3.org/2000/svg"
-          xmlnsXlink="http://www.w3.org/1999/xlink"
-          x="0px"
-          y="0px"
-          viewBox="0 1002.9 2085 550"
-          xmlSpace="preserve"
-        >
-          <Tooth48 />
-          <Tooth47 psrValue={values[3]} psrStar={stars[3]} />
-          <Tooth46 psrValue={values[3]} psrStar={stars[3]} />
-          <Tooth45 psrValue={values[3]} psrStar={stars[3]} />
-          <Tooth44 psrValue={values[3]} psrStar={stars[3]} />
-          <Tooth43 psrValue={values[4]} psrStar={stars[4]} />
-          <Tooth42 psrValue={values[4]} psrStar={stars[4]} />
-          <Tooth41 psrValue={values[4]} psrStar={stars[4]} />
-          <Tooth31 psrValue={values[4]} psrStar={stars[4]} />
-          <Tooth32 psrValue={values[4]} psrStar={stars[4]} />
-          <Tooth33 psrValue={values[4]} psrStar={stars[4]} />
-          <Tooth34 psrValue={values[4]} psrStar={stars[4]} />
-          <Tooth35 psrValue={values[5]} psrStar={stars[5]} />
-          <Tooth36 psrValue={values[5]} psrStar={stars[5]} />
-          <Tooth37 psrValue={values[5]} psrStar={stars[5]} />
-          <Tooth38 />
-        </svg>
-      </section>
+      {/* Правая колонка: клиническое резюме + шкала ВООЗ */}
+      <div className="xl:col-span-5 flex flex-col gap-5 min-w-0">
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+          <div className="flex items-center justify-between gap-3 mb-4">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+              Клінічне резюме PSR
+            </h3>
+            {summary.maxCode !== null && (
+              <span
+                className={`shrink-0 whitespace-nowrap inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${
+                  PSR_LEGEND[summary.maxCode]?.badge
+                }`}
+              >
+                Макс. код: {summary.maxCode}
+              </span>
+            )}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2.5 mb-4">
+            <div className="rounded-xl bg-slate-50 px-2.5 py-2.5 text-center">
+              <div className="text-lg font-bold text-slate-800 leading-snug">
+                {summary.maxCode !== null ? summary.maxCode : '—'}
+              </div>
+              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">Макс. бал</div>
+            </div>
+            <div className="rounded-xl bg-slate-50 px-2.5 py-2.5 text-center">
+              <div className="text-lg font-bold text-slate-800 leading-snug">
+                {summary.affectedCount} / 6
+              </div>
+              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">Змінені зони</div>
+            </div>
+            <div className="rounded-xl bg-slate-50 px-2.5 py-2.5 text-center">
+              <div className="text-lg font-bold text-purple-600 leading-snug">
+                {summary.starsCount}
+              </div>
+              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">Символ (*)</div>
+            </div>
+          </div>
+
+          {summary.attentionSextants.length > 0 && (
+            <div className="mb-4">
+              <div className="text-xs font-medium text-slate-500 mb-2">
+                Секстанти підвищеної уваги:
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {summary.attentionSextants.map(({ index, code, teeth }) => {
+                  const val = Number(values[index]);
+                  const hasStar = stars[index] === 1;
+                  const badgeStyle =
+                    !Number.isNaN(val) && PSR_LEGEND[val]
+                      ? PSR_LEGEND[val].badge
+                      : 'bg-slate-100 text-slate-700 border-slate-200';
+
+                  return (
+                    <span
+                      key={index}
+                      className={`whitespace-nowrap inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-medium ${badgeStyle}`}
+                    >
+                      <span>{code}</span>
+                      <span className="opacity-75">({teeth})</span>
+                      <strong className="ml-0.5">
+                        — {values[index]}
+                        {hasStar ? '*' : ''}
+                      </strong>
+                    </span>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {rec && (
+            <div className={`rounded-xl border p-3.5 text-xs leading-relaxed ${rec.tone}`}>
+              <div className="font-semibold mb-0.5">{rec.label}</div>
+              <div className="opacity-90">{rec.text}</div>
+            </div>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 text-center mb-4">
+            Шкала кодів PSR (ВООЗ)
+          </h3>
+
+          <ul className="space-y-2.5 text-xs text-slate-600">
+            {PSR_LEGEND.map((item) => {
+              const isPresent = summary.presentCodes.has(item.code);
+              return (
+                <li
+                  key={item.code}
+                  className={`flex items-start gap-2.5 rounded-lg px-2 py-1 transition-opacity ${
+                    isPresent ? 'bg-slate-50/90 font-medium text-slate-800' : 'opacity-65'
+                  }`}
+                >
+                  <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${item.dot}`} />
+                  <span>
+                    <strong className="text-slate-900">{item.title}</strong> {item.desc}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div className="mt-3 pt-3 border-t border-slate-100 flex items-start gap-2.5 px-2 text-xs text-slate-600">
+            <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-purple-600" />
+            <span>
+              <strong className="text-slate-900">Символ (*):</strong> Фуркації, рухомість II–III
+              ст., рецесія ≥3.5 мм.
+            </span>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }

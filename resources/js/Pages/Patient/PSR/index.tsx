@@ -38,6 +38,9 @@ import Tooth18 from './Tooth18';
 
 import { getPsrDataSelector } from '../../../Redux/Formula/selectors';
 import { setPsrValues } from '../../../Redux/Formula';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import lngFormula from '@/Lang/Formula/translation';
 
 const SEXTANT_META = [
   { index: 0, code: 'S1', teeth: '17–14', jaw: 'upper' },
@@ -66,6 +69,11 @@ export default function PSR() {
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
   const dispatch = useDispatch();
   const psrDefData = useSelector(getPsrDataSelector);
+  const appLang = useSelector(appLangSelector);
+  const msgFormula = new Lang({
+    messages: lngFormula,
+    locale: appLang,
+  });
 
   useEffect(() => {
     if (psrDefData) {
@@ -401,11 +409,11 @@ export default function PSR() {
           {/* Центральна матриця секстантів */}
           <div className="my-5 p-4 bg-slate-50/90 rounded-2xl border border-slate-200/80">
             <div className="flex items-center justify-between text-[11px] font-semibold text-slate-400 mb-3 px-1">
-              <span>Правий сектор (R)</span>
+              <span>{msgFormula.get('formula.prs_right_sector')}</span>
               <span className="text-teal-700 uppercase tracking-wider font-bold">
-                Матриця балів PSR
+                {msgFormula.get('formula.psr_matrix')}
               </span>
-              <span>Лівий сектор (L)</span>
+              <span>{msgFormula.get('formula.psr_left_sector')}</span>
             </div>
 
             <div className="grid grid-cols-3 gap-3 max-w-xl mx-auto">
@@ -458,10 +466,10 @@ export default function PSR() {
           <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Швидке введення
+                {msgFormula.get('formula.quick_show')}
               </span>
               <span className="text-xs font-semibold px-2 py-0.5 rounded bg-teal-50 text-teal-700 border border-teal-200">
-                Секстант {activeMeta.code} ({activeMeta.teeth})
+                {msgFormula.get('formula.label_sectant')} {activeMeta.code} ({activeMeta.teeth})
               </span>
             </div>
 
@@ -469,27 +477,27 @@ export default function PSR() {
               {[
                 {
                   score: '0',
-                  label: 'Здоровий',
+                  label: msgFormula.get('formula.label_health'),
                   cls: 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100',
                 },
                 {
                   score: '1',
-                  label: 'Кровотеча',
+                  label: msgFormula.get('formula.label_bleeding'),
                   cls: 'bg-lime-50 border-lime-200 text-lime-800 hover:bg-lime-100',
                 },
                 {
                   score: '2',
-                  label: 'Камінь',
+                  label: msgFormula.get('formula.label_tartar'),
                   cls: 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100',
                 },
                 {
                   score: '3',
-                  label: '3.5–5.5 мм',
+                  label: msgFormula.get('formula.label_3mm'),
                   cls: 'bg-orange-50 border-orange-200 text-orange-800 hover:bg-orange-100',
                 },
                 {
                   score: '4',
-                  label: '> 5.5 мм',
+                  label: msgFormula.get('formula.label_5mm'),
                   cls: 'bg-rose-50 border-rose-200 text-rose-800 hover:bg-rose-100',
                 },
               ].map((btn) => (
@@ -514,7 +522,9 @@ export default function PSR() {
                 }`}
               >
                 <FontAwesomeIcon icon={faStar} />
-                <span className="text-[10px] font-medium mt-0.5">Символ *</span>
+                <span className="text-[10px] font-medium mt-0.5">
+                  {msgFormula.get('formula.label_star')}
+                </span>
               </button>
             </div>
           </div>
@@ -522,49 +532,51 @@ export default function PSR() {
           {/* Шкала кодів PSR */}
           <div className="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-800 mb-3">
-              Шкала кодів PSR (ВООЗ)
+              {msgFormula.get('formula.scale_codes')}
             </h3>
             <ul className="space-y-2 text-xs text-slate-600">
               <li className="flex items-start gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1 shrink-0" />
                 <span>
-                  <strong className="text-slate-800">Код 0:</strong> &lt;3.5 мм, чорна мітка видна,
-                  без кровоточивості та каменю.
+                  <strong className="text-slate-800">{msgFormula.get('formula.code_0')}:</strong>{' '}
+                  &lt;{msgFormula.get('formula.code_0_description')}
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-lime-500 mt-1 shrink-0" />
                 <span>
-                  <strong className="text-slate-800">Код 1:</strong> &lt;3.5 мм, є кровоточивість
-                  при зондуванні (BOP).
+                  <strong className="text-slate-800">{msgFormula.get('formula.code_1')}:</strong>{' '}
+                  &lt;{msgFormula.get('formula.code_1_description')}
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-500 mt-1 shrink-0" />
                 <span>
-                  <strong className="text-slate-800">Код 2:</strong> &lt;3.5 мм, зубний камінь або
-                  нависаючі краї пломб.
+                  <strong className="text-slate-800">{msgFormula.get('formula.code_2')}:</strong>{' '}
+                  &lt;{msgFormula.get('formula.code_2_description')}
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-orange-500 mt-1 shrink-0" />
                 <span>
-                  <strong className="text-slate-800">Код 3:</strong> Кишеня 3.5–5.5 мм (чорна зона
-                  частково занурена).
+                  <strong className="text-slate-800">{msgFormula.get('formula.code_3')}:</strong>{' '}
+                  {msgFormula.get('formula.code_3_description')}
                 </span>
               </li>
               <li className="flex items-start gap-2">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-500 mt-1 shrink-0" />
                 <span>
-                  <strong className="text-slate-800">Код 4:</strong> Кишеня &gt;5.5 мм (чорна зона
-                  повністю зникла).
+                  <strong className="text-slate-800">{msgFormula.get('formula.code_4')}:</strong>{' '}
+                  {msgFormula.get('formula.code_4_description')}
                 </span>
               </li>
               <li className="flex items-start gap-2 pt-1.5 border-t border-slate-100">
                 <span className="w-2.5 h-2.5 rounded-full bg-purple-600 mt-1 shrink-0" />
                 <span>
-                  <strong className="text-purple-700">Символ (*):</strong> Фуркації, рухомість
-                  II–III ст., рецесія ≥3.5 мм.
+                  <strong className="text-purple-700">
+                    {msgFormula.get('formula.code_star')}:
+                  </strong>{' '}
+                  {msgFormula.get('formula.code_star_description')}
                 </span>
               </li>
             </ul>
@@ -572,7 +584,7 @@ export default function PSR() {
 
           {/* Клінічний висновок */}
           <div
-            className={`rounded-2xl border p-4 transition-colors ${
+            className={`rounded-2xl border p-4 transition-colors hidden ${
               diagnosis.tone === 'danger'
                 ? 'bg-rose-50/80 border-rose-200 text-rose-950'
                 : diagnosis.tone === 'warning'
