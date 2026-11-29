@@ -454,6 +454,8 @@ class ClinicSchemaService
                 estimated_duration character varying(100), -- напр. 3-4 місяці
                 notes text,
                 source_formula_treatment_id bigint REFERENCES patient_treatments(id) ON DELETE SET NULL, -- з якої формули підтягували патології
+                attached_treatment_data_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+                attached_document_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
                 created_by bigint,
                 approved_at timestamp without time zone,
                 created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,

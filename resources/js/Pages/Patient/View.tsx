@@ -30,6 +30,8 @@ export default function index({
   actData,
   visitsData,
   documentsData,
+  treatmentPlans,
+  priceCategories,
 }: {
   clinicData: any;
   patientData: any;
@@ -44,6 +46,8 @@ export default function index({
   actData: any;
   visitsData?: any;
   documentsData?: any;
+  treatmentPlans: any;
+  priceCategories: any;
 }) {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const dispatch = useAppDispatch();
@@ -53,7 +57,6 @@ export default function index({
     messages: lngPatient,
     locale: appLang,
   });
-
   // eslint-disable-next-line react-hooks/rules-of-hooks
   // const [globalDiscountType] = useState('percent');
   // eslint-disable-next-line react-hooks/rules-of-hooks
@@ -163,7 +166,12 @@ export default function index({
             )}
             {tab === 'plans' && (
               <>
-                <Plans patientData={patientData} typeTab={typeTab} />
+                <Plans
+                  patientData={patientData}
+                  treatmentPlans={treatmentPlans}
+                  priceCategories={priceCategories}
+                  services={services}
+                />
               </>
             )}
             {tab === 'visits' && (

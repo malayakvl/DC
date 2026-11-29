@@ -1,12 +1,13 @@
 import AuthenticatedLayout from '../../../Layouts/AuthenticatedLayout';
 import React, { useMemo, useState } from 'react';
 import Lang from 'lang.js';
-import lngPatient from '../../../Lang/Patient/translation';
+import lngPlan from '../../../Lang/Plan/translation';
 import { useSelector } from 'react-redux';
 import { appLangSelector } from '../../../Redux/Layout/selectors';
 import { Head, router } from '@inertiajs/react';
 import StickyFormFooter from '@/Components/Common/StickyFormFooter';
 import Details from '@/Pages/Patient/Partials/Details';
+import StageModal from '@/Pages/Patient/TreatmentPlan/StageModal';
 
 interface PriceCategory {
   id: number;
@@ -59,32 +60,6 @@ interface TreatmentStage {
   items: StageService[];
 }
 
-const PLAN_PRESETS = [
-  {
-    id: 'rehab',
-    label: 'Комплексна реабілітація (терапія + хірургія + ортопедія)',
-    title: 'Комплексна реабілітація',
-    recommendedCategoryIds: [4, 5, 6, 7],
-  },
-  {
-    id: 'sanation',
-    label: 'Тотальна санація та підготовка',
-    title: 'Тотальна санація та підготовка',
-    recommendedCategoryIds: [2, 3, 4, 5],
-  },
-  {
-    id: 'aligners',
-    label: 'Ортодонтичне вирівнювання елайнерами',
-    title: 'Ортодонтичне вирівнювання елайнерами',
-    recommendedCategoryIds: [2, 3, 4],
-  },
-  {
-    id: 'all-on-x',
-    label: 'Імплантація All-on-4 / All-on-6',
-    title: 'Імплантація All-on-4 / All-on-6',
-    recommendedCategoryIds: [2, 6, 7],
-  },
-];
 
 const STAGE_TITLE_PRESETS = [
   'Обстеження та діагностика',
@@ -142,24 +117,29 @@ const DOC_CATEGORY_LABELS: Record<string, string> = {
 };
 
 export default function Create({
-                                 patientData,
-                                 clinicData,
-                                 curators = [],
-                                 priceCategories = [],
-                                 services = {},
-                                 treatmentData = [],
-                                 documentsData = [],
-                               }: {
+  patientData,
+  clinicData,
+  curators = [],
+  priceCategories = [],
+  services = {},
+  treatmentData = [],
+  documentsData = [],
+}: {
   patientData: any;
   clinicData: any;
-  curators?: { id: number | string; name: string; specialization?: string }[];
+  curators?: {
+    id: number | string;
+    first_name: string;
+    last_name: string;
+    specialization?: string;
+  }[];
   priceCategories?: PriceCategory[];
   services?: Record<number, PriceService[]>;
   treatmentData?: TreatmentRecordItem[];
   documentsData?: DocumentRecordItem[];
 }) {
   const appLang = useSelector(appLangSelector);
-  const msg = new Lang({ messages: lngPatient, locale: appLang });
+  const msg = new Lang({ messages: lngPlan, locale: appLang });
 
   // Крок 1: Базова інформація плану
   const [title, setTitle] = useState('');
@@ -189,9 +169,40 @@ export default function Create({
   const [processing, setProcessing] = useState(false);
   const [recentlySuccessful, setRecentlySuccessful] = useState(false);
 
+
+  const PLAN_PRESETS = [
+    {
+      id: 'rehab',
+      label: msg.get('plan.rehab_label'),
+      title: msg.get('plan.rehab_title'),
+      recommendedCategoryIds: [4, 5, 6, 7],
+    },
+    {
+      id: 'sanation',
+      label: msg.get('plan.sanation_label'),
+      title: msg.get('plan.sanation_title'),
+      recommendedCategoryIds: [2, 3, 4, 5],
+    },
+    {
+      id: 'aligners',
+      label: msg.get('plan.aligners_label'),
+      title: msg.get('plan.aligners_label'),
+      recommendedCategoryIds: [2, 3, 4],
+    },
+    {
+      id: 'all-on-x',
+      label: msg.get('plan.all-on-x_label'),
+      title: msg.get('plan.all-on-x_title'),
+      recommendedCategoryIds: [2, 6, 7],
+    },
+  ];
+
   // Відфільтровані діагностичні записи (тільки formula та perio, без stage)
   const diagnosticRecords = useMemo(
-    () => treatmentData.filter((item) => item.type === 'formula' || item.type === 'perio'),
+    () =>
+      treatmentData.filter(
+        (item) => item.type === 'formula' || item.type === 'perio' || item.type === 'psr'
+      ),
     [treatmentData]
   );
 
@@ -342,16 +353,16 @@ export default function Create({
 
   return (
     <AuthenticatedLayout header={<Head />}>
-      <Head title="Створення нового плану лікування" />
+      <Head title={msg.get('plan.title.create')} />
       <div className="py-0">
         <div className="p-4 sm:p-4 mb-16 content-data bg-content space-y-4">
           <Details patientData={patientData} clinicData={clinicData} showSubTab={false} />
 
           <div>
             <h1 className="text-xl font-bold text-on-surface tracking-tight">
-              Створення нового плану лікування
+              {msg.get('plan.title.create')}
             </h1>
-            <p className="text-xs text-on-surface-variant">Новий клінічний протокол пацієнта</p>
+            <p className="text-xs text-on-surface-variant">{msg.get('plan.protocol')}</p>
           </div>
 
           {/* КРОК 1: Базова інформація плану */}
@@ -361,10 +372,11 @@ export default function Create({
                 <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-mono text-xs flex items-center justify-center font-bold">
                   1
                 </span>
-                <h3 className="text-sm font-bold text-slate-900">Базова інформація плану</h3>
+                <h3 className="text-sm font-bold text-slate-900">{msg.get('plan.base_info')}</h3>
               </div>
               <span className="text-xs text-slate-500 font-mono">
-                Поля з <span className="text-rose-500 font-bold">*</span> обов`язкові
+                {msg.get('plan.required_tips')} <span className="text-rose-500 font-bold">*</span>{' '}
+                {msg.get('plan.required_tips2')}
               </span>
             </div>
 
@@ -374,7 +386,7 @@ export default function Create({
                   htmlFor="plan-name-input"
                   className="block text-xs font-semibold text-slate-700"
                 >
-                  Назва плану лікування <span className="text-rose-500 font-bold">*</span>
+                  {msg.get('plan.label_name')} <span className="text-rose-500 font-bold">*</span>
                 </label>
                 <span className="text-xs font-mono text-slate-500">{title.length} / 120</span>
               </div>
@@ -384,13 +396,13 @@ export default function Create({
                 maxLength={120}
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
-                placeholder="Вкажіть клінічну назву курсу лікування..."
+                placeholder={msg.get('plan.placeholder_name')}
                 className="w-full bg-white text-slate-900 text-sm font-medium rounded-lg px-3.5 py-2.5 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500"
               />
 
               <div className="pt-1.5 space-y-1.5">
                 <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider block">
-                  Швидкі клінічні пресети назв:
+                  {msg.get('plan.quick_presets')}:
                 </span>
                 <div className="flex flex-wrap gap-2">
                   {PLAN_PRESETS.map((preset) => {
@@ -420,7 +432,7 @@ export default function Create({
 
             <div className="pt-3 border-t border-slate-100">
               <span className="block text-xs font-semibold text-slate-700 mb-2.5">
-                Вибір типу та клінічного пріоритету плану:
+                {msg.get('plan.select_type')}:
               </span>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <button
@@ -446,14 +458,14 @@ export default function Create({
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-slate-900">
-                        Оптимальний план (План А)
+                        {msg.get('plan.optimal_title')}
                       </span>
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase bg-teal-100 text-teal-800">
-                        Рекомендовано
+                        {msg.get('plan.optimal_recommend')}
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">
-                      Рекомендований клінічний протокол, повне відновлення функції та естетики.
+                      {msg.get('plan.optimal_description')}
                     </p>
                   </div>
                 </button>
@@ -481,14 +493,14 @@ export default function Create({
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-bold text-slate-900">
-                        Альтернативний план (План Б)
+                        {msg.get('plan.alternate_title')}
                       </span>
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold font-mono uppercase bg-slate-100 text-slate-700">
-                        Поетапний / Оптимізація бюджету
+                        {msg.get('plan.alternate_recommend')}
                       </span>
                     </div>
                     <p className="text-xs text-slate-600 leading-relaxed">
-                      Поетапний варіант або оптимізація стартового бюджету під можливості пацієнта.
+                      {msg.get('plan.alternate_description')}
                     </p>
                   </div>
                 </button>
@@ -502,27 +514,26 @@ export default function Create({
               <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-mono text-xs flex items-center justify-center font-bold">
                 2
               </span>
-              <h3 className="text-sm font-bold text-slate-900">
-                Клінічні параметри та прикріплення даних пацієнта
-              </h3>
+              <h3 className="text-sm font-bold text-slate-900">{msg.get('plan.clinic_params')}</h3>
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-slate-700">
-                  Лікар-куратор <span className="text-rose-500 font-bold">*</span>
+                  {msg.get('plan.label_doctor')} <span className="text-rose-500 font-bold">*</span>
                 </label>
                 <select
                   value={curatorId}
                   onChange={(e) => setCuratorId(e.target.value)}
                   className="w-full bg-white text-slate-900 text-sm font-medium rounded-lg px-3 py-2.5 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 >
+                  <option value="">{msg.get('plan.select_doctor')}</option>
                   {curators.length === 0 ? (
-                    <option value="">Оберіть лікаря-куратора</option>
+                    <option value="">{msg.get('plan.select_doctor')}</option>
                   ) : (
                     curators.map((c) => (
                       <option key={c.id} value={String(c.id)}>
-                        {c.name}
+                        {c.first_name} {c.last_name}
                         {c.specialization ? ` (${c.specialization})` : ''}
                       </option>
                     ))
@@ -532,17 +543,17 @@ export default function Create({
 
               <div className="space-y-1.5">
                 <label className="block text-xs font-semibold text-slate-700">
-                  Орієнтовний термін реалізації
+                  {msg.get('plan.label_termins')}
                 </label>
                 <select
                   value={duration}
                   onChange={(e) => setDuration(e.target.value)}
                   className="w-full bg-white text-slate-900 text-sm font-medium rounded-lg px-3 py-2.5 border border-slate-300 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 >
-                  <option value="1–2 місяці">1–2 місяці</option>
-                  <option value="3–6 місяців (поетапно)">3–6 місяців (поетапно)</option>
-                  <option value="6–12 місяців">6–12 місяців</option>
-                  <option value="Понад 1 рік">Понад 1 рік</option>
+                  <option value="1-2-month">{msg.get('plan.1-2-month')}</option>
+                  <option value="3–6-month">{msg.get('plan.3–6-month')}</option>
+                  <option value="6–12-month">{msg.get('plan.6–12-month')}</option>
+                  <option value="more-year">{msg.get('plan.more-year')}</option>
                 </select>
               </div>
             </div>
@@ -553,19 +564,17 @@ export default function Create({
               <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h4 className="font-semibold text-xs text-slate-800">
-                    Зубна формула та Періо-карта (ПСР)
+                    {msg.get('plan.title_treatment')}
                   </h4>
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">
-                    {selectedTreatmentIds.length} обрано
+                    {selectedTreatmentIds.length} {msg.get('plan.selected')}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  Необов'язково. Оберіть наявні записи обстеження з картки пацієнта:
-                </p>
+                <p className="text-[11px] text-slate-500">{msg.get('plan.non_required')}:</p>
 
                 {diagnosticRecords.length === 0 ? (
                   <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-500">
-                    У пацієнта ще немає збереженої зубної формули чи періо-карти.
+                    {msg.get('plan.no_patient_data')}.
                   </div>
                 ) : (
                   <div className="space-y-2">
@@ -573,10 +582,10 @@ export default function Create({
                       const checked = selectedTreatmentIds.includes(rec.id);
                       const typeBadge =
                         rec.type === 'formula'
-                          ? 'Зубна формула'
+                          ? msg.get('plan.type_formula')
                           : rec.type === 'perio'
-                            ? 'Періо / ПСР'
-                            : rec.type;
+                            ? msg.get('plan.type_perio')
+                            : msg.get('plan.type_psr');
                       return (
                         <label
                           key={rec.id}
@@ -599,7 +608,7 @@ export default function Create({
                               </div>
                               {rec.treatment_date && (
                                 <div className="text-[11px] text-slate-500">
-                                  Дата огляду: {rec.treatment_date}
+                                  {msg.get('plan.date_view')}: {rec.treatment_date}
                                 </div>
                               )}
                             </div>
@@ -618,19 +627,17 @@ export default function Create({
               <div className="border border-slate-200 rounded-xl p-4 bg-slate-50/50 space-y-2.5">
                 <div className="flex items-center justify-between">
                   <h4 className="font-semibold text-xs text-slate-800">
-                    Документи та клінічні знімки пацієнта
+                    {msg.get('plan.patient_docs')}
                   </h4>
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-teal-100 text-teal-800">
-                    {selectedDocumentIds.length} прикріплено
+                    {selectedDocumentIds.length} {msg.get('plan.attach')}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-500">
-                  Необов'язково. Оберіть завантажені файли з вкладки Документи:
-                </p>
+                <p className="text-[11px] text-slate-500">{msg.get('plan.non_required_docs')}:</p>
 
                 {documentsData.length === 0 ? (
                   <div className="rounded-lg border border-slate-200 bg-white p-3 text-xs text-slate-500">
-                    У вкладці Документи ще немає завантажених знімків чи файлів.
+                    {msg.get('plan.empty_docs')}.
                   </div>
                 ) : (
                   <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
@@ -692,10 +699,10 @@ export default function Create({
                   3
                 </span>
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900">Клінічні етапи плану</h3>
-                  <p className="text-xs text-slate-500">
-                    Зуби та послуги з прайсу додаються всередині кожного окремого етапу
-                  </p>
+                  <h3 className="text-sm font-bold text-slate-900">
+                    {msg.get('plan.clinic_stages')}
+                  </h3>
+                  <p className="text-xs text-slate-500">{msg.get('plan.data_stages')}</p>
                 </div>
               </div>
 
@@ -704,18 +711,17 @@ export default function Create({
                 onClick={openNewStageModal}
                 className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition"
               >
-                + Додати етап
+                + {msg.get('plan.add_stage')}
               </button>
             </div>
 
             {stages.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 py-10 px-4 text-center space-y-2">
                 <div className="text-sm font-semibold text-slate-700">
-                  Етапи лікування ще не додані
+                  {msg.get('plan.not_added_stages')}
                 </div>
                 <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  Натисніть «+ Додати етап», щоб вказати назву етапу, обрати конкретні зуби та
-                  додати послуги з прайсу.
+                  {msg.get('plan.full_stage_description')}
                 </p>
               </div>
             ) : (
@@ -752,23 +758,21 @@ export default function Create({
                             onClick={() => openEditStageModal(stage)}
                             className="text-xs font-semibold text-teal-700 hover:underline"
                           >
-                            Редагувати
+                            {msg.get('plan.edit')}
                           </button>
                           <button
                             type="button"
                             onClick={() => removeStage(stage.id)}
                             className="text-xs font-semibold text-rose-600 hover:underline"
                           >
-                            Видалити
+                            {msg.get('plan.remove')}
                           </button>
                         </div>
                       </div>
 
                       <div className="p-4">
                         {stage.items.length === 0 ? (
-                          <p className="text-xs text-slate-400">
-                            У цьому етапі ще не обрано послуг із прайсу.
-                          </p>
+                          <p className="text-xs text-slate-400">{msg.get('plan.empty_price')}.</p>
                         ) : (
                           <div className="divide-y divide-slate-100">
                             {stage.items.map((item) => (
@@ -793,9 +797,9 @@ export default function Create({
             )}
 
             <div className="flex items-center justify-between pt-3 border-t border-slate-100 text-sm">
-              <span className="text-slate-600">Загальна сума плану:</span>
+              <span className="text-slate-600">{msg.get('plan.plan_amount')}:</span>
               <span className="font-mono text-base font-extrabold text-teal-800">
-                {planTotal.toFixed(2)} грн
+                {planTotal.toFixed(2)}
               </span>
             </div>
           </section>
@@ -803,14 +807,24 @@ export default function Create({
 
         <StickyFormFooter
           backUrl={`/patient/${patientData?.id}`}
-          backLabel={msg.get('material.back') || 'Повернутись'}
-          saveLabel={msg.get('material.save') || 'Зберегти'}
+          backLabel={msg.get('plan.back') || 'Повернутись'}
+          saveLabel={msg.get('plan.save') || 'Зберегти'}
           processingLabel="Збереження..."
-          successMessage={msg.get('material.saved') || 'Збережено успішно!'}
+          successMessage={msg.get('plan.saved') || 'Збережено успішно!'}
           processing={processing}
           recentlySuccessful={recentlySuccessful}
           onSave={submit}
         />
+        {/*<StageModal*/}
+        {/*  isOpen={isStageModalOpen}*/}
+        {/*  onClose={() => setIsStageModalOpen(false)}*/}
+        {/*  onSave={handleSaveNewStage}*/}
+        {/*  priceCategories={priceCategories}*/}
+        {/*  services={services}*/}
+        {/*  defaultStageNumber={(activePlan?.stages.length || 0) + 1}*/}
+        {/*  processing={savingStage}*/}
+        {/*  currency={currency}*/}
+        {/*/>*/}
       </div>
 
       {/* Попап створення / редагування етапу */}
@@ -820,18 +834,16 @@ export default function Create({
             <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200">
               <div>
                 <h4 className="text-base font-bold text-slate-900">
-                  {editingStageId ? 'Редагування етапу' : 'Додати етап лікування'}
+                  {editingStageId ? msg.get('plan.edit_stage') : msg.get('plan.add_stage')}
                 </h4>
-                <p className="text-xs text-slate-500">
-                  Оберіть назву, зуби етапу та послуги з прайсу
-                </p>
+                <p className="text-xs text-slate-500">{msg.get('plan.select_services')}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setIsStageModalOpen(false)}
                 className="text-xs font-semibold text-slate-500 hover:text-slate-800"
               >
-                Закрити
+                {msg.get('plan.close')}
               </button>
             </div>
 
@@ -839,13 +851,13 @@ export default function Create({
               {/* Назва етапу та швидкі пресети */}
               <div className="space-y-2">
                 <label className="block text-xs font-semibold text-slate-700">
-                  Назва етапу <span className="text-rose-500">*</span>
+                  {msg.get('plan.stage_title_name')} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
                   value={stageTitle}
                   onChange={(e) => setStageTitle(e.target.value)}
-                  placeholder="Наприклад: Терапевтична санація"
+                  placeholder={msg.get('plan.stage_title_placeholder')}
                   className="w-full rounded-lg border-slate-300 text-sm font-medium focus:border-teal-500 focus:ring-teal-500"
                 />
                 <div className="flex flex-wrap gap-1.5">
@@ -866,7 +878,9 @@ export default function Create({
               <div className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div className="flex items-center gap-2.5">
-                    <span className="font-semibold text-slate-700">Зуби етапу (FDI):</span>
+                    <span className="font-semibold text-slate-700">
+                      {msg.get('plan.stage_title_teeth')}:
+                    </span>
                     <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5">
                       <button
                         type="button"
@@ -877,7 +891,7 @@ export default function Create({
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
-                        Дорослі
+                        {msg.get('plan.t_adalt')}
                       </button>
                       <button
                         type="button"
@@ -888,15 +902,15 @@ export default function Create({
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
-                        Дитячі
+                        {msg.get('plan.t_child')}Дитячі
                       </button>
                     </div>
                   </div>
 
                   <span className="text-teal-700 font-medium">
                     {stageTeeth.length > 0
-                      ? `Обрано: ${stageTeeth.map((t) => `#${t}`).join(', ')}`
-                      : 'Зуби не обрані'}
+                      ? `${msg.get('plan.selected')}: ${stageTeeth.map((t) => `#${t}`).join(', ')}`
+                      : msg.get('plan.non_selected_teeth')}
                   </span>
                 </div>
 
@@ -944,7 +958,7 @@ export default function Create({
               {/* Вибір послуг із прайсу (Категорії зліва + Послуги справа) */}
               <div className="space-y-1.5">
                 <span className="block text-xs font-semibold text-slate-700">
-                  Послуги з прайсу для цього етапу:
+                  {msg.get('plan.stage_services_title')}:
                 </span>
                 <div className="grid grid-cols-1 md:grid-cols-12 rounded-xl border border-slate-200 overflow-hidden max-h-[200px] overflow-y-scroll">
                   <div className="md:col-span-4 bg-slate-50 border-b md:border-b-0 md:border-r border-slate-200 p-2 space-y-1">
@@ -985,7 +999,7 @@ export default function Create({
                   <div className="md:col-span-8 bg-white p-3 divide-y divide-slate-100 max-h-64 overflow-y-auto">
                     {currentCategoryServices.length === 0 ? (
                       <div className="py-8 text-center text-xs text-slate-400">
-                        У цій категорії немає послуг
+                        {msg.get('plan.empty_category')}
                       </div>
                     ) : (
                       currentCategoryServices.map((srv) => (
@@ -1005,7 +1019,7 @@ export default function Create({
                             onClick={() => addServiceToStage(srv)}
                             className="shrink-0 px-2.5 py-1 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-600 hover:text-white text-xs font-semibold transition"
                           >
-                            + Додати
+                            + {msg.get('plan.add')}
                           </button>
                         </div>
                       ))
@@ -1018,7 +1032,7 @@ export default function Create({
               {stageItems.length > 0 && (
                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-2">
                   <div className="text-xs font-semibold text-slate-700">
-                    Обрані послуги в етапі ({stageItems.length}):
+                    {msg.get('plan.selected_stage_services')} ({stageItems.length}):
                   </div>
                   <div className="space-y-1.5">
                     {stageItems.map((item) => (
@@ -1056,7 +1070,7 @@ export default function Create({
 
             <div className="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
               <div className="text-sm font-bold text-slate-900">
-                Разом за етап:{' '}
+                {msg.get('plan.total_stage')}:{' '}
                 <span className="text-teal-700 font-mono">{stageTotal.toFixed(2)} грн</span>
               </div>
               <div className="flex items-center gap-2.5">
@@ -1065,14 +1079,14 @@ export default function Create({
                   onClick={() => setIsStageModalOpen(false)}
                   className="px-4 py-2 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 >
-                  Скасувати
+                  {msg.get('plan.cancel')}
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveStage}
                   className="px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-xs font-semibold text-white"
                 >
-                  Зберегти етап
+                  {msg.get('plan.save_stage')}
                 </button>
               </div>
             </div>

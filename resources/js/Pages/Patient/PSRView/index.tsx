@@ -1,6 +1,10 @@
 import React, { useMemo } from 'react';
 import { faMinus, faStar } from '@fortawesome/free-solid-svg-icons';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
+import Lang from 'lang.js';
+import { useSelector } from 'react-redux';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import lngFormula from '@/Lang/Formula/translation';
 import Tooth48 from './Tooth48';
 import Tooth47 from './Tooth47';
 import Tooth46 from './Tooth46';
@@ -54,63 +58,63 @@ const PSR_LEGEND = [
     code: 0,
     dot: 'bg-emerald-500',
     badge: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    title: 'Код 0:',
-    desc: '<3.5 мм, чорна мітка видна, без кровоточивості та каменю.',
+    titleKey: 'formula.code_0',
+    descKey: 'formula.code_0_description',
   },
   {
     code: 1,
     dot: 'bg-lime-500',
     badge: 'bg-lime-50 text-lime-700 border-lime-200',
-    title: 'Код 1:',
-    desc: '<3.5 мм, є кровоточивість при зондуванні (BOP).',
+    titleKey: 'formula.code_1',
+    descKey: 'formula.code_1_description',
   },
   {
     code: 2,
     dot: 'bg-amber-500',
     badge: 'bg-amber-50 text-amber-700 border-amber-200',
-    title: 'Код 2:',
-    desc: '<3.5 мм, зубний камінь або нависаючі краї пломб.',
+    titleKey: 'formula.code_2',
+    descKey: 'formula.code_2_description',
   },
   {
     code: 3,
     dot: 'bg-orange-500',
     badge: 'bg-orange-50 text-orange-700 border-orange-200',
-    title: 'Код 3:',
-    desc: 'Кишеня 3.5–5.5 мм (чорна зона частково занурена).',
+    titleKey: 'formula.code_3',
+    descKey: 'formula.code_3_description',
   },
   {
     code: 4,
     dot: 'bg-rose-500',
     badge: 'bg-rose-50 text-rose-700 border-rose-200',
-    title: 'Код 4:',
-    desc: 'Кишеня >5.5 мм (чорна зона повністю зникла).',
+    titleKey: 'formula.code_4',
+    descKey: 'formula.code_4_description',
   },
 ];
 
-const RECOMMENDATIONS: Record<number, { label: string; text: string; tone: string }> = {
+const RECOMMENDATION_KEYS: Record<number, { titleKey: string; textKey: string; tone: string }> = {
   0: {
-    label: 'Пародонт здоровий',
-    text: 'Підтримуюча індивідуальна гігієна та плановий огляд через 6 місяців.',
+    titleKey: 'formula.psr_rec_0_title',
+    textKey: 'formula.psr_rec_0_text',
     tone: 'bg-emerald-50 border-emerald-200 text-emerald-800',
   },
   1: {
-    label: 'Гінгівіт / кровоточивість',
-    text: 'Рекомендована професійна гігієна та корекція техніки чищення зубів.',
+    titleKey: 'formula.psr_rec_1_title',
+    textKey: 'formula.psr_rec_1_text',
     tone: 'bg-lime-50 border-lime-200 text-lime-800',
   },
   2: {
-    label: 'Над- / під’ясенні відкладення',
-    text: 'Професійне зняття зубних відкладень, полірування пломб, контроль гігієни.',
+    titleKey: 'formula.psr_rec_2_title',
+    textKey: 'formula.psr_rec_2_text',
     tone: 'bg-amber-50 border-amber-200 text-amber-800',
   },
   3: {
-    label: 'Помірні пародонтальні кишені',
-    text: 'Потрібне поглиблене зондування уражених секстантів та пародонтограма.',
+    titleKey: 'formula.psr_rec_3_title',
+    textKey: 'formula.psr_rec_3_text',
     tone: 'bg-orange-50 border-orange-200 text-orange-800',
   },
   4: {
-    label: 'Глибокі пародонтальні кишені',
-    text: 'Показане комплексне пародонтологічне обстеження всієї щелепи (пародонтограма).',
+    titleKey: 'formula.psr_rec_4_title',
+    textKey: 'formula.psr_rec_4_text',
     tone: 'bg-rose-50 border-rose-200 text-rose-800',
   },
 };
@@ -119,6 +123,18 @@ export default function PSR({ psrData }: { psrData?: PsrData | null }) {
   const values = psrData?.values ?? [];
   const stars = psrData?.stars ?? [];
   const minuses = psrData?.minuses ?? [];
+  const appLang = useSelector(appLangSelector);
+
+  const msgFormula = useMemo(
+    () =>
+      new Lang({
+        messages: lngFormula,
+        locale: appLang,
+      }),
+    [appLang]
+  );
+
+  const t = (key: string) => msgFormula.get(key);
 
   const summary = useMemo(() => {
     const numericValues = [0, 1, 2, 3, 4, 5]
@@ -173,7 +189,7 @@ export default function PSR({ psrData }: { psrData?: PsrData | null }) {
     </div>
   );
 
-  const rec = summary.maxCode !== null ? RECOMMENDATIONS[summary.maxCode] : null;
+  const rec = summary.maxCode !== null ? RECOMMENDATION_KEYS[summary.maxCode] : null;
 
   return (
     <div className="w-full grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
@@ -246,7 +262,7 @@ export default function PSR({ psrData }: { psrData?: PsrData | null }) {
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <div className="flex items-center justify-between gap-3 mb-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500">
-              Клінічне резюме PSR
+              {t('formula.clinic_resume_psr')}
             </h3>
             {summary.maxCode !== null && (
               <span
@@ -254,7 +270,7 @@ export default function PSR({ psrData }: { psrData?: PsrData | null }) {
                   PSR_LEGEND[summary.maxCode]?.badge
                 }`}
               >
-                Макс. код: {summary.maxCode}
+                {t('formula.psr_max_code')}: {summary.maxCode}
               </span>
             )}
           </div>
@@ -264,26 +280,32 @@ export default function PSR({ psrData }: { psrData?: PsrData | null }) {
               <div className="text-lg font-bold text-slate-800 leading-snug">
                 {summary.maxCode !== null ? summary.maxCode : '—'}
               </div>
-              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">Макс. бал</div>
+              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                {t('formula.psr_max_score')}
+              </div>
             </div>
             <div className="rounded-xl bg-slate-50 px-2.5 py-2.5 text-center">
               <div className="text-lg font-bold text-slate-800 leading-snug">
                 {summary.affectedCount} / 6
               </div>
-              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">Змінені зони</div>
+              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                {t('formula.psr_affected_zones')}
+              </div>
             </div>
             <div className="rounded-xl bg-slate-50 px-2.5 py-2.5 text-center">
               <div className="text-lg font-bold text-purple-600 leading-snug">
                 {summary.starsCount}
               </div>
-              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">Символ (*)</div>
+              <div className="text-[11px] text-slate-500 leading-tight mt-0.5">
+                {t('formula.label_star')}
+              </div>
             </div>
           </div>
 
           {summary.attentionSextants.length > 0 && (
             <div className="mb-4">
               <div className="text-xs font-medium text-slate-500 mb-2">
-                Секстанти підвищеної уваги:
+                {t('formula.psr_attention_sextants')}:
               </div>
               <div className="flex flex-wrap gap-1.5">
                 {summary.attentionSextants.map(({ index, code, teeth }) => {
@@ -314,15 +336,15 @@ export default function PSR({ psrData }: { psrData?: PsrData | null }) {
 
           {rec && (
             <div className={`rounded-xl border p-3.5 text-xs leading-relaxed ${rec.tone}`}>
-              <div className="font-semibold mb-0.5">{rec.label}</div>
-              <div className="opacity-90">{rec.text}</div>
+              <div className="font-semibold mb-0.5">{t(rec.titleKey)}</div>
+              <div className="opacity-90">{t(rec.textKey)}</div>
             </div>
           )}
         </div>
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
           <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 text-center mb-4">
-            Шкала кодів PSR (ВООЗ)
+            {t('formula.scale_codes')}
           </h3>
 
           <ul className="space-y-2.5 text-xs text-slate-600">
@@ -337,7 +359,8 @@ export default function PSR({ psrData }: { psrData?: PsrData | null }) {
                 >
                   <span className={`mt-1 h-2.5 w-2.5 shrink-0 rounded-full ${item.dot}`} />
                   <span>
-                    <strong className="text-slate-900">{item.title}</strong> {item.desc}
+                    <strong className="text-slate-900">{t(item.titleKey)}:</strong>{' '}
+                    {t(item.descKey)}
                   </span>
                 </li>
               );
@@ -347,8 +370,8 @@ export default function PSR({ psrData }: { psrData?: PsrData | null }) {
           <div className="mt-3 pt-3 border-t border-slate-100 flex items-start gap-2.5 px-2 text-xs text-slate-600">
             <span className="mt-1 h-2.5 w-2.5 shrink-0 rounded-full bg-purple-600" />
             <span>
-              <strong className="text-slate-900">Символ (*):</strong> Фуркації, рухомість II–III
-              ст., рецесія ≥3.5 мм.
+              <strong className="text-slate-900">{t('formula.code_star')}:</strong>{' '}
+              {t('formula.code_star_description')}
             </span>
           </div>
         </div>
