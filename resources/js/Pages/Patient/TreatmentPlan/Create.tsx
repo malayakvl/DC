@@ -369,7 +369,7 @@ export default function Create({
           <section className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-mono text-xs flex items-center justify-center font-bold">
+                <span className="w-6 h-6 rounded-full bg-[#105752] text-white font-mono text-xs flex items-center justify-center font-bold">
                   1
                 </span>
                 <h3 className="text-sm font-bold text-slate-900">{msg.get('plan.base_info')}</h3>
@@ -451,7 +451,7 @@ export default function Create({
                       }`}
                     >
                       {variant === 'optimal' && (
-                        <div className="w-2 h-2 rounded-full bg-teal-600" />
+                        <div className="w-2 h-2 rounded-full bg-[#105752]" />
                       )}
                     </div>
                   </div>
@@ -486,7 +486,7 @@ export default function Create({
                       }`}
                     >
                       {variant === 'alternative' && (
-                        <div className="w-2 h-2 rounded-full bg-teal-600" />
+                        <div className="w-2 h-2 rounded-full bg-[#105752]" />
                       )}
                     </div>
                   </div>
@@ -511,7 +511,7 @@ export default function Create({
           {/* КРОК 2: Клінічні параметри, формула/періо та документи пацієнта */}
           <section className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-mono text-xs flex items-center justify-center font-bold">
+              <span className="w-6 h-6 rounded-full bg-[#105752] text-white font-mono text-xs flex items-center justify-center font-bold">
                 2
               </span>
               <h3 className="text-sm font-bold text-slate-900">{msg.get('plan.clinic_params')}</h3>
@@ -695,7 +695,7 @@ export default function Create({
           <section className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-mono text-xs flex items-center justify-center font-bold">
+                <span className="w-6 h-6 rounded-full bg-[#105752] text-white font-mono text-xs flex items-center justify-center font-bold">
                   3
                 </span>
                 <div>
@@ -709,7 +709,7 @@ export default function Create({
               <button
                 type="button"
                 onClick={openNewStageModal}
-                className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition"
+                className="px-4 py-2 rounded-lg bg-[#105752] hover:bg-teal-700 text-white text-xs font-semibold transition"
               >
                 + {msg.get('plan.add_stage')}
               </button>
@@ -738,7 +738,7 @@ export default function Create({
                     >
                       <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="px-2 py-0.5 bg-teal-600 text-white text-[11px] font-bold rounded uppercase">
+                          <span className="px-2 py-0.5 bg-[#105752] text-white text-[11px] font-bold rounded uppercase">
                             Етап {idx + 1}
                           </span>
                           <span className="text-sm font-bold text-slate-900">{stage.title}</span>
@@ -887,7 +887,7 @@ export default function Create({
                         onClick={() => setDentitionMode('adult')}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
                           dentitionMode === 'adult'
-                            ? 'bg-teal-600 text-white'
+                            ? 'bg-[#105752] text-white'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -898,7 +898,7 @@ export default function Create({
                         onClick={() => setDentitionMode('child')}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
                           dentitionMode === 'child'
-                            ? 'bg-teal-600 text-white'
+                            ? 'bg-[#105752] text-white'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -924,7 +924,7 @@ export default function Create({
                         onClick={() => toggleStageTooth(tooth)}
                         className={`p-1.5 rounded border transition ${
                           active
-                            ? 'border-teal-600 bg-teal-600 text-white font-bold'
+                            ? 'border-teal-600 bg-[#105752] text-white font-bold'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-teal-400'
                         }`}
                       >
@@ -944,7 +944,7 @@ export default function Create({
                         onClick={() => toggleStageTooth(tooth)}
                         className={`p-1.5 rounded border transition ${
                           active
-                            ? 'border-teal-600 bg-teal-600 text-white font-bold'
+                            ? 'border-teal-600 bg-[#105752] text-white font-bold'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-teal-400'
                         }`}
                       >
@@ -975,7 +975,7 @@ export default function Create({
                           onClick={() => setActiveCategoryId(cat.id)}
                           className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition ${
                             active
-                              ? 'bg-teal-600 text-white'
+                              ? 'bg-[#105752] text-white'
                               : 'text-slate-700 hover:bg-slate-200/70'
                           }`}
                         >
@@ -1017,7 +1017,7 @@ export default function Create({
                           <button
                             type="button"
                             onClick={() => addServiceToStage(srv)}
-                            className="shrink-0 px-2.5 py-1 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-600 hover:text-white text-xs font-semibold transition"
+                            className="shrink-0 px-2.5 py-1 rounded-lg border border-teal-600 text-teal-700 hover:bg-[#105752] hover:text-white text-xs font-semibold transition"
                           >
                             + {msg.get('plan.add')}
                           </button>
@@ -1084,7 +1084,7 @@ export default function Create({
                 <button
                   type="button"
                   onClick={handleSaveStage}
-                  className="px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-xs font-semibold text-white"
+                  className="px-5 py-2 rounded-lg bg-[#105752] hover:bg-teal-700 text-xs font-semibold text-white"
                 >
                   {msg.get('plan.save_stage')}
                 </button>

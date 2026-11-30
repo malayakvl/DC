@@ -7,7 +7,7 @@ import lngPatient from '../../../Lang/Patient/translation';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faUserPlus, faPencil } from '@fortawesome/free-solid-svg-icons';
 
-type MainTabId = 'documents' | 'visits' | 'plans' | 'medic_data' | 'history' | 'finances';
+type MainTabId = 'documents' | 'visits' | 'plans' | 'medic_data' | 'stages' | 'finances';
 type SubTabId = 'stage' | 'formula' | 'psr' | 'perio';
 
 interface DetailsProps {
@@ -25,7 +25,7 @@ const MAIN_TABS: { id: MainTabId; label: string }[] = [
   { id: 'visits', label: 'Візити' },
   { id: 'medic_data', label: 'Медичні дані' },
   { id: 'plans', label: 'Плани лікування' },
-  { id: 'history', label: 'Етапи лікування' },
+  { id: 'stages', label: 'Етапи лікування' },
   { id: 'finances', label: 'Фінанси' },
 ];
 
@@ -39,7 +39,7 @@ const SUB_TABS: {
   { id: 'psr', label: 'Пародонтальний скринінг-тест', badge: 'PSR', icon: 'folder' },
   { id: 'perio', label: 'Періо карта', icon: 'chart' },
 ];
-function getTabFromUrl(fallback: MainTabId = 'history'): MainTabId {
+function getTabFromUrl(fallback: MainTabId = 'medic_data'): MainTabId {
   if (typeof window === 'undefined') return fallback;
   const rawType = new URLSearchParams(window.location.search).get('type') as MainTabId | null;
   return rawType && MAIN_TABS.some((item) => item.id === rawType) ? rawType : fallback;
@@ -251,7 +251,7 @@ export default function Details({
                     onClick={() => handleSubTabClick(item.id)}
                     className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
                       isActive
-                        ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/20'
+                        ? 'bg-[#105752] text-white shadow-sm shadow-teal-600/20'
                         : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
                     }`}
                   >

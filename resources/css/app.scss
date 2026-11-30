@@ -244,8 +244,8 @@ hr {
 }
 
 .page-active {
-    @apply bg-[#0ea5a4] text-white;
-    background: #0ea5a4 !important;
+    @apply  text-white bg-gradient-to-br from-teal-700 to-teal-950;
+    //background: #0ea5a4 !important;
 }
 
 .disabled-content-block {

@@ -151,7 +151,7 @@ export default function Filters({ listData = [], customerData }) {
             onClick={() => handleFieldChange('segment', 'all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-bold transition ${
               filtersData.segment === 'all' || !filtersData.segment
-                ? 'bg-teal-600 text-white shadow-sm'
+                ? 'bg-[#105752] text-white shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 font-semibold'
             }`}
           >
@@ -163,7 +163,7 @@ export default function Filters({ listData = [], customerData }) {
             onClick={() => handleFieldChange('segment', 'my')}
             className={`px-3 py-1.5 rounded-lg text-xs transition ${
               filtersData.segment === 'my'
-                ? 'bg-teal-600 text-white font-bold shadow-sm'
+                ? 'bg-[#105752] text-white font-bold shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 font-semibold'
             }`}
           >
@@ -175,7 +175,7 @@ export default function Filters({ listData = [], customerData }) {
             onClick={() => handleFieldChange('segment', 'open_plan')}
             className={`px-3 py-1.5 rounded-lg text-xs transition hidden ${
               filtersData.segment === 'open_plan'
-                ? 'bg-teal-600 text-white font-bold shadow-sm'
+                ? 'bg-[#105752] text-white font-bold shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 font-semibold'
             }`}
           >
@@ -202,7 +202,7 @@ export default function Filters({ listData = [], customerData }) {
             onClick={() => handleFieldChange('segment', 'no_visit')}
             className={`px-3 py-1.5 rounded-lg text-xs transition hidden ${
               filtersData.segment === 'no_visit'
-                ? 'bg-teal-600 text-white font-bold shadow-sm'
+                ? 'bg-[#105752] text-white font-bold shadow-sm'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 font-semibold'
             }`}
           >

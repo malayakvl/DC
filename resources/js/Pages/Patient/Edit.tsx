@@ -9,6 +9,12 @@ export default function Edit({
   contactData,
   statusesData,
   contactTypeData,
+}: {
+  formData: any;
+  customerData: any;
+  contactData: any;
+  statusesData: any;
+  contactTypeData: any;
 }) {
   return (
     <AuthenticatedLayout header={<Head />}>

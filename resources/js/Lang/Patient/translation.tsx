@@ -73,6 +73,7 @@ const lngPatient = {
     'tab.finances': 'Фінанси',
     'tab.plans': 'Плани лікування',
     'tab.medic_data': 'Медичні дані',
+    'tab.stages': 'Етапи лікування',
     newstage: 'Наприклад: Підготовчий терапевтичний курс (листопад 2026)',
     search: 'Пошук',
     'search.clear': 'Очистити',

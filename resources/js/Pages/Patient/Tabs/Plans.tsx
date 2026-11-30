@@ -5,6 +5,8 @@ import { useSelector } from 'react-redux';
 import { appLangSelector } from '../../../Redux/Layout/selectors';
 import { Link, router } from '@inertiajs/react';
 import StageModal, { type StageDraft } from '@/Pages/Patient/TreatmentPlan/StageModal';
+import ConfirmModal from '@/Pages/Patient/TreatmentPlan/ConfirmModal';
+import { Pencil, Printer } from 'lucide-react';
 
 export interface PlanItem {
   id: number;
@@ -93,6 +95,8 @@ export default function Plans({
   const msg = new Lang({ messages: lngPlan, locale: appLang });
   const [isStageModalOpen, setIsStageModalOpen] = useState(false);
   const [savingStage, setSavingStage] = useState(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [selectedPlanModal, setSelectedPlanModal] = useState<any>(null);
 
   const STATUS_LABELS: Record<string, { label: string; badgeClass: string }> = {
     draft: {
@@ -169,12 +173,12 @@ export default function Plans({
       {
         title: stageDraft.title,
         teeth: stageDraft.teeth,
-        items: stageDraft.items.map((item) => ({
-          service_id: item.serviceId,
+        items: (stageDraft.items || []).map((item: any) => ({
+          service_id: item.serviceId ?? item.service_id ?? null,
           name: item.name,
-          category_id: item.categoryId,
-          quantity: item.quantity,
-          unit_price: item.unitPrice,
+          category_id: item.categoryId ?? item.category_id ?? null,
+          quantity: Number(item.quantity ?? 1),
+          unit_price: Number(item.unitPrice ?? item.unit_price ?? 0),
         })),
       },
       {
@@ -360,7 +364,7 @@ export default function Plans({
         </div>
         <Link
           href={`/patient/plan-create/${patientData.id}`}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#0f4f4a] hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
           id="openModalBtnTop"
         >
           <svg
@@ -393,15 +397,15 @@ export default function Plans({
             </svg>
           </div>
           <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-2">
-            {msg.get('patient.empty_plans')}
+            {msg.get('plan.empty_plans')}
           </h3>
           <p className="max-w-xl mx-auto text-sm text-slate-500 leading-relaxed mb-8">
-            {msg.get('patient.empty_plan_descritpion')}
+            {msg.get('plan.empty_plan_descritpion')}
           </p>
           <div className="mb-14">
             <Link
               href={`/patient/plan-create/${patientData.id}`}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#105752] hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
               id="openModalBtnCenter"
             >
               <svg
@@ -412,36 +416,36 @@ export default function Plans({
               >
                 <path d="M12 4v16m8-8H4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <span>{msg.get('patient.create_first_plan')}</span>
+              <span>{msg.get('plan.create_first_plan')}</span>
             </Link>
           </div>
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5 text-left border-t border-slate-100 pt-6">
             <div className="p-5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors">
               <h4 className="text-sm font-semibold text-slate-800 mb-1 flex items-center gap-1.5">
-                {msg.get('patient.sync_cart')}
+                {msg.get('plan.sync_cart')}
                 <span className="text-[10px] bg-teal-100 text-teal-800 font-mono px-1.5 py-0.5 rounded font-semibold">
                   Auto
                 </span>
               </h4>
               <p className="text-xs text-slate-500 leading-normal">
-                {msg.get('patient.auto_import')} (
+                {msg.get('plan.auto_import')} (
                 <span className="font-mono text-teal-700 font-medium">#16, #48</span>).
               </p>
             </div>
             <div className="p-5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors">
               <h4 className="text-sm font-semibold text-slate-800 mb-1">
-                {msg.get('patient.optimal_aternate')}
+                {msg.get('plan.optimal_aternate')}
               </h4>
               <p className="text-xs text-slate-500 leading-normal">
-                {msg.get('patient.optimal_aleternate_description')}
+                {msg.get('plan.optimal_aleternate_description')}
               </p>
             </div>
             <div className="p-5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors">
               <h4 className="text-sm font-semibold text-slate-800 mb-1">
-                {msg.get('patient.dia_pidpys')}
+                {msg.get('plan.dia_pidpys')}
               </h4>
               <p className="text-xs text-slate-500 leading-normal">
-                {msg.get('patient.dia_pidpys_description')}
+                {msg.get('plan.dia_pidpys_description')}
               </p>
             </div>
           </div>
@@ -472,7 +476,7 @@ export default function Plans({
                       onClick={() => setSelectedPlanId(plan.id)}
                       className={`px-3.5 py-2 rounded-lg border text-xs transition-all flex items-center gap-2 ${
                         isSelected
-                          ? 'bg-teal-600 text-white border-teal-600 shadow-sm font-semibold'
+                          ? 'bg-[#105752] text-white border-teal-600 shadow-sm font-semibold'
                           : 'bg-slate-50/70 text-slate-700 border-slate-200 hover:border-teal-300 hover:bg-white font-medium'
                       }`}
                     >
@@ -540,7 +544,7 @@ export default function Plans({
                   </div>
                 ) : (
                   <span className="bg-teal-50 text-teal-700 border border-teal-200 font-semibold px-2.5 py-0.5 rounded-full text-xs inline-flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-teal-600" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#105752]" />
                     {VARIANT_LABELS[activePlan.plan_variant] || activePlan.plan_variant}
                   </span>
                 )}
@@ -561,6 +565,7 @@ export default function Plans({
                 href={`/patient/plan-edit/${activePlan.id}`}
                 className="inline-flex items-center gap-1.5 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold px-3 py-2 rounded-lg transition-colors shadow-sm"
               >
+                <Pencil className="w-4 h-4" />
                 <span>{msg.get('plan.edit_plan')}</span>
               </Link>
               <button
@@ -569,12 +574,16 @@ export default function Plans({
                 className="inline-flex items-center gap-1.5 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold px-3 py-2 rounded-lg transition-colors shadow-sm"
                 title={msg.get('plan.print_a4')}
               >
+                <Printer className="w-4 h-4" />
                 <span>{msg.get('plan.print')}</span>
               </button>
               <button
                 type="button"
-                onClick={() => onApprovePlan?.(activePlan)}
-                className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold px-4 py-2 rounded-lg shadow-sm text-xs transition-colors"
+                onClick={() => {
+                  setSelectedPlanModal(activePlan);
+                  setIsConfirmModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 bg-[#105752] hover:bg-teal-700 text-white font-semibold px-4 py-2 rounded-lg shadow-sm text-xs transition-colors"
               >
                 <span>{msg.get('plan.approve_plan')}</span>
               </button>
@@ -701,7 +710,7 @@ export default function Plans({
                 <button
                   type="button"
                   onClick={() => handleOpenAddStage(activePlan)}
-                  className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 bg-[#105752] hover:bg-teal-700 text-white rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors shadow-sm"
                 >
                   <span>+ {msg.get('plan.add_stage_caption')}</span>
                 </button>
@@ -718,7 +727,7 @@ export default function Plans({
                     {/* Stage Header */}
                     <div className="px-5 py-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span className="bg-teal-600 text-white font-bold rounded-lg px-2.5 py-1 text-sm shadow-sm">
+                        <span className="bg-[#105752] text-white font-bold rounded-lg px-2.5 py-1 text-sm shadow-sm">
                           {stageIndex + 1}
                         </span>
                         <div>
@@ -1012,6 +1021,13 @@ export default function Plans({
             processing={savingStage}
             currency={currency}
           />
+          {isConfirmModalOpen && (
+            <ConfirmModal
+              onClose={() => setIsConfirmModalOpen(false)}
+              selectedPlan={selectedPlanModal}
+              currency={currency}
+            />
+          )}
         </div>
       )}
     </>

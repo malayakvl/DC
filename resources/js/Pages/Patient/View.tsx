@@ -15,6 +15,7 @@ import Plans from '@/Pages/Patient/Tabs/Plans';
 import Visits from '@/Pages/Patient/Tabs/Visits';
 import Documents from '@/Pages/Patient/Tabs/Documents';
 import Details from '@/Pages/Patient/Partials/Details';
+import Stages from '@/Pages/Patient/Tabs/Stages';
 
 export default function index({
   clinicData,
@@ -167,6 +168,16 @@ export default function index({
             {tab === 'plans' && (
               <>
                 <Plans
+                  patientData={patientData}
+                  treatmentPlans={treatmentPlans}
+                  priceCategories={priceCategories}
+                  services={services}
+                />
+              </>
+            )}
+            {tab === 'stages' && (
+              <>
+                <Stages
                   patientData={patientData}
                   treatmentPlans={treatmentPlans}
                   priceCategories={priceCategories}

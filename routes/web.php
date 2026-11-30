@@ -126,6 +126,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/patient/plan-create/{id}', [PatientController::class, 'createPlan'])->name('patient.createPlan');
     Route::get('/patient/plan-edit/{id}', [PatientController::class, 'editPlan'])->name('patient.editPlan');
     Route::post('/patient/{id}/plans', [PatientController::class, 'savePlan'])->name('patient.savePlan');
+    Route::put('/patient/{patientId}/plans/{planId}', [PatientController::class, 'updatePlan'])->name('patient.updatePlan');
     Route::post('/patient/create-treatment', [PatientController::class, 'createTreatment'])->name('patient.createTreatment');
     Route::post('/patient/{patientId}/plans/{planId}/stages', [PatientController::class, 'addStage'])
         ->name('patient.plans.addStage');

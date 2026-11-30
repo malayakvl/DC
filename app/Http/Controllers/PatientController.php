@@ -1059,6 +1059,122 @@ class PatientController extends Controller
                 'teeth.*' => ['string', 'max:20'],
                 'items' => ['nullable', 'array'],
                 'items.*.serviceId' => ['nullable'],
+                'items.*.service_id' => ['nullable'],
+                'items.*.name' => ['required_with:items', 'string', 'max:255'],
+                'items.*.unitPrice' => ['nullable', 'numeric', 'min:0'],
+                'items.*.unit_price' => ['nullable', 'numeric', 'min:0'],
+                'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
+            ]);
+
+            foreach ($validated['items'] ?? [] as $idx => $item) {
+                $hasPrice = array_key_exists('unitPrice', $item) && $item['unitPrice'] !== null && $item['unitPrice'] !== ''
+                    || array_key_exists('unit_price', $item) && $item['unit_price'] !== null && $item['unit_price'] !== '';
+                if (!$hasPrice) {
+                    return back()->withErrors(["items.{$idx}.unit_price" => 'Не вказано ціну послуги.']);
+                }
+            }
+
+            DB::transaction(function () use ($plan, $validated) {
+                $nextStageOrder = ((int) DB::table('treatment_plan_stages')
+                        ->where('plan_id', $plan->id)
+                        ->max('sort_order')) + 1;
+
+                $stageId = DB::table('treatment_plan_stages')->insertGetId([
+                    'plan_id' => $plan->id,
+                    'sort_order' => $nextStageOrder,
+                    'title' => $validated['title'],
+                    'status' => 'draft',
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+
+                $stageTeeth = array_values(array_filter($validated['teeth'] ?? []));
+                $stageItems = $validated['items'] ?? [];
+                $doctorId = $plan->curator_id ?? $plan->lead_doctor_id;
+                $itemSortOrder = 1;
+
+                foreach ($stageItems as $item) {
+                    $qty = max(1, (int) ($item['quantity'] ?? 1));
+                    $rawUnitPrice = $item['unit_price'] ?? $item['unitPrice'] ?? 0;
+                    $unitPrice = (float) $rawUnitPrice;
+                    $lineTotal = round($qty * $unitPrice, 2);
+                    $rawServiceId = $item['service_id'] ?? $item['serviceId'] ?? null;
+
+                    if (count($stageTeeth) > 1 && $qty === count($stageTeeth)) {
+                        $perToothPrice = round($lineTotal / count($stageTeeth), 2);
+                        foreach ($stageTeeth as $toothCode) {
+                            DB::table('treatment_plan_items')->insert([
+                                'stage_id' => $stageId,
+                                'sort_order' => $itemSortOrder++,
+                                'target_type' => 'tooth',
+                                'tooth_code' => (string) $toothCode,
+                                'service_id' => !empty($rawServiceId) ? (int) $rawServiceId : null,
+                                'service_name' => $item['name'],
+                                'doctor_id' => $doctorId,
+                                'quantity' => 1,
+                                'unit_label' => 'посл.',
+                                'unit_price' => $unitPrice,
+                                'discount_percent' => 0,
+                                'total_price' => $perToothPrice,
+                                'is_completed' => false,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
+                    } else {
+                        $toothCode = count($stageTeeth) === 1
+                            ? (string) $stageTeeth[0]
+                            : (!empty($stageTeeth) ? implode(',', $stageTeeth) : null);
+
+                        DB::table('treatment_plan_items')->insert([
+                            'stage_id' => $stageId,
+                            'sort_order' => $itemSortOrder++,
+                            'target_type' => !empty($stageTeeth) ? 'tooth' : 'general',
+                            'tooth_code' => $toothCode,
+                            'service_id' => !empty($rawServiceId) ? (int) $rawServiceId : null,
+                            'service_name' => $item['name'],
+                            'doctor_id' => $doctorId,
+                            'quantity' => $qty,
+                            'unit_label' => 'посл.',
+                            'unit_price' => $unitPrice,
+                            'discount_percent' => 0,
+                            'total_price' => $lineTotal,
+                            'is_completed' => false,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ]);
+                    }
+                }
+
+                DB::table('treatment_plans')
+                    ->where('id', $plan->id)
+                    ->update(['updated_at' => now()]);
+            });
+
+            return redirect()
+                ->back()
+                ->with('success', 'Новий етап додано до плану лікування');
+        });
+    }
+
+    public function addStageOld(Request $request, $patientId, $planId)
+    {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $patientId, $planId) {
+            $plan = DB::table('treatment_plans')
+                ->where('id', (int) $planId)
+                ->where('patient_id', (int) $patientId)
+                ->first();
+
+            if (!$plan) {
+                abort(404);
+            }
+
+            $validated = $request->validate([
+                'title' => ['required', 'string', 'max:255'],
+                'teeth' => ['nullable', 'array'],
+                'teeth.*' => ['string', 'max:20'],
+                'items' => ['nullable', 'array'],
+                'items.*.serviceId' => ['nullable'],
                 'items.*.name' => ['required_with:items', 'string', 'max:255'],
                 'items.*.unitPrice' => ['required_with:items', 'numeric', 'min:0'],
                 'items.*.quantity' => ['required_with:items', 'integer', 'min:1'],
@@ -1486,8 +1602,155 @@ class PatientController extends Controller
             });
 
             return redirect()
-                ->to("/patient/view/{$patientId}")
+                ->to("/patient/view/{$patientId}?type=plans")
                 ->with('success', 'План лікування збережено');
+        });
+    }
+
+    public function updatePlan(Request $request, $patientId, $planId)
+    {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $patientId, $planId) {
+            $validated = $request->validate([
+                'title' => ['required', 'string', 'max:255'],
+                'variant' => ['nullable', 'in:optimal,alternative'],
+                'curator_id' => ['nullable'],
+                'duration' => ['nullable', 'string', 'max:100'],
+                'treatment_data_ids' => ['nullable', 'array'],
+                'treatment_data_ids.*' => ['integer'],
+                'document_ids' => ['nullable', 'array'],
+                'document_ids.*' => ['integer'],
+                'stages' => ['nullable', 'array'],
+                'stages.*.title' => ['nullable', 'string', 'max:255'],
+                'stages.*.teeth' => ['nullable', 'array'],
+                'stages.*.items' => ['nullable', 'array'],
+                'stages.*.items.*.serviceId' => ['nullable'],
+                'stages.*.items.*.name' => ['required_with:stages.*.items', 'string', 'max:255'],
+                'stages.*.items.*.unitPrice' => ['required_with:stages.*.items', 'numeric', 'min:0'],
+                'stages.*.items.*.quantity' => ['required_with:stages.*.items', 'integer', 'min:1'],
+            ]);
+
+            $plan = DB::table('treatment_plans')
+                ->where('id', '=', (int) $planId)
+                ->where('patient_id', '=', (int) $patientId)
+                ->first();
+
+            abort_if(!$plan, 404);
+
+            $stages = $validated['stages'] ?? [];
+            $treatmentDataIds = array_values(array_unique(array_map('intval', $validated['treatment_data_ids'] ?? [])));
+            $documentIds = array_values(array_unique(array_map('intval', $validated['document_ids'] ?? [])));
+            $sourceFormulaId = !empty($treatmentDataIds) ? $treatmentDataIds[0] : null;
+            $curatorId = !empty($validated['curator_id']) ? (int) $validated['curator_id'] : null;
+
+            DB::transaction(function () use (
+                $planId,
+                $validated,
+                $stages,
+                $treatmentDataIds,
+                $documentIds,
+                $sourceFormulaId,
+                $curatorId
+            ) {
+                DB::table('treatment_plans')
+                    ->where('id', '=', (int) $planId)
+                    ->update([
+                        'curator_id' => $curatorId,
+                        'lead_doctor_id' => $curatorId,
+                        'title' => $validated['title'],
+                        'plan_variant' => $validated['variant'] ?? 'optimal',
+                        'estimated_duration' => $validated['duration'] ?? null,
+                        'source_formula_treatment_id' => $sourceFormulaId,
+                        'attached_treatment_data_ids' => json_encode($treatmentDataIds),
+                        'attached_document_ids' => json_encode($documentIds),
+                        'updated_at' => now(),
+                    ]);
+
+                $existingStageIds = DB::table('treatment_plan_stages')
+                    ->where('plan_id', '=', (int) $planId)
+                    ->pluck('id')
+                    ->all();
+
+                if (!empty($existingStageIds)) {
+                    DB::table('treatment_plan_items')
+                        ->whereIn('stage_id', $existingStageIds)
+                        ->delete();
+
+                    DB::table('treatment_plan_stages')
+                        ->where('plan_id', '=', (int) $planId)
+                        ->delete();
+                }
+
+                $itemSortOrder = 1;
+
+                foreach ($stages as $index => $stage) {
+                    $stageId = DB::table('treatment_plan_stages')->insertGetId([
+                        'plan_id' => (int) $planId,
+                        'sort_order' => $index + 1,
+                        'title' => $stage['title'] ?? ('Етап ' . ($index + 1)),
+                        'status' => 'draft',
+                        'created_at' => now(),
+                        'updated_at' => now(),
+                    ]);
+
+                    $stageTeeth = array_values(array_filter($stage['teeth'] ?? []));
+                    $stageItems = $stage['items'] ?? [];
+
+                    foreach ($stageItems as $item) {
+                        $qty = max(1, (int) ($item['quantity'] ?? 1));
+                        $unitPrice = (float) ($item['unitPrice'] ?? 0);
+                        $lineTotal = round($qty * $unitPrice, 2);
+
+                        if (count($stageTeeth) > 1 && $qty === count($stageTeeth)) {
+                            $perToothPrice = round($lineTotal / count($stageTeeth), 2);
+                            foreach ($stageTeeth as $toothCode) {
+                                DB::table('treatment_plan_items')->insert([
+                                    'stage_id' => $stageId,
+                                    'sort_order' => $itemSortOrder++,
+                                    'target_type' => 'tooth',
+                                    'tooth_code' => (string) $toothCode,
+                                    'service_id' => !empty($item['serviceId']) ? (int) $item['serviceId'] : null,
+                                    'service_name' => $item['name'],
+                                    'doctor_id' => $curatorId,
+                                    'quantity' => 1,
+                                    'unit_label' => 'посл.',
+                                    'unit_price' => $unitPrice,
+                                    'discount_percent' => 0,
+                                    'total_price' => $perToothPrice,
+                                    'is_completed' => false,
+                                    'created_at' => now(),
+                                    'updated_at' => now(),
+                                ]);
+                            }
+                        } else {
+                            $toothCode = count($stageTeeth) === 1
+                                ? (string) $stageTeeth[0]
+                                : (!empty($stageTeeth) ? implode(',', $stageTeeth) : null);
+
+                            DB::table('treatment_plan_items')->insert([
+                                'stage_id' => $stageId,
+                                'sort_order' => $itemSortOrder++,
+                                'target_type' => !empty($stageTeeth) ? 'tooth' : 'general',
+                                'tooth_code' => $toothCode,
+                                'service_id' => !empty($item['serviceId']) ? (int) $item['serviceId'] : null,
+                                'service_name' => $item['name'],
+                                'doctor_id' => $curatorId,
+                                'quantity' => $qty,
+                                'unit_label' => 'посл.',
+                                'unit_price' => $unitPrice,
+                                'discount_percent' => 0,
+                                'total_price' => $lineTotal,
+                                'is_completed' => false,
+                                'created_at' => now(),
+                                'updated_at' => now(),
+                            ]);
+                        }
+                    }
+                }
+            });
+
+            return redirect()
+                ->to("/patient/view/{$patientId}?type=plans")
+                ->with('success', 'План лікування оновлено');
         });
     }
 
