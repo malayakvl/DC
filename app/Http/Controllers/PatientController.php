@@ -591,8 +591,6 @@ class PatientController extends Controller
             $arrCat = [];
             $tree = $this->generateCategories($categories, $arrCat, 0);
             $type = $request->get('type');
-            // get acts
-            // $actData = ActDocument::where('patient_id', '=', $id)->orderBy('doc_date', 'DESC')->get();
             $actData = [];
             $visitsData = Scheduler::where('patient_id', $patientData->id)->get();
             $documentsData = PatientDocument::where('patient_id', $patientData->id)->get();
@@ -614,6 +612,303 @@ class PatientController extends Controller
                 ->orderByDesc('treatment_plans.created_at')
                 ->orderByDesc('treatment_plans.id')
                 ->get();
+
+            // 1. Собираем все ID из attached_treatment_data_ids и attached_document_ids всех планов
+            $allTreatmentIds = $plans
+                ->flatMap(function ($plan) {
+                    $raw = $plan->attached_treatment_data_ids ?? [];
+                    $ids = is_string($raw) ? json_decode($raw, true) : (array) $raw;
+                    return is_array($ids) ? $ids : [];
+                })
+                ->filter(fn($val) => is_numeric($val))
+                ->map(fn($val) => (int) $val)
+                ->unique()
+                ->values()
+                ->all();
+
+            $allDocumentIds = $plans
+                ->flatMap(function ($plan) {
+                    $raw = $plan->attached_document_ids ?? [];
+                    $ids = is_string($raw) ? json_decode($raw, true) : (array) $raw;
+                    return is_array($ids) ? $ids : [];
+                })
+                ->filter(fn($val) => is_numeric($val))
+                ->map(fn($val) => (int) $val)
+                ->unique()
+                ->values()
+                ->all();
+
+            // 2. Одним запросом тянем записи из patient_treatments и patient_documents
+            $treatmentsById = collect();
+            if (!empty($allTreatmentIds)) {
+                $treatmentsById = DB::table('patient_treatments')
+                    ->whereIn('id', $allTreatmentIds)
+                    ->select([
+                        'id',
+                        'stage_name',
+                        'type',
+                        'treatment_date',
+                    ])
+                    ->get()
+                    ->keyBy('id');
+            }
+
+            $documentsById = collect();
+            if (!empty($allDocumentIds)) {
+                $documentsById = DB::table('patient_documents')
+                    ->whereIn('id', $allDocumentIds)
+                    ->select([
+                        'id',
+                        'category',
+                        'tooth',
+                        'note',
+                        'original_name',
+                        'disk',
+                        'file_path',
+                        'mime_type',
+                        'created_at',
+                    ])
+                    ->get()
+                    ->keyBy('id')
+                    ->map(function ($doc) {
+                        $disk = $doc->disk ?: 'public';
+                        $url = $doc->file_path ? \Illuminate\Support\Facades\Storage::disk($disk)->url($doc->file_path) : null;
+                        $isImage = is_string($doc->mime_type) && str_starts_with($doc->mime_type, 'image/');
+
+                        return [
+                            'id' => (int) $doc->id,
+                            'category' => $doc->category,
+                            'tooth' => $doc->tooth,
+                            'note' => $doc->note,
+                            'original_name' => $doc->original_name,
+                            'mime_type' => $doc->mime_type,
+                            'is_image' => $isImage,
+                            'url' => $url,
+                            'created_at' => $doc->created_at,
+                        ];
+                    });
+            }
+
+            $planIds = $plans->pluck('id')->all();
+
+            $stages = !empty($planIds)
+                ? DB::table('treatment_plan_stages')
+                    ->whereIn('plan_id', $planIds)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get()
+                : collect();
+
+            $stageIds = $stages->pluck('id')->all();
+
+            $items = !empty($stageIds)
+                ? DB::table('treatment_plan_items')
+                    ->whereIn('stage_id', $stageIds)
+                    ->orderBy('sort_order')
+                    ->orderBy('id')
+                    ->get()
+                : collect();
+
+            $itemsByStage = $items->groupBy('stage_id');
+            $stagesByPlan = $stages->groupBy('plan_id');
+
+            $treatmentPlans = $plans->map(function ($plan) use ($stagesByPlan, $itemsByStage, $treatmentsById, $documentsById) {
+                $planStages = ($stagesByPlan->get($plan->id) ?? collect())->map(function ($stage) use ($itemsByStage) {
+                    $stageItems = ($itemsByStage->get($stage->id) ?? collect())->values();
+
+                    $teeth = $stageItems
+                        ->pluck('tooth_code')
+                        ->filter()
+                        ->flatMap(fn ($code) => array_map('trim', explode(',', (string) $code)))
+                        ->filter()
+                        ->unique()
+                        ->values()
+                        ->all();
+
+                    $stageTotal = round((float) $stageItems->sum(fn ($row) => (float) $row->total_price), 2);
+
+                    return [
+                        'id' => $stage->id,
+                        'plan_id' => $stage->plan_id,
+                        'sort_order' => $stage->sort_order,
+                        'title' => $stage->title,
+                        'description' => $stage->description,
+                        'status' => $stage->status,
+                        'planned_date' => $stage->planned_date,
+                        'teeth' => $teeth,
+                        'total_amount' => $stageTotal,
+                        'items' => $stageItems->map(fn ($item) => [
+                            'id' => $item->id,
+                            'stage_id' => $item->stage_id,
+                            'sort_order' => $item->sort_order,
+                            'target_type' => $item->target_type,
+                            'tooth_code' => $item->tooth_code,
+                            'diagnosis_code' => $item->diagnosis_code,
+                            'diagnosis_label' => $item->diagnosis_label,
+                            'service_id' => $item->service_id,
+                            'service_name' => $item->service_name,
+                            'quantity' => (int) $item->quantity,
+                            'unit_label' => $item->unit_label,
+                            'unit_price' => (float) $item->unit_price,
+                            'discount_percent' => (float) $item->discount_percent,
+                            'total_price' => (float) $item->total_price,
+                            'is_completed' => (bool) $item->is_completed,
+                        ])->all(),
+                    ];
+                })->values();
+
+                $attachedTreatmentDataIds = is_string($plan->attached_treatment_data_ids)
+                    ? (json_decode($plan->attached_treatment_data_ids, true) ?? [])
+                    : (array) ($plan->attached_treatment_data_ids ?? []);
+                $attachedTreatmentDataIds = array_values(array_map('intval', $attachedTreatmentDataIds));
+
+                $attachedDocumentIds = is_string($plan->attached_document_ids)
+                    ? (json_decode($plan->attached_document_ids, true) ?? [])
+                    : (array) ($plan->attached_document_ids ?? []);
+                $attachedDocumentIds = array_values(array_map('intval', $attachedDocumentIds));
+
+                $attachedTreatmentRecords = collect($attachedTreatmentDataIds)
+                    ->map(fn($tid) => $treatmentsById->get($tid))
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                $attachedDocuments = collect($attachedDocumentIds)
+                    ->map(fn($did) => $documentsById->get($did))
+                    ->filter()
+                    ->values()
+                    ->all();
+
+                $totalAmount = round((float) $planStages->sum('total_amount'), 2);
+
+                return [
+                    'id' => $plan->id,
+                    'patient_id' => $plan->patient_id,
+                    'curator_id' => $plan->curator_id,
+                    'lead_doctor_id' => $plan->lead_doctor_id,
+                    'lead_doctor_first_name' => $plan->lead_doctor_first_name,
+                    'lead_doctor_last_name' => $plan->lead_doctor_last_name,
+                    'title' => $plan->title,
+                    'plan_variant' => $plan->plan_variant,
+                    'status' => $plan->status,
+                    'estimated_duration' => $plan->estimated_duration,
+                    'notes' => $plan->notes,
+                    'source_formula_treatment_id' => $plan->source_formula_treatment_id,
+                    'attached_treatment_data_ids' => $attachedTreatmentDataIds,
+                    'attached_document_ids' => $attachedDocumentIds,
+                    'attached_treatment_records' => $attachedTreatmentRecords,
+                    'attached_documents' => $attachedDocuments,
+                    'total_amount' => $totalAmount,
+                    'created_at' => $plan->created_at,
+                    'stages' => $planStages->all(),
+                ];
+            })->values()->all();
+
+            $commonProps = [
+                'patientData' => $patientData,
+                'typeTab' => $type,
+                'clinicData' => $clinicData,
+                'currency' => $clinicData->currency->symbol,
+                'discountStatus' => $patientData->discountStatus ? $patientData->discountStatus->name : '',
+                'discountValue' => $patientData->discountStatus ? $patientData->discountStatus->discount : 0,
+                'priceCategories' => $categories,
+                'services' => $arrServices,
+                'tree' => $tree,
+                'scheduleId' => $scheduleId,
+                'actData' => $actData,
+                'visitsData' => $visitsData,
+                'documentsData' => $documentsData,
+                'treatmentPlans' => $treatmentPlans,
+            ];
+
+            if ($scheduleId) {
+                $quickActData = Scheduler::where('id', '=', $scheduleId)->get();
+
+                return Inertia::render('Patient/View', array_merge($commonProps, [
+                    'treatmentData' => [],
+                    'quickActData' => $quickActData[0] ?? null,
+                ]));
+            }
+
+            return Inertia::render('Patient/View', array_merge($commonProps, [
+                'treatmentData' => $allTreatmentData,
+                'quickActData' => [],
+            ]));
+        });
+    }
+
+    public function viewOld(Request $request, $id, $scheduleId = '')
+    {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $id, $scheduleId) {
+            $clinicData = $request->user()->clinicByFilial($clinicId);
+            $patientData = Patient::withUser()
+                ->where('patients.id', '=', $id)
+                ->leftJoin('patient_discount_statuses', 'patient_discount_statuses.id', '=', 'patients.patient_status_id')
+                ->leftJoin('phones', function ($join) {
+                    $join->on('phones.patient_id', '=', 'patients.id')
+                        ->where('phones.is_primary', '=', true);
+                })
+                ->addSelect('patient_discount_statuses.name as discountStatus', 'phones.phone as primary_phone')
+                ->first();
+
+            $categories = PriceCategory::get();
+            $arrServices = [];
+            foreach ($categories as $category) {
+                $arrServices[$category->id] = Pricing::where('category_id', '=', $category->id)->orderBy('name')->get();
+            }
+            $arrCat = [];
+            $tree = $this->generateCategories($categories, $arrCat, 0);
+            $type = $request->get('type');
+            $actData = [];
+            $visitsData = Scheduler::where('patient_id', $patientData->id)->get();
+            $documentsData = PatientDocument::where('patient_id', $patientData->id)->get();
+            $allTreatmentData = PatientTreatment::where('patient_id', '=', $id)
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+            // Плани лікування пацієнта + етапи + позиції
+            $plans = DB::table('treatment_plans')
+                ->leftJoin('core.users as lead_doctors', 'treatment_plans.lead_doctor_id', '=', 'lead_doctors.id')
+                ->where('treatment_plans.patient_id', $id)
+                ->select([
+                    'treatment_plans.*',
+                    'lead_doctors.name as lead_doctor_name',
+                    'lead_doctors.first_name as lead_doctor_first_name',
+                    'lead_doctors.last_name as lead_doctor_last_name',
+                    'lead_doctors.email as lead_doctor_email',
+                ])
+                ->orderByDesc('treatment_plans.created_at')
+                ->orderByDesc('treatment_plans.id')
+                ->get();
+
+
+            // 1. Собираем все ID из attached_treatment_data_ids всех планов
+            $allTreatmentIds = $plans
+                ->flatMap(function ($plan) {
+                    $raw = $plan->attached_treatment_data_ids ?? [];
+                    $ids = is_string($raw) ? json_decode($raw, true) : (array) $raw;
+                    return is_array($ids) ? $ids : [];
+                })
+                ->filter(fn($val) => is_numeric($val))
+                ->map(fn($val) => (int) $val)
+                ->unique()
+                ->values()
+                ->all();
+
+            // 2. Одним запросом тянем нужные поля и id из patient_treatments
+            $treatmentsById = collect();
+            if (!empty($allTreatmentIds)) {
+                $treatmentsById = DB::table('patient_treatments')
+                    ->whereIn('id', $allTreatmentIds)
+                    ->select([
+                        'id',
+                        'stage_name',
+                        'type',
+                        'treatment_date',
+                    ])
+                    ->get()
+                    ->keyBy('id');
+            }
 
 
             $planIds = $plans->pluck('id')->all();
@@ -854,7 +1149,7 @@ class PatientController extends Controller
     /**
      * view patient clinic card
      */
-    public function viewOld(Request $request, $id, $scheduleId = '') {
+    public function view1(Request $request, $id, $scheduleId = '') {
         return $this->withClinicSchema($request, function($clinicId) use ($request, $id, $scheduleId) {
             $clinicData = $request->user()->clinicByFilial($clinicId);
             $patientData = Patient::withUser()
