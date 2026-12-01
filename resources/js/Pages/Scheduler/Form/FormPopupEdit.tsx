@@ -410,7 +410,7 @@ export default function SchedulerFormEdit({
                       type="button"
                       className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
                         selectedCategory === category.id
-                          ? 'bg-teal-600 text-white shadow-sm'
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white shadow-sm'
                           : 'text-slate-700 hover:bg-slate-100'
                       }`}
                       onClick={() => setSelectedCategory(category.id)}
@@ -460,7 +460,7 @@ export default function SchedulerFormEdit({
                               type="button"
                               className={`w-7 h-7 rounded-lg border flex items-center justify-center transition text-sm shadow-2xs cursor-pointer relative z-10 ${
                                 isSelected
-                                  ? 'bg-teal-600 border-teal-600 text-white font-bold'
+                                  ? 'bg-gradient-to-br from-teal-800 to-teal-950 border-teal-600 text-white font-bold'
                                   : 'bg-white border-slate-200/80 text-teal-700 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-300 font-bold'
                               }`}
                               onClick={(e) => {
@@ -511,7 +511,7 @@ export default function SchedulerFormEdit({
           <button
             type="submit"
             disabled={processing}
-            className="h-9 px-6 bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center shadow-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+            className="h-9 px-6 bg-gradient-to-br from-teal-800 to-teal-950 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center shadow-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
           >
             {processing ? 'Обробка...' : msg.get('scheduler.save')}
           </button>

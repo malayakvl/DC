@@ -3,7 +3,17 @@ import { Head } from '@inertiajs/react';
 import Form from './Partials/Form';
 import React from 'react';
 
-export default function Create({ formData, customerData, contactData, contactTypeData}) {
+export default function Create({
+  formData,
+  customerData,
+  contactData,
+  contactTypeData,
+}: {
+  formData: any;
+  customerData: any;
+  contactData: any;
+  contactTypeData: any;
+}) {
   return (
     <AuthenticatedLayout header={<Head title="Patient" />}>
       <Head title="Patient" />
@@ -12,6 +22,7 @@ export default function Create({ formData, customerData, contactData, contactTyp
           <div className="p-4 sm:p-4 mb-8 content-data bg-content">
             <Form
               formData={formData}
+              statusesData={[]}
               customerData={customerData}
               contactData={contactData}
               contactTypeData={contactTypeData}

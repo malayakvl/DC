@@ -70,7 +70,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                 </button>
               </div>
               <button
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-teal-600 text-white text-sm font-semibold hover:bg-teal-700 transition-all shadow-sm active:scale-95"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-br from-teal-800 to-teal-950 text-white text-sm font-semibold hover:bg-teal-700 transition-all shadow-sm active:scale-95"
                 type="button"
               >
                 <span className="material-symbols-outlined text-[20px]">add</span>
@@ -113,7 +113,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                   </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-slate-200 flex overflow-hidden">
-                  <div className="bg-teal-600 h-full" style={{ width: '42.5%' }}></div>
+                  <div className="bg-gradient-to-br from-teal-800 to-teal-950 h-full" style={{ width: '42.5%' }}></div>
                   <div className="bg-emerald-400 h-full" style={{ width: '57.5%' }}></div>
                 </div>
               </div>
@@ -301,7 +301,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                         </td>
                         <td className="py-3 px-3 text-center text-slate-400">4 шт</td>
                         <td className="py-3 px-3 text-right">
-                          <button className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 hover:bg-teal-600 hover:text-white font-semibold transition-colors">
+                          <button className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-700 hover:bg-gradient-to-br from-teal-800 to-teal-950 hover:text-white font-semibold transition-colors">
                             Замовити
                           </button>
                         </td>
@@ -522,7 +522,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                 <div className="space-y-2">
                   <Link
                     href={'/patient/create'}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-teal-600 hover:text-white transition-all text-left group border border-slate-100"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-gradient-to-br from-teal-800 to-teal-950 hover:text-white transition-all text-left group border border-slate-100"
                     type="button"
                   >
                     <div className="w-9 h-9 rounded-lg bg-white group-hover:bg-teal-700 group-hover:text-white text-teal-600 flex items-center justify-center shrink-0 shadow-sm transition-colors">
@@ -539,7 +539,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                   </Link>
 
                   <button
-                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-teal-600 hover:text-white transition-all text-left group border border-slate-100"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-gradient-to-br from-teal-800 to-teal-950 hover:text-white transition-all text-left group border border-slate-100"
                     type="button"
                   >
                     <div className="w-9 h-9 rounded-lg bg-white group-hover:bg-teal-700 group-hover:text-white text-teal-600 flex items-center justify-center shrink-0 shadow-sm transition-colors">
@@ -557,7 +557,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
 
                   <Link
                     href={'/act/create'}
-                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-teal-600 hover:text-white transition-all text-left group border border-slate-100"
+                    className="w-full flex items-center gap-3 p-3 rounded-xl bg-slate-50 hover:bg-gradient-to-br from-teal-800 to-teal-950 hover:text-white transition-all text-left group border border-slate-100"
                     type="button"
                   >
                     <div className="w-9 h-9 rounded-lg bg-white group-hover:bg-teal-700 group-hover:text-white text-teal-600 flex items-center justify-center shrink-0 shadow-sm transition-colors">

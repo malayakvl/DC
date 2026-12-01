@@ -83,7 +83,7 @@ export default function NoticeMenu() {
           {/* Фільтри */}
           <div className="px-3 py-2 bg-slate-50 border-b border-slate-100 flex items-center gap-1.5 overflow-x-auto text-xs">
             <button
-              className="px-2.5 py-1 rounded-md bg-teal-600 text-white font-medium whitespace-nowrap shadow-sm"
+              className="px-2.5 py-1 rounded-md bg-gradient-to-br from-teal-800 to-teal-950 text-white font-medium whitespace-nowrap shadow-sm"
               type="button"
             >
               Всі (5)

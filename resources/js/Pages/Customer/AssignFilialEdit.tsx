@@ -64,7 +64,7 @@ export default function AssignFilialEdit({
                 <div className="flex items-center gap-4">
                   <div className="relative shrink-0">
                     <div
-                      className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-teal-600 flex items-center justify-center text-white shadow-xs"
+                      className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-gradient-to-br from-teal-800 to-teal-950 flex items-center justify-center text-white shadow-xs"
                       title="Співробітник"
                     >
                       <span className="material-symbols-outlined text-[12px]">grade</span>
@@ -118,7 +118,7 @@ export default function AssignFilialEdit({
                       key={item.id}
                       className="bg-white rounded-xl p-5 shadow-xs flex flex-col justify-between relative overflow-hidden border border-slate-100 group hover:shadow-md transition-shadow"
                     >
-                      <div className="absolute top-0 left-0 right-0 h-1 bg-teal-600"></div>
+                      <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-br from-teal-800 to-teal-950"></div>
 
                       <div className="flex flex-col gap-4">
                         {/* Branch Header */}

@@ -109,7 +109,7 @@ export default function Create({
                           key={item.id}
                           className="bg-white rounded-xl p-5 shadow-xs flex flex-col justify-between relative overflow-hidden border border-slate-100 group hover:shadow-md transition-shadow"
                         >
-                          <div className="absolute top-0 left-0 right-0 h-1 bg-teal-600"></div>
+                          <div className="absolute top-0 left-0 right-0 h-1 bg-gradient-to-br from-teal-800 to-teal-950"></div>
 
                           <div className="flex flex-col gap-4">
                             {/* Branch Header Bar */}

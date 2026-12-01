@@ -337,7 +337,7 @@ export default function ViewFormulaDiagnozis({
             onClick={() => setJawFilter('all')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               jawFilter === 'all'
-                ? 'bg-teal-600 text-white shadow-xs'
+                ? 'bg-[#105752] text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
             }`}
           >
@@ -349,7 +349,7 @@ export default function ViewFormulaDiagnozis({
             onClick={() => setJawFilter('up')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               jawFilter === 'up'
-                ? 'bg-teal-600 text-white shadow-xs'
+                ? 'bg-[#105752] text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
             }`}
           >
@@ -361,7 +361,7 @@ export default function ViewFormulaDiagnozis({
             onClick={() => setJawFilter('down')}
             className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
               jawFilter === 'down'
-                ? 'bg-teal-600 text-white shadow-xs'
+                ? 'bg-[#105752] text-white shadow-xs'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200/70'
             }`}
           >

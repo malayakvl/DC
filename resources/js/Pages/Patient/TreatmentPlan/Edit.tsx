@@ -95,32 +95,45 @@ interface ExistingTreatmentPlan {
   stages?: ExistingPlanStage[];
 }
 
-const STAGE_TITLE_PRESETS = [
-  'Обстеження та діагностика',
-  'Профілактичні проходження',
-  'Лікування карієсу / Реставрації',
-  'Ендодонтичне лікування',
-  'Хірургічний етап',
-  'Ортопедичний етап',
-];
-
 const ADULT_UPPER_TEETH = [
-  '18', '17', '16', '15', '14', '13', '12', '11',
-  '21', '22', '23', '24', '25', '26', '27', '28',
+  '18',
+  '17',
+  '16',
+  '15',
+  '14',
+  '13',
+  '12',
+  '11',
+  '21',
+  '22',
+  '23',
+  '24',
+  '25',
+  '26',
+  '27',
+  '28',
 ];
 const ADULT_LOWER_TEETH = [
-  '48', '47', '46', '45', '44', '43', '42', '41',
-  '31', '32', '33', '34', '35', '36', '37', '38',
+  '48',
+  '47',
+  '46',
+  '45',
+  '44',
+  '43',
+  '42',
+  '41',
+  '31',
+  '32',
+  '33',
+  '34',
+  '35',
+  '36',
+  '37',
+  '38',
 ];
 
 const CHILD_UPPER_TEETH = ['55', '54', '53', '52', '51', '61', '62', '63', '64', '65'];
 const CHILD_LOWER_TEETH = ['85', '84', '83', '82', '81', '71', '72', '73', '74', '75'];
-
-const DOC_CATEGORY_LABELS: Record<string, string> = {
-  xray: 'Рентген / ОПТГ',
-  photo: 'Фотопротокол',
-  ct: 'КТ / 3D',
-};
 
 function parseIdArray(val: number[] | string | null | undefined): number[] {
   if (Array.isArray(val)) return val.map(Number).filter((n) => !Number.isNaN(n));
@@ -149,15 +162,15 @@ function findServiceCategoryId(
 }
 
 export default function Edit({
-                               plan,
-                               patientData,
-                               clinicData,
-                               curators = [],
-                               priceCategories = [],
-                               services = {},
-                               treatmentData = [],
-                               documentsData = [],
-                             }: {
+  plan,
+  patientData,
+  clinicData,
+  curators = [],
+  priceCategories = [],
+  services = {},
+  treatmentData = [],
+  documentsData = [],
+}: {
   plan: ExistingTreatmentPlan;
   patientData: any;
   clinicData: any;
@@ -174,6 +187,19 @@ export default function Edit({
 }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({ messages: lngPlan, locale: appLang });
+  const STAGE_TITLE_PRESETS = [
+    msg.get('plan.preset_review_diagnostic'),
+    msg.get('plan.preset_profilactic'),
+    msg.get('plan.preset_treatment_rest'),
+    msg.get('plan.preset_endo'),
+    msg.get('plan.preset_surgey'),
+    msg.get('plan.preset_orto'),
+  ];
+  const DOC_CATEGORY_LABELS: Record<string, string> = {
+    xray: msg.get('plan.doc_label_xray'),
+    photo: msg.get('plan.doc_label_photo'),
+    ct: msg.get('plan.doc_label_ct'),
+  };
 
   const initialStages = useMemo<TreatmentStage[]>(() => {
     const rawStages = Array.isArray(plan?.stages) ? plan.stages : [];
@@ -234,7 +260,9 @@ export default function Edit({
   const [recommendedCategoryIds, setRecommendedCategoryIds] = useState<number[]>([]);
 
   // Крок 2: Куратор, термін та прив'язані записи/документи
-  const [curatorId, setCuratorId] = useState<string>(initialDoctorId ? String(initialDoctorId) : '');
+  const [curatorId, setCuratorId] = useState<string>(
+    initialDoctorId ? String(initialDoctorId) : ''
+  );
   const [duration, setDuration] = useState<string>(
     plan?.estimated_duration || '3–6 місяців (поетапно)'
   );
@@ -459,7 +487,7 @@ export default function Edit({
           <section className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-mono text-xs flex items-center justify-center font-bold">
+                <span className="w-6 h-6 rounded-full bg-[#105752] text-white font-mono text-xs flex items-center justify-center font-bold">
                   1
                 </span>
                 <h3 className="text-sm font-bold text-slate-900">{msg.get('plan.base_info')}</h3>
@@ -541,7 +569,7 @@ export default function Edit({
                       }`}
                     >
                       {variant === 'optimal' && (
-                        <div className="w-2 h-2 rounded-full bg-teal-600" />
+                        <div className="w-2 h-2 rounded-full bg-[#105752]" />
                       )}
                     </div>
                   </div>
@@ -576,7 +604,7 @@ export default function Edit({
                       }`}
                     >
                       {variant === 'alternative' && (
-                        <div className="w-2 h-2 rounded-full bg-teal-600" />
+                        <div className="w-2 h-2 rounded-full bg-[#105752]" />
                       )}
                     </div>
                   </div>
@@ -601,7 +629,7 @@ export default function Edit({
           {/* КРОК 2 */}
           <section className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-mono text-xs flex items-center justify-center font-bold">
+              <span className="w-6 h-6 rounded-full bg-[#105752] text-white font-mono text-xs flex items-center justify-center font-bold">
                 2
               </span>
               <h3 className="text-sm font-bold text-slate-900">{msg.get('plan.clinic_params')}</h3>
@@ -779,7 +807,7 @@ export default function Edit({
           <section className="bg-white rounded-xl border border-slate-200 p-5 shadow-xs space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-slate-100">
               <div className="flex items-center gap-2.5">
-                <span className="w-6 h-6 rounded-full bg-teal-600 text-white font-mono text-xs flex items-center justify-center font-bold">
+                <span className="w-6 h-6 rounded-full bg-[#105752] text-white font-mono text-xs flex items-center justify-center font-bold">
                   3
                 </span>
                 <div>
@@ -793,7 +821,7 @@ export default function Edit({
               <button
                 type="button"
                 onClick={openNewStageModal}
-                className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-xs font-semibold transition"
+                className="px-4 py-2 rounded-lg bg-[#105752] hover:bg-teal-700 text-white text-xs font-semibold transition"
               >
                 + {msg.get('plan.add_stage')}
               </button>
@@ -822,7 +850,7 @@ export default function Edit({
                     >
                       <div className="bg-slate-50 px-4 py-3 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2 flex-wrap">
-                          <span className="px-2 py-0.5 bg-teal-600 text-white text-[11px] font-bold rounded uppercase">
+                          <span className="px-2 py-0.5 bg-[#105752] text-white text-[11px] font-bold rounded uppercase">
                             Етап {idx + 1}
                           </span>
                           <span className="text-sm font-bold text-slate-900">{stage.title}</span>
@@ -893,7 +921,7 @@ export default function Edit({
         </div>
 
         <StickyFormFooter
-          backUrl={`/patient/${patientData?.id}`}
+          backUrl={`/patient/view/${patientData?.id}?type=plans`}
           backLabel={msg.get('plan.back') || 'Повернутись'}
           saveLabel={msg.get('plan.save') || 'Зберегти'}
           processingLabel="Збереження..."
@@ -962,7 +990,7 @@ export default function Edit({
                         onClick={() => setDentitionMode('adult')}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
                           dentitionMode === 'adult'
-                            ? 'bg-teal-600 text-white'
+                            ? 'bg-[#105752] text-white'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -973,7 +1001,7 @@ export default function Edit({
                         onClick={() => setDentitionMode('child')}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition ${
                           dentitionMode === 'child'
-                            ? 'bg-teal-600 text-white'
+                            ? 'bg-[#105752] text-white'
                             : 'text-slate-600 hover:text-slate-900'
                         }`}
                       >
@@ -999,7 +1027,7 @@ export default function Edit({
                         onClick={() => toggleStageTooth(tooth)}
                         className={`p-1.5 rounded border transition ${
                           active
-                            ? 'border-teal-600 bg-teal-600 text-white font-bold'
+                            ? 'border-teal-600 bg-[#105752] text-white font-bold'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-teal-400'
                         }`}
                       >
@@ -1019,7 +1047,7 @@ export default function Edit({
                         onClick={() => toggleStageTooth(tooth)}
                         className={`p-1.5 rounded border transition ${
                           active
-                            ? 'border-teal-600 bg-teal-600 text-white font-bold'
+                            ? 'border-teal-600 bg-[#105752] text-white font-bold'
                             : 'border-slate-200 bg-white text-slate-700 hover:border-teal-400'
                         }`}
                       >
@@ -1049,7 +1077,7 @@ export default function Edit({
                           onClick={() => setActiveCategoryId(cat.id)}
                           className={`w-full flex items-center justify-between gap-2 px-3 py-2 rounded-lg text-left text-xs font-medium transition ${
                             active
-                              ? 'bg-teal-600 text-white'
+                              ? 'bg-[#105752] text-white'
                               : 'text-slate-700 hover:bg-slate-200/70'
                           }`}
                         >
@@ -1091,7 +1119,7 @@ export default function Edit({
                           <button
                             type="button"
                             onClick={() => addServiceToStage(srv)}
-                            className="shrink-0 px-2.5 py-1 rounded-lg border border-teal-600 text-teal-700 hover:bg-teal-600 hover:text-white text-xs font-semibold transition"
+                            className="shrink-0 px-2.5 py-1 rounded-lg border border-teal-600 text-teal-700 hover:bg-[#105752] hover:text-white text-xs font-semibold transition"
                           >
                             + {msg.get('plan.add')}
                           </button>
@@ -1157,7 +1185,7 @@ export default function Edit({
                 <button
                   type="button"
                   onClick={handleSaveStage}
-                  className="px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-xs font-semibold text-white"
+                  className="px-5 py-2 rounded-lg bg-[#105752] hover:bg-teal-700 text-xs font-semibold text-white"
                 >
                   {msg.get('plan.save_stage')}
                 </button>

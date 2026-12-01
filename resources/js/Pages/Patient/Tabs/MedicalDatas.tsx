@@ -393,7 +393,7 @@ export default function MedicalDatas({
                   </span>
                 </div>
                 <div className="flex items-center space-x-1.5">
-                  <button className="flex-1 py-1.5 px-2 text-xs font-semibold rounded-md bg-teal-600 text-white shadow-xs text-center transition-colors">
+                  <button className="flex-1 py-1.5 px-2 text-xs font-semibold rounded-md bg-[#105752] text-white shadow-xs text-center transition-colors">
                     Всі (6)
                   </button>
                   <button className="flex-1 py-1.5 px-2 text-xs font-medium rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition-colors">
@@ -518,7 +518,7 @@ export default function MedicalDatas({
               </div>
               <button
                 type="submit"
-                className="bg-teal-600 hover:bg-teal-700 text-white text-xs font-medium px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs transition cursor-pointer"
+                className="bg-[#105752] hover:bg-teal-700 text-white text-xs font-medium px-3.5 py-1.5 rounded-lg flex items-center gap-1.5 shadow-xs transition cursor-pointer"
               >
                 <FolderPlus className="w-3.5 h-3.5" />
                 <span>Створити етап</span>

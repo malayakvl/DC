@@ -164,7 +164,7 @@ export default function FormulaDiagnozis() {
         <div className="w-1/2 md:col-span-4 bg-white/80 rounded-lg border border-slate-200/80 p-2.5 flex flex-col gap-2 shadow-xs ml-2">
           <div className="flex items-center justify-between pb-1 border-b border-slate-100">
             <div className="flex items-center space-x-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-teal-600"></span>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#105752]"></span>
               <span className="text-[11px] font-bold text-slate-700 uppercase tracking-wide">
                 {msgFormula.get('formula.formuala_mandibula')}
               </span>
@@ -187,7 +187,7 @@ export default function FormulaDiagnozis() {
       <div className="flex items-center justify-between pb-1">
         <div className="flex items-center space-x-2">
           <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-teal-600"></span>
+            <span className="w-2 h-2 rounded-full bg-[#105752]"></span>
             {msgFormula.get('formula.formula_used_teeth')}
           </span>
           <span className="text-[11px] font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2 py-0.5 rounded-full shadow-2xs">

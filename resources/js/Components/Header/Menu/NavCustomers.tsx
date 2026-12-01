@@ -35,11 +35,7 @@ export default function NavCustomers() {
     <>
       {(auth.user?.roles?.[0]?.name === 'Admin' || permissions['customer-all']) && (
         <Menu as="div" className="relative inline-block text-left">
-          <MenuButton
-            className={`header-menu ${
-              isActive ? ' text-teal-700 ' : 'text-slate-700'
-            }`}
-          >
+          <MenuButton className={`header-menu ${isActive ? ' text-teal-700 ' : 'text-slate-700'}`}>
             <span>{lng.get('menu.customers')}</span>
           </MenuButton>
           <MenuItems
@@ -59,9 +55,9 @@ export default function NavCustomers() {
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div
-                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-teal-600 group-hover:text-white transition-all shadow-xs ${
+                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
                         url.startsWith('/customers')
-                          ? 'bg-teal-600 text-white'
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
                           : 'bg-slate-100 text-black'
                       }`}
                     >
@@ -88,9 +84,9 @@ export default function NavCustomers() {
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div
-                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-teal-600 group-hover:text-white transition-all shadow-xs ${
+                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
                         url.startsWith('/roles')
-                          ? 'bg-teal-600 text-white'
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
                           : 'bg-slate-100 text-black'
                       }`}
                     >

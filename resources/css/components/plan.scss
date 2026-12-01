@@ -1,0 +1,28 @@
+.stage-white-block {
+  @apply bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors;
+
+  .stage-title {
+    @apply flex items-center justify-between;
+  }
+  .title {
+    @apply text-sm  text-slate-900 min-w-[300px] truncate;
+  }
+  .terms {
+    @apply text-xs text-slate-500 mt-0;
+  }
+  .footer {
+    @apply mt-2 pt-1.5 border-t border-slate-100 flex items-center justify-between;
+  }
+  .btns-block {
+    @apply inline-flex items-center gap-1.5 text-xs text-teal-600 font-semibold;
+  }
+  .btn {
+    @apply text-xs font-medium text-teal-600 hover:text-teal-700 inline-flex items-center gap-0.5;
+  }
+  .in-progress {
+    @apply w-1.5 h-1.5 rounded-full bg-[#105752] animate-pulse;
+  }
+  .icon-block {
+    @apply w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center;
+  }
+}

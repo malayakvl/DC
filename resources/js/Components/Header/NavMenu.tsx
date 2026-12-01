@@ -68,7 +68,7 @@ export default function NavMenu() {
                 {lng.get('menu.mclinic')}
               </span>
 
-              <div className="bg-[#0d9488]  rounded-[5px] px-1 py-0">
+              <div className="bg-[#0e524e]  rounded-[5px] px-1 py-0">
                 <Menu as="div" className="relative top-menu-nav">
                   <MenuButton className="">
                     <NavLink href={'/dashboard'}>

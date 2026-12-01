@@ -108,7 +108,6 @@ export default function Documents({
 }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({ messages: lngPatient, locale: appLang });
-  console.log(documentsData);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [isDragging, setIsDragging] = useState(false);
@@ -364,7 +363,7 @@ export default function Documents({
                 className={`border-2 border-dashed rounded-lg p-3.5 flex items-center gap-3.5 cursor-pointer transition group ${
                   isDragging
                     ? 'border-teal-600 bg-teal-100/60'
-                    : 'border-teal-300 hover:border-teal-500 bg-teal-50/30'
+                    : 'border-[#115e59] hover:border-teal-500 bg-teal-50/30'
                 }`}
               >
                 <div className="w-10 h-10 rounded-lg bg-teal-100/80 group-hover:bg-teal-200 text-teal-700 flex items-center justify-center shrink-0 transition">
@@ -445,7 +444,7 @@ export default function Documents({
                 <button
                   type="submit"
                   disabled={uploading}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-teal-600 hover:bg-teal-700 disabled:opacity-60 text-white font-medium text-xs px-4 py-2.5 rounded-lg shadow-sm hover:shadow transition focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-1"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 bg-[#105752] hover:bg-teal-700 disabled:opacity-60 text-white font-medium text-xs px-4 py-2.5 rounded-lg shadow-sm hover:shadow transition focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-1"
                 >
                   <svg
                     className="w-4 h-4 stroke-[2]"

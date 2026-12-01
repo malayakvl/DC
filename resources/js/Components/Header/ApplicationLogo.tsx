@@ -14,10 +14,10 @@ export default function ApplicationLogo() {
     <div className="flex items-center space-x-3 shrink-0" data-purpose="brand-logo-container">
       {/* Иконка с плавающим бейджем версии */}
       <div className="relative shrink-0">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-teal-600 via-teal-500 to-emerald-400 p-[2px] shadow-sm shadow-teal-500/20 flex items-center justify-center">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-[#083f3d] via-[#083f3d] to-[#083f3d] p-[2px] shadow-sm shadow-teal-500/20 flex items-center justify-center shrink-0">
           <div className="w-full h-full bg-white rounded-[10px] flex items-center justify-center">
             <svg
-              className="w-5 h-5 text-teal-600"
+              className="w-5 h-5 text-[#083f3d]"
               fill="none"
               stroke="currentColor"
               strokeLinecap="round"
@@ -31,15 +31,15 @@ export default function ApplicationLogo() {
           </div>
         </div>
         {/* Бейдж версии */}
-        <span className="absolute -top-1.5 -right-2 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-teal-600 text-white shadow-xs leading-none border border-white">
+        <span className="absolute -top-1.5 -right-2 px-1.5 py-0.5 rounded-full text-[10px] font-extrabold bg-[#105b56] text-white shadow-xs leading-none border border-white">
           v4.8
         </span>
       </div>
 
       {/* Текстовый блок */}
       <div className="flex flex-col justify-center min-w-0">
-        <span className="text-base font-bold tracking-tight text-slate-900 leading-none">
-          DentalCare<span className="text-teal-600">OS</span>
+        <span className="text-base font-bold tracking-tight text-[#0e524e] leading-none">
+          DentalCare<span className="text-[#81dbcb]">OS</span>
         </span>
         <span className="text-[10px] font-medium text-slate-400 truncate mt-1 leading-none max-w-[130px] 2xl:max-w-none">
           {msg.get('menu.h_slogan')}

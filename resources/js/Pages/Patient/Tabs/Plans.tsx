@@ -5,6 +5,8 @@ import { useSelector } from 'react-redux';
 import { appLangSelector } from '../../../Redux/Layout/selectors';
 import { Link, router } from '@inertiajs/react';
 import StageModal, { type StageDraft } from '@/Pages/Patient/TreatmentPlan/StageModal';
+import ConfirmModal from '@/Pages/Patient/TreatmentPlan/ConfirmModal';
+import { Pencil, Printer } from 'lucide-react';
 
 export interface PlanItem {
   id: number;
@@ -36,18 +38,6 @@ export interface PlanStage {
   total_amount: number;
   items: PlanItem[];
 }
-// export interface StageDraft {
-//   id: number;
-//   plan_id: number;
-//   sort_order: number;
-//   title: string;
-//   description: string | null;
-//   status: string;
-//   planned_date: string | null;
-//   teeth: string[];
-//   total_amount: number;
-//   items: PlanItem[];
-// }
 
 export interface TreatmentPlan {
   id: number;
@@ -66,6 +56,8 @@ export interface TreatmentPlan {
   source_formula_treatment_id: number | null;
   attached_treatment_data_ids: number[];
   attached_document_ids: number[];
+  attached_treatment_records?: any[];
+  attached_documents?: any[];
   total_amount: number;
   created_at: string;
   stages: PlanStage[];
@@ -103,6 +95,9 @@ export default function Plans({
   const msg = new Lang({ messages: lngPlan, locale: appLang });
   const [isStageModalOpen, setIsStageModalOpen] = useState(false);
   const [savingStage, setSavingStage] = useState(false);
+  const [isConfirmModalOpen, setIsConfirmModalOpen] = useState(false);
+  const [selectedPlanModal, setSelectedPlanModal] = useState<any>(null);
+
   const STATUS_LABELS: Record<string, { label: string; badgeClass: string }> = {
     draft: {
       label: msg.get('plan.draft_cation'),
@@ -127,37 +122,16 @@ export default function Plans({
     alternative: msg.get('plan.variant_alternate'),
   };
 
-  const handleOpenAddStage = (activePlan: any) => {
-    if (onAddStage && activePlan) {
-      onAddStage(activePlan);
-      return;
-    }
-    setIsStageModalOpen(true);
+  const TYPE_LABELS: Record<string, string> = {
+    formula: msg.get('plan.type_formula') || 'Зубна формула',
+    perio: msg.get('plan.type_perio') || 'Періо карта',
+    psr: msg.get('plan.type_psr') || 'ПСР',
   };
 
-  const handleSaveNewStage = (stageDraft: StageDraft) => {
-    if (!activePlan) return;
-    setSavingStage(true);
-
-    router.post(
-      `/patient/${patientData.id}/plans/${activePlan.id}/stages`,
-      {
-        title: stageDraft.title,
-        teeth: stageDraft.teeth,
-        items: stageDraft.items.map((item) => ({
-          service_id: item.serviceId,
-          name: item.name,
-          category_id: item.categoryId,
-          quantity: item.quantity,
-          unit_price: item.unitPrice,
-        })),
-      },
-      {
-        preserveScroll: true,
-        onSuccess: () => setIsStageModalOpen(false),
-        onFinish: () => setSavingStage(false),
-      }
-    );
+  const DOC_CATEGORY_LABELS: Record<string, string> = {
+    xray: 'Рентген / ОПТГ',
+    photo: 'Фотопротокол',
+    ct: 'КТ / 3D',
   };
 
   const plans: TreatmentPlan[] = useMemo(
@@ -182,7 +156,39 @@ export default function Plans({
     [plans, selectedPlanId]
   );
 
-  // Пошук парного варіанту (optimal <-> alternative) для швидкого тоглу
+  const handleOpenAddStage = (plan: TreatmentPlan | null) => {
+    if (onAddStage && plan) {
+      onAddStage(plan);
+      return;
+    }
+    setIsStageModalOpen(true);
+  };
+
+  const handleSaveNewStage = (stageDraft: StageDraft) => {
+    if (!activePlan) return;
+    setSavingStage(true);
+
+    router.post(
+      `/patient/${patientData.id}/plans/${activePlan.id}/stages`,
+      {
+        title: stageDraft.title,
+        teeth: stageDraft.teeth,
+        items: (stageDraft.items || []).map((item: any) => ({
+          service_id: item.serviceId ?? item.service_id ?? null,
+          name: item.name,
+          category_id: item.categoryId ?? item.category_id ?? null,
+          quantity: Number(item.quantity ?? 1),
+          unit_price: Number(item.unitPrice ?? item.unit_price ?? 0),
+        })),
+      },
+      {
+        preserveScroll: true,
+        onSuccess: () => setIsStageModalOpen(false),
+        onFinish: () => setSavingStage(false),
+      }
+    );
+  };
+
   const siblingVariants = useMemo(() => {
     if (!activePlan) return [];
     const normalizedTitle = (activePlan.title || '').trim().toLowerCase();
@@ -246,29 +252,100 @@ export default function Plans({
 
   const attachedMedRecords = useMemo(() => {
     if (!activePlan) return [];
-    return (activePlan.attached_treatment_data_ids || []).map((id) => {
-      const found = Array.isArray(treatmentData)
-        ? treatmentData.find((rec: any) => Number(rec.id) === Number(id))
-        : null;
-      return {
-        id: Number(id),
-        label: found?.stage_name || found?.diagnosis || found?.type || `Медзапис #${id}`,
-        date: found?.treatment_date || null,
-      };
-    });
-  }, [activePlan, treatmentData]);
+
+    const sourceFormulaId = activePlan.source_formula_treatment_id
+      ? Number(activePlan.source_formula_treatment_id)
+      : null;
+
+    const planRecords: any[] = Array.isArray(activePlan.attached_treatment_records)
+      ? activePlan.attached_treatment_records
+      : [];
+
+    const sourceList =
+      planRecords.length > 0
+        ? planRecords
+        : (activePlan.attached_treatment_data_ids || []).map((id) => {
+            const found = Array.isArray(treatmentData)
+              ? treatmentData.find((rec: any) => Number(rec.id) === Number(id))
+              : null;
+            return found ?? { id: Number(id) };
+          });
+
+    return sourceList
+      .map((rec: any) => {
+        const numId = Number(rec.id);
+        const rawType = String(rec.type ?? '').trim();
+        const typeKey = rawType.toLowerCase();
+
+        const label =
+          (rec.stage_name && String(rec.stage_name).trim()) ||
+          rec.diagnosis ||
+          TYPE_LABELS[typeKey] ||
+          rawType ||
+          `Медзапис #${numId}`;
+
+        return {
+          id: numId,
+          type: rec.type || null,
+          label,
+          date: rec.treatment_date || null,
+        };
+      })
+      .filter((rec) => rec.id !== sourceFormulaId);
+  }, [activePlan, treatmentData, msg]);
 
   const attachedDocuments = useMemo(() => {
     if (!activePlan) return [];
-    return (activePlan.attached_document_ids || []).map((id) => {
-      const found = Array.isArray(documentsData)
-        ? documentsData.find((doc: any) => Number(doc.id) === Number(id))
-        : null;
+
+    const planDocs: any[] = Array.isArray(activePlan.attached_documents)
+      ? activePlan.attached_documents
+      : [];
+
+    const sourceList =
+      planDocs.length > 0
+        ? planDocs
+        : (activePlan.attached_document_ids || []).map((id) => {
+            const found = Array.isArray(documentsData)
+              ? documentsData.find((doc: any) => Number(doc.id) === Number(id))
+              : null;
+            return found ?? { id: Number(id) };
+          });
+
+    return sourceList.map((doc: any) => {
+      const numId = Number(doc.id);
+      const rawUrl = doc.url || doc.file_url || doc.file_path || null;
+      const url =
+        rawUrl && !/^https?:\/\//i.test(rawUrl) && !rawUrl.startsWith('/')
+          ? `/storage/${rawUrl}`
+          : rawUrl;
+
+      const category = doc.category || null;
+      const categoryLabel =
+        DOC_CATEGORY_LABELS[String(category || '').toLowerCase()] || category || 'Файл';
+
+      const isImage =
+        typeof doc.is_image === 'boolean'
+          ? doc.is_image
+          : Boolean(
+              (typeof doc.mime_type === 'string' && doc.mime_type.startsWith('image/')) ||
+              (typeof url === 'string' && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(url))
+            );
+
       return {
-        id: Number(id),
-        title: found?.title || found?.name || found?.file_name || `Документ #${id}`,
-        date: found?.created_at || found?.doc_date || null,
-        url: found?.url || found?.file_url || found?.file_path || null,
+        id: numId,
+        category,
+        categoryLabel,
+        title:
+          (doc.note && String(doc.note).trim()) ||
+          doc.title ||
+          doc.name ||
+          doc.original_name ||
+          `Документ #${numId}`,
+        originalName: doc.original_name || null,
+        tooth: doc.tooth || null,
+        date: doc.created_at || doc.doc_date || null,
+        url,
+        isImage,
       };
     });
   }, [activePlan, documentsData]);
@@ -287,7 +364,7 @@ export default function Plans({
         </div>
         <Link
           href={`/patient/plan-create/${patientData.id}`}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
+          className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#0f4f4a] hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
           id="openModalBtnTop"
         >
           <svg
@@ -320,15 +397,15 @@ export default function Plans({
             </svg>
           </div>
           <h3 className="text-xl font-bold text-slate-900 tracking-tight mb-2">
-            {msg.get('patient.empty_plans')}
+            {msg.get('plan.empty_plans')}
           </h3>
           <p className="max-w-xl mx-auto text-sm text-slate-500 leading-relaxed mb-8">
-            {msg.get('patient.empty_plan_descritpion')}
+            {msg.get('plan.empty_plan_descritpion')}
           </p>
           <div className="mb-14">
             <Link
               href={`/patient/plan-create/${patientData.id}`}
-              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
+              className="inline-flex items-center justify-center gap-2 px-4 py-2 bg-[#105752] hover:bg-teal-700 text-white text-sm font-semibold rounded-lg shadow-sm hover:shadow transition-all focus:outline-none focus:ring-2 focus:ring-teal-500 focus:ring-offset-2"
               id="openModalBtnCenter"
             >
               <svg
@@ -339,36 +416,36 @@ export default function Plans({
               >
                 <path d="M12 4v16m8-8H4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <span>{msg.get('patient.create_first_plan')}</span>
+              <span>{msg.get('plan.create_first_plan')}</span>
             </Link>
           </div>
           <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-5 text-left border-t border-slate-100 pt-6">
             <div className="p-5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors">
               <h4 className="text-sm font-semibold text-slate-800 mb-1 flex items-center gap-1.5">
-                {msg.get('patient.sync_cart')}
+                {msg.get('plan.sync_cart')}
                 <span className="text-[10px] bg-teal-100 text-teal-800 font-mono px-1.5 py-0.5 rounded font-semibold">
                   Auto
                 </span>
               </h4>
               <p className="text-xs text-slate-500 leading-normal">
-                {msg.get('patient.auto_import')} (
+                {msg.get('plan.auto_import')} (
                 <span className="font-mono text-teal-700 font-medium">#16, #48</span>).
               </p>
             </div>
             <div className="p-5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors">
               <h4 className="text-sm font-semibold text-slate-800 mb-1">
-                {msg.get('patient.optimal_aternate')}
+                {msg.get('plan.optimal_aternate')}
               </h4>
               <p className="text-xs text-slate-500 leading-normal">
-                {msg.get('patient.optimal_aleternate_description')}
+                {msg.get('plan.optimal_aleternate_description')}
               </p>
             </div>
             <div className="p-5 rounded-xl bg-slate-50 border border-slate-200/80 hover:border-slate-300 transition-colors">
               <h4 className="text-sm font-semibold text-slate-800 mb-1">
-                {msg.get('patient.dia_pidpys')}
+                {msg.get('plan.dia_pidpys')}
               </h4>
               <p className="text-xs text-slate-500 leading-normal">
-                {msg.get('patient.dia_pidpys_description')}
+                {msg.get('plan.dia_pidpys_description')}
               </p>
             </div>
           </div>
@@ -399,7 +476,7 @@ export default function Plans({
                       onClick={() => setSelectedPlanId(plan.id)}
                       className={`px-3.5 py-2 rounded-lg border text-xs transition-all flex items-center gap-2 ${
                         isSelected
-                          ? 'bg-teal-600 text-white border-teal-600 shadow-sm font-semibold'
+                          ? 'bg-[#105752] text-white border-teal-600 shadow-sm font-semibold'
                           : 'bg-slate-50/70 text-slate-700 border-slate-200 hover:border-teal-300 hover:bg-white font-medium'
                       }`}
                     >
@@ -444,7 +521,6 @@ export default function Plans({
                   {activePlan.title} #{activePlan.id}
                 </h3>
 
-                {/* Variant Toggle if sibling variants exist, otherwise variant pill */}
                 {siblingVariants.length > 1 ? (
                   <div className="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200">
                     {siblingVariants.map((variantPlan) => {
@@ -468,7 +544,7 @@ export default function Plans({
                   </div>
                 ) : (
                   <span className="bg-teal-50 text-teal-700 border border-teal-200 font-semibold px-2.5 py-0.5 rounded-full text-xs inline-flex items-center gap-1.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-teal-600" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#105752]" />
                     {VARIANT_LABELS[activePlan.plan_variant] || activePlan.plan_variant}
                   </span>
                 )}
@@ -489,6 +565,7 @@ export default function Plans({
                 href={`/patient/plan-edit/${activePlan.id}`}
                 className="inline-flex items-center gap-1.5 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold px-3 py-2 rounded-lg transition-colors shadow-sm"
               >
+                <Pencil className="w-4 h-4" />
                 <span>{msg.get('plan.edit_plan')}</span>
               </Link>
               <button
@@ -497,12 +574,16 @@ export default function Plans({
                 className="inline-flex items-center gap-1.5 border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-xs font-semibold px-3 py-2 rounded-lg transition-colors shadow-sm"
                 title={msg.get('plan.print_a4')}
               >
+                <Printer className="w-4 h-4" />
                 <span>{msg.get('plan.print')}</span>
               </button>
               <button
                 type="button"
-                onClick={() => onApprovePlan?.(activePlan)}
-                className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white font-semibold px-4 py-2 rounded-lg shadow-sm text-xs transition-colors"
+                onClick={() => {
+                  setSelectedPlanModal(activePlan);
+                  setIsConfirmModalOpen(true);
+                }}
+                className="inline-flex items-center gap-1.5 bg-[#105752] hover:bg-teal-700 text-white font-semibold px-4 py-2 rounded-lg shadow-sm text-xs transition-colors"
               >
                 <span>{msg.get('plan.approve_plan')}</span>
               </button>
@@ -602,18 +683,9 @@ export default function Plans({
                 </button>
               ))}
 
-              {attachedDocuments.length > 0 && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-lg font-mono text-slate-700 font-medium">
-                  {msg.get('plan.files')} ({attachedDocuments.length}):{' '}
-                  {attachedDocuments.map((d) => `#${d.id}`).join(', ')}
-                </span>
+              {!activePlan.source_formula_treatment_id && attachedMedRecords.length === 0 && (
+                <span className="text-slate-400">{msg.get('plan.no_attach_records')}</span>
               )}
-
-              {!activePlan.source_formula_treatment_id &&
-                attachedMedRecords.length === 0 &&
-                attachedDocuments.length === 0 && (
-                  <span className="text-slate-400">{msg.get('plan.no_attach_records')}</span>
-                )}
             </div>
 
             <div className="text-slate-500 font-mono">
@@ -638,7 +710,7 @@ export default function Plans({
                 <button
                   type="button"
                   onClick={() => handleOpenAddStage(activePlan)}
-                  className="inline-flex items-center gap-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors shadow-sm"
+                  className="inline-flex items-center gap-1.5 bg-[#105752] hover:bg-teal-700 text-white rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors shadow-sm"
                 >
                   <span>+ {msg.get('plan.add_stage_caption')}</span>
                 </button>
@@ -655,7 +727,7 @@ export default function Plans({
                     {/* Stage Header */}
                     <div className="px-5 py-4 bg-white border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <span className="bg-teal-600 text-white font-bold rounded-lg px-2.5 py-1 text-sm shadow-sm">
+                        <span className="bg-[#105752] text-white font-bold rounded-lg px-2.5 py-1 text-sm shadow-sm">
                           {stageIndex + 1}
                         </span>
                         <div>
@@ -819,19 +891,43 @@ export default function Plans({
                       {attachedDocuments.length} {msg.get('plan.files_caption')}
                     </span>
                   </div>
-                  <div className="flex flex-col gap-2.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {attachedDocuments.map((doc) => (
                       <div
                         key={doc.id}
-                        className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3"
+                        className="p-3 rounded-xl border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-3"
                       >
-                        <div>
-                          <div className="font-mono font-semibold text-slate-900 text-sm">
-                            {doc.title}
-                          </div>
-                          <div className="text-xs text-slate-500 font-mono">
-                            ID: #{doc.id}
-                            {doc.date ? ` • ${doc.date}` : ''}
+                        <div className="flex items-center gap-3 min-w-0">
+                          {doc.isImage && doc.url ? (
+                            <a
+                              href={doc.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="w-16 h-16 rounded-lg overflow-hidden border border-slate-200 bg-white shrink-0 block"
+                            >
+                              <img
+                                src={doc.url}
+                                alt={doc.title}
+                                className="w-full h-full object-cover"
+                              />
+                            </a>
+                          ) : (
+                            <div className="w-16 h-16 rounded-lg border border-slate-200 bg-white shrink-0 flex items-center justify-center text-[11px] font-mono font-bold text-slate-500">
+                              {doc.categoryLabel}
+                            </div>
+                          )}
+                          <div className="min-w-0">
+                            <span className="inline-block px-2 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 text-[10px] font-semibold mb-1">
+                              {doc.categoryLabel}
+                            </span>
+                            <div className="font-mono font-semibold text-slate-900 text-sm truncate">
+                              {doc.title}
+                            </div>
+                            <div className="text-xs text-slate-500 font-mono truncate">
+                              #{doc.id}
+                              {doc.tooth ? ` • Зуб #${doc.tooth}` : ''}
+                              {doc.date ? ` • ${doc.date}` : ''}
+                            </div>
                           </div>
                         </div>
                         {doc.url && (
@@ -839,7 +935,7 @@ export default function Plans({
                             href={doc.url}
                             target="_blank"
                             rel="noreferrer"
-                            className="px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
+                            className="shrink-0 px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors"
                           >
                             Відкрити
                           </a>
@@ -868,7 +964,7 @@ export default function Plans({
                       className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-800 truncate">
+                        <div className="text-xs font-semibold text-slate-800 max-w-[390px] truncate">
                           Етап {idx + 1}: {stage.title}
                         </div>
                         <div className="text-[11px] text-slate-500">
@@ -914,6 +1010,7 @@ export default function Plans({
               )}
             </div>
           </div>
+
           <StageModal
             isOpen={isStageModalOpen}
             onClose={() => setIsStageModalOpen(false)}
@@ -924,6 +1021,13 @@ export default function Plans({
             processing={savingStage}
             currency={currency}
           />
+          {isConfirmModalOpen && (
+            <ConfirmModal
+              onClose={() => setIsConfirmModalOpen(false)}
+              selectedPlan={selectedPlanModal}
+              currency={currency}
+            />
+          )}
         </div>
       )}
     </>
