@@ -172,7 +172,7 @@ export default function DetailsView({
               onClick={() => handleSubTabClick('stage')}
               className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
                 subTab === 'stage'
-                  ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/20'
+                  ? 'bg-[#105752] text-white shadow-sm shadow-teal-600/20'
                   : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -198,7 +198,7 @@ export default function DetailsView({
               onClick={() => handleSubTabClick('formula')}
               className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
                 subTab === 'formula'
-                  ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/20'
+                  ? 'bg-[#105752] text-white shadow-sm shadow-teal-600/20'
                   : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -224,7 +224,7 @@ export default function DetailsView({
               onClick={() => handleSubTabClick('psr')}
               className={`inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg font-medium transition-all ${
                 subTab === 'psr'
-                  ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/20'
+                  ? 'bg-[#105752] text-white shadow-sm shadow-teal-600/20'
                   : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >
@@ -244,7 +244,7 @@ export default function DetailsView({
               onClick={() => handleSubTabClick('perio')}
               className={`inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-lg font-medium transition-all ${
                 subTab === 'perio'
-                  ? 'bg-teal-600 text-white shadow-sm shadow-teal-600/20'
+                  ? 'bg-[#105752] text-white shadow-sm shadow-teal-600/20'
                   : 'border border-slate-200 text-slate-600 hover:bg-slate-50'
               }`}
             >

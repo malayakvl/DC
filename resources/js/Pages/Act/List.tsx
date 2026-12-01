@@ -146,7 +146,7 @@ export default function List({ listData }: { listData: any }) {
                             Number(item.total_amount || 0) - Number(item.payment_amount || 0) >
                               0 && (
                               <button
-                                className="group/btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-teal-600 hover:bg-teal-700 text-white font-bold transition-all shadow-xs active:scale-[0.98]"
+                                className="group/btn inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-gradient-to-br from-teal-800 to-teal-950 hover:bg-teal-700 text-white font-bold transition-all shadow-xs active:scale-[0.98]"
                                 type="button"
                               >
                                 <span className="">{msg.get('act.pay')}</span>

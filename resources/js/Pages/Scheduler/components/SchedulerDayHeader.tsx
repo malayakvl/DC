@@ -180,7 +180,7 @@ export default function SchedulerDayHeader({
                 className="w-full shrink-0 bg-teal-50/70 text-teal-950 px-4 flex items-center justify-between border-b border-slate-200"
               >
                 <div className="flex items-center gap-2.5">
-                  <div className="w-7 h-7 rounded-lg bg-teal-600 text-white flex items-center justify-center shadow-xs">
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-800 to-teal-950 text-white flex items-center justify-center shadow-xs">
                     <span className="material-symbols-outlined text-[17px]">meeting_room</span>
                   </div>
                   <div className="flex items-baseline gap-1.5">

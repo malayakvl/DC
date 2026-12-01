@@ -177,7 +177,7 @@ export default function SchedulerEventCard({
 
         <div className="scheduler-event-card__services">
           {services.length === 0 && (
-            <div className="scheduler-event-card__service-name">{event.title}</div>
+            <div className="scheduler-event-card__service-name text-[12px]">{event.title}</div>
           )}
 
           {services.slice(0, visibleServicesCount).map((service: any, index: number) => (

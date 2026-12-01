@@ -15,6 +15,7 @@ import Plans from '@/Pages/Patient/Tabs/Plans';
 import Visits from '@/Pages/Patient/Tabs/Visits';
 import Documents from '@/Pages/Patient/Tabs/Documents';
 import Details from '@/Pages/Patient/Partials/Details';
+import Stages from '@/Pages/Patient/Tabs/Stages';
 
 export default function index({
   clinicData,
@@ -29,9 +30,13 @@ export default function index({
   scheduleId,
   actData,
   visitsData,
+  visitStatuses,
   documentsData,
   treatmentPlans,
   priceCategories,
+  filialId,
+  doctorsData,
+  cabinetsData,
 }: {
   clinicData: any;
   patientData: any;
@@ -45,9 +50,13 @@ export default function index({
   scheduleId: any;
   actData: any;
   visitsData?: any;
+  visitStatuses: any;
   documentsData?: any;
   treatmentPlans: any;
   priceCategories: any;
+  filialId: number;
+  doctorsData: any;
+  cabinetsData: any;
 }) {
   // eslint-disable-next-line react-hooks/rules-of-hooks
   const dispatch = useAppDispatch();
@@ -151,16 +160,13 @@ export default function index({
             {tab === 'finances' && (
               <>
                 <Finances
-                  typeTab={typeTab}
-                  scheduleId={scheduleId}
-                  clinicData={clinicData}
                   patientData={patientData}
-                  discountStatus={discountStatus}
-                  pDiscountValue={discountValue}
-                  pServices={services}
-                  tree={tree}
-                  actData={actData}
-                  currency={undefined}
+                  // discountStatus={discountStatus}
+                  // pDiscountValue={discountValue}
+                  // pServices={services}
+                  // tree={tree}
+                  // actData={actData}
+                  currency={clinicData.currency}
                 />
               </>
             )}
@@ -174,9 +180,27 @@ export default function index({
                 />
               </>
             )}
+            {tab === 'stages' && (
+              <>
+                <Stages
+                  patientData={patientData}
+                  treatmentPlans={treatmentPlans}
+                  priceCategories={priceCategories}
+                  services={services}
+                />
+              </>
+            )}
             {tab === 'visits' && (
               <>
-                <Visits patientData={patientData} typeTab={typeTab} visitsData={visitsData} />
+                <Visits
+                  patientData={patientData}
+                  treatmentPlans={treatmentPlans}
+                  currency={clinicData.currency}
+                  visits={visitsData}
+                  visitStatuses={visitStatuses}
+                  doctorsData={doctorsData}
+                  cabinetsData={cabinetsData}
+                />
               </>
             )}
             {tab === 'documents' && (

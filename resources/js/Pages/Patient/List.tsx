@@ -216,7 +216,7 @@ export default function List({
                           <div className="flex items-center justify-end gap-1.5">
                             {/* Візити */}
                             <Link
-                              href={`/patient/visits/${item.id}`}
+                              href={`/patient/view/${item.id}?type=visits`}
                               className="actn-btns"
                               title="Візити"
                             >
@@ -227,7 +227,7 @@ export default function List({
 
                             {/* Плани лікування */}
                             <Link
-                              href={`/patient/plans/${item.id}`}
+                              href={`/patient/view/${item.id}?type=plans`}
                               className="actn-btns"
                               title={msg.get('patient.tab.plans')}
                             >
@@ -249,7 +249,7 @@ export default function List({
 
                             {/* Фінанси */}
                             <Link
-                              href={`/patient/finances/${item.id}`}
+                              href={`/patient/view/${item.id}?type=finances`}
                               className="actn-btns"
                               title={msg.get('patient.tab.finances')}
                             >
