@@ -436,6 +436,8 @@ class PatientController extends Controller
                     'schedulers.event_time_from',
                     'schedulers.event_time_to',
                     'schedulers.status_name',
+                    'schedulers.plan_id',
+                    'schedulers.stage_id',
                     'ct.name as cabinet_name',
                     'ud.first_name as doctor_first_name',
                     'ud.last_name as doctor_last_name',
@@ -568,8 +570,6 @@ class PatientController extends Controller
 
             Scheduler::create([
                 'title' => $validated['title'] ?: 'Візит пацієнта',
-                'clinic_id' => $clinicId,
-                'filial_id' => $filialId,
                 'doctor_id' => (int) $validated['doctor_id'],
                 'patient_id' => (int) $id,
                 'cabinet_id' => (int) $validated['cabinet_id'],
@@ -585,6 +585,8 @@ class PatientController extends Controller
                 'status_color' => '#0284c7',
                 'services' => !empty($servicesList) ? json_encode($servicesList) : null,
                 'total_price' => $totalPrice,
+                'plan_id' => $validated['plan_id'],
+                'stage_id' => $validated['stage_id']
             ]);
 
             return back()->with('success', 'Візит створено у розкладі');
@@ -836,6 +838,8 @@ class PatientController extends Controller
                     'schedulers.event_time_to',
                     'schedulers.status_color',
                     'schedulers.status_name',
+                    'schedulers.plan_id',
+                    'schedulers.stage_id',
                     'ud.first_name AS doctor_first_name',
                     'ud.last_name AS doctor_last_name',
                     'ct.name AS cabinet_name',

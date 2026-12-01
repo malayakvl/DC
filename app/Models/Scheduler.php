@@ -20,5 +20,8 @@ class Scheduler extends Model
         'status_name',
         'status_color',
         'services',
+        'plan_id',
+        'stage_id',
+        'total_price'
     ];
 }

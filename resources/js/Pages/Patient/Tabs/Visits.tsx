@@ -634,7 +634,6 @@ export default function Visits({
           resolvedPlanId || resolvedStageId
             ? `План #${resolvedPlanId ?? '—'}, Етап #${resolvedStageId ?? '—'}`
             : null,
-        services: stageServices,
         total_price: computedPrice,
       },
       {

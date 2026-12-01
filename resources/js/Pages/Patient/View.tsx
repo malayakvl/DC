@@ -198,7 +198,6 @@ export default function index({
                   currency={clinicData.currency}
                   visits={visitsData}
                   visitStatuses={visitStatuses}
-                  filialId={filialId}
                   doctorsData={doctorsData}
                   cabinetsData={cabinetsData}
                 />
