@@ -253,7 +253,7 @@ export default function View({
             <div className="flex items-center gap-2">
               <button
                 onClick={handlePrintKO1}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm shadow transition"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-gradient-to-br from-teal-800 to-teal-950 hover:bg-teal-700 text-white font-bold text-sm shadow transition"
               >
                 <span className="material-symbols-outlined text-[18px]">print</span>
                 Друк бланка КО-1

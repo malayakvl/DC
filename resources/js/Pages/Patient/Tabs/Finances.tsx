@@ -68,28 +68,25 @@ interface FinancesProps {
 type OperationFilterTab = 'all' | 'works' | 'payments' | 'acts';
 
 export default function Finances({
-                                   patientData,
-                                   transactions = [],
-                                   summary,
-                                   treatmentPlans = [],
-                                   currency = '₴',
-                                   onAcceptPayment,
-                                   onRefund,
-                                   onReconciliationAct,
-                                   onExport,
-                                   onOpenTransaction,
-                                   onGenerateQr,
-                                   onNavigateTab,
-                                 }: FinancesProps) {
+  patientData,
+  transactions = [],
+  summary,
+  treatmentPlans = [],
+  currency = '₴',
+  onAcceptPayment,
+  onRefund,
+  onReconciliationAct,
+  onExport,
+  onOpenTransaction,
+  onGenerateQr,
+  onNavigateTab,
+}: FinancesProps) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({ messages: lngPlan, locale: appLang });
 
   const [activeTab, setActiveTab] = useState<OperationFilterTab>('all');
 
-  const list = useMemo(
-    () => (Array.isArray(transactions) ? transactions : []),
-    [transactions]
-  );
+  const list = useMemo(() => (Array.isArray(transactions) ? transactions : []), [transactions]);
 
   const parseDate = (value?: string | null): Date | null => {
     if (!value) return null;
@@ -194,7 +191,9 @@ export default function Finances({
 
   const activePlan = useMemo(() => {
     const plans = Array.isArray(treatmentPlans) ? treatmentPlans : [];
-    return plans.find((p) => p.status === 'in_progress' || p.status === 'approved') || plans[0] || null;
+    return (
+      plans.find((p) => p.status === 'in_progress' || p.status === 'approved') || plans[0] || null
+    );
   }, [treatmentPlans]);
 
   const activePlanCompletedAmount = useMemo(() => {
@@ -211,7 +210,10 @@ export default function Finances({
 
   const activePlanPercent = useMemo(() => {
     if (!activePlan || !Number(activePlan.total_amount)) return 0;
-    return Math.min(100, Math.round((activePlanCompletedAmount / Number(activePlan.total_amount)) * 100));
+    return Math.min(
+      100,
+      Math.round((activePlanCompletedAmount / Number(activePlan.total_amount)) * 100)
+    );
   }, [activePlan, activePlanCompletedAmount]);
 
   const getKindBadge = (tx: FinanceTransaction) => {
@@ -401,9 +403,7 @@ export default function Finances({
             <div className="mt-1 text-xs text-slate-500 flex items-center justify-between gap-2">
               <span>{computedSummary.actsCount} акт(и)</span>
               {activePlan && (
-                <span className="text-slate-700 font-medium truncate">
-                  План #{activePlan.id}
-                </span>
+                <span className="text-slate-700 font-medium truncate">План #{activePlan.id}</span>
               )}
             </div>
           </div>
@@ -487,69 +487,67 @@ export default function Finances({
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
-                <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                  <th className="py-3 px-4">Дата / Час</th>
-                  <th className="py-3 px-4">Тип операції</th>
-                  <th className="py-3 px-5">Призначення / Послуга</th>
-                  <th className="py-3 px-4">Документ / Лікар</th>
-                  <th className="py-3 px-4 text-right">Сума</th>
-                  <th className="py-3 px-4 text-center">Статус</th>
-                  <th className="py-3 px-4 text-right">Дії</th>
-                </tr>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
+                    <th className="py-3 px-4">Дата / Час</th>
+                    <th className="py-3 px-4">Тип операції</th>
+                    <th className="py-3 px-5">Призначення / Послуга</th>
+                    <th className="py-3 px-4">Документ / Лікар</th>
+                    <th className="py-3 px-4 text-right">Сума</th>
+                    <th className="py-3 px-4 text-center">Статус</th>
+                    <th className="py-3 px-4 text-right">Дії</th>
+                  </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 font-normal text-slate-700">
-                {filteredTransactions.map((tx) => {
-                  const badge = getKindBadge(tx);
-                  const group = classifyOperation(tx);
-                  const numericAmount = Number(tx.amount || 0);
-                  const isPositivePayment =
-                    group === 'payment' &&
-                    (tx.direction === 'in' || (!tx.direction && numericAmount >= 0));
+                  {filteredTransactions.map((tx) => {
+                    const badge = getKindBadge(tx);
+                    const group = classifyOperation(tx);
+                    const numericAmount = Number(tx.amount || 0);
+                    const isPositivePayment =
+                      group === 'payment' &&
+                      (tx.direction === 'in' || (!tx.direction && numericAmount >= 0));
 
-                  return (
-                    <tr key={tx.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="py-3.5 px-4 whitespace-nowrap">
-                        <div className="font-medium text-slate-900">
-                          {formatDatePart(tx.occurred_at)}
-                        </div>
-                        <div className="text-xs text-slate-400 font-mono">
-                          {formatTimePart(tx.occurred_at)}
-                        </div>
-                      </td>
+                    return (
+                      <tr key={tx.id} className="hover:bg-slate-50/80 transition-colors">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <div className="font-medium text-slate-900">
+                            {formatDatePart(tx.occurred_at)}
+                          </div>
+                          <div className="text-xs text-slate-400 font-mono">
+                            {formatTimePart(tx.occurred_at)}
+                          </div>
+                        </td>
 
-                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
                           <span
                             className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium border ${badge.badgeClass}`}
                           >
                             <span className={`w-1.5 h-1.5 rounded-full ${badge.dotClass}`} />
                             {badge.label}
                           </span>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-5">
-                        <div className="font-medium text-slate-900 leading-snug">{tx.title}</div>
-                        {tx.subtitle && (
-                          <div className="text-xs text-slate-400 mt-0.5">{tx.subtitle}</div>
-                        )}
-                      </td>
+                        <td className="py-3.5 px-5">
+                          <div className="font-medium text-slate-900 leading-snug">{tx.title}</div>
+                          {tx.subtitle && (
+                            <div className="text-xs text-slate-400 mt-0.5">{tx.subtitle}</div>
+                          )}
+                        </td>
 
-                      <td className="py-3.5 px-4 whitespace-nowrap text-xs">
-                        {tx.document_label && (
-                          <span className="font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 inline-block">
+                        <td className="py-3.5 px-4 whitespace-nowrap text-xs">
+                          {tx.document_label && (
+                            <span className="font-mono text-slate-600 bg-slate-100 px-2 py-0.5 rounded border border-slate-200 inline-block">
                               {tx.document_label}
                             </span>
-                        )}
-                        {tx.doctor_name && (
-                          <div className="text-slate-800 font-medium mt-0.5">
-                            {tx.doctor_name}
-                          </div>
-                        )}
-                        {tx.doctor_role && (
-                          <div className="text-slate-400">{tx.doctor_role}</div>
-                        )}
-                      </td>
+                          )}
+                          {tx.doctor_name && (
+                            <div className="text-slate-800 font-medium mt-0.5">
+                              {tx.doctor_name}
+                            </div>
+                          )}
+                          {tx.doctor_role && <div className="text-slate-400">{tx.doctor_role}</div>}
+                        </td>
 
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
                           <span
                             className={`font-mono font-bold text-base inline-flex items-center gap-0.5 ${
                               isPositivePayment ? 'text-emerald-600' : 'text-slate-800'
@@ -562,29 +560,29 @@ export default function Finances({
                             )}
                             {formatMoney(numericAmount, isPositivePayment)}
                           </span>
-                      </td>
+                        </td>
 
-                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
-                        {getStatusPill(tx)}
-                      </td>
+                        <td className="py-3.5 px-4 text-center whitespace-nowrap">
+                          {getStatusPill(tx)}
+                        </td>
 
-                      <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
-                          onClick={() => onOpenTransaction?.(tx)}
-                          className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors inline-flex items-center justify-center"
-                          title={group === 'payment' ? 'Друк / деталі' : 'Переглянути'}
-                        >
-                          {group === 'payment' ? (
-                            <Printer className="w-4 h-4" />
-                          ) : (
-                            <Eye className="w-4 h-4" />
-                          )}
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
+                        <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => onOpenTransaction?.(tx)}
+                            className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors inline-flex items-center justify-center"
+                            title={group === 'payment' ? 'Друк / деталі' : 'Переглянути'}
+                          >
+                            {group === 'payment' ? (
+                              <Printer className="w-4 h-4" />
+                            ) : (
+                              <Eye className="w-4 h-4" />
+                            )}
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>
@@ -599,7 +597,8 @@ export default function Finances({
             </div>
             <div className="flex items-center gap-4 font-mono text-xs sm:text-sm">
               <span>
-                Нараховано: <strong className="text-slate-900">{formatMoney(computedSummary.works)}</strong>
+                Нараховано:{' '}
+                <strong className="text-slate-900">{formatMoney(computedSummary.works)}</strong>
               </span>
               <span>
                 Внесено:{' '}
@@ -637,7 +636,8 @@ export default function Finances({
                 <div className="flex justify-between text-xs font-medium mb-1.5">
                   <span className="text-slate-600">Виконано по плану</span>
                   <span className="text-slate-900 font-mono font-bold">
-                    {formatMoney(activePlanCompletedAmount)} / {formatMoney(activePlan.total_amount)}
+                    {formatMoney(activePlanCompletedAmount)} /{' '}
+                    {formatMoney(activePlan.total_amount)}
                   </span>
                 </div>
                 <div className="w-full h-2 bg-slate-100 rounded-full overflow-hidden">

@@ -113,9 +113,9 @@ export default function StageModal({
     msg.get('plan.preset_review_diagnostic'),
     msg.get('plan.preset_profilactic'),
     msg.get('plan.preset_treatment_rest'),
-    'Ендодонтичне лікування',
-    'Хірургічний етап',
-    'Ортопедичний етап',
+    msg.get('plan.preset_endo'),
+    msg.get('plan.preset_surgey'),
+    msg.get('plan.preset_orto'),
   ];
 
   useEffect(() => {

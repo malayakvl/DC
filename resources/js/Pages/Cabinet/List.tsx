@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
-import { Head, useForm, Link } from '@inertiajs/react';
+import { Head, useForm, Link, usePage } from '@inertiajs/react';
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { appLangSelector } from '@/Redux/Layout/selectors';
@@ -10,12 +10,20 @@ import DataTable from '../../Components/Table/DataTable';
 import { PaginationType } from '@/Constants';
 import ListHeader from '../../Components/Common/ListHeader';
 
-export default function List({ listData, filials = [] }: { listData: any; filials: any }) {
+export default function List({ listData }: { listData: any; }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
     messages: lngCabinet,
     locale: appLang,
   });
+  const { auth } = usePage<{
+    auth: {
+      user: any;
+      can: any;
+      role: string[] | any[];
+    };
+  }>().props;
+  const user = auth.user;
 
   // State для инлайн-формы
   const [isFormOpen, setIsFormOpen] = useState(false);
@@ -25,7 +33,7 @@ export default function List({ listData, filials = [] }: { listData: any; filial
   const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
     id: null,
     name: '',
-    filial_id: '',
+    filial_id: user.filial_id,
     place_count: '',
   });
 
@@ -108,30 +116,6 @@ export default function List({ listData, filials = [] }: { listData: any; filial
                   onSubmit={handleSubmit}
                   className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
                 >
-                  {/* Філія (якщо передається список філій, інакше можна адаптувати під текстове поле або випадаючий список) */}
-                  <div className="md:col-span-4 flex flex-col gap-1">
-                    <label className="text-xs font-semibold text-slate-600 uppercase">
-                      {msg.get('cabinet.filial') || 'Філія'}
-                    </label>
-                    <select
-                      value={data.filial_id}
-                      onChange={(e) => setData('filial_id', e.target.value)}
-                      className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
-                    >
-                      <option value="">
-                        — {msg.get('cabinet.select.filial') || 'Оберіть філію'} —
-                      </option>
-                      {filials.map((filial: any) => (
-                        <option key={filial.id} value={filial.id}>
-                          {filial.name}
-                        </option>
-                      ))}
-                    </select>
-                    {errors.filial_id && (
-                      <span className="text-xs text-red-500">{errors.filial_id}</span>
-                    )}
-                  </div>
-
                   {/* Назва кабінету */}
                   <div className="md:col-span-5 flex flex-col gap-1">
                     <label className="text-xs font-semibold text-slate-600 uppercase">
@@ -186,7 +170,6 @@ export default function List({ listData, filials = [] }: { listData: any; filial
                 {listData?.map((item: any) => (
                   <tr className="hover:bg-slate-50/80 transition-colors" key={item.id}>
                     <td className="py-3 pl-4 font-medium text-slate-900">{item.name}</td>
-                    <td className="py-3 text-slate-600">{item.filial_name}</td>
                     <td className="py-3">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">
                         {item.place_count}

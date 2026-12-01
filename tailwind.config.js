@@ -13,7 +13,7 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['Sora', 'Manrope', ...defaultTheme.fontFamily.sans],
+        sans: ['Sora', 'Manrope', 'Inter', ...defaultTheme.fontFamily.sans],
         monospace: ['monospace'],
       },
       fontSize: {

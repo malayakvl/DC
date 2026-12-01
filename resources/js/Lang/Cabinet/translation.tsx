@@ -37,6 +37,7 @@ const lngCabinet = {
     delete: 'Видалити',
     placecount: 'Кількість місць',
     place_count: 'Кількість місць',
+    update: 'Оновити',
   },
 };
 export default lngCabinet;

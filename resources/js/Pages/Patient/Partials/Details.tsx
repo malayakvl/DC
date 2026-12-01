@@ -22,10 +22,10 @@ interface DetailsProps {
 
 const MAIN_TABS: { id: MainTabId; label: string }[] = [
   { id: 'documents', label: 'Документи' },
-  { id: 'visits', label: 'Візити' },
   { id: 'medic_data', label: 'Медичні дані' },
   { id: 'plans', label: 'Плани лікування' },
   { id: 'stages', label: 'Етапи лікування' },
+  { id: 'visits', label: 'Візити' },
   { id: 'finances', label: 'Фінанси' },
 ];
 

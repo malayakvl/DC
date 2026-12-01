@@ -95,15 +95,6 @@ interface ExistingTreatmentPlan {
   stages?: ExistingPlanStage[];
 }
 
-const STAGE_TITLE_PRESETS = [
-  'Обстеження та діагностика',
-  'Профілактичні проходження',
-  'Лікування карієсу / Реставрації',
-  'Ендодонтичне лікування',
-  'Хірургічний етап',
-  'Ортопедичний етап',
-];
-
 const ADULT_UPPER_TEETH = [
   '18',
   '17',
@@ -143,12 +134,6 @@ const ADULT_LOWER_TEETH = [
 
 const CHILD_UPPER_TEETH = ['55', '54', '53', '52', '51', '61', '62', '63', '64', '65'];
 const CHILD_LOWER_TEETH = ['85', '84', '83', '82', '81', '71', '72', '73', '74', '75'];
-
-const DOC_CATEGORY_LABELS: Record<string, string> = {
-  xray: 'Рентген / ОПТГ',
-  photo: 'Фотопротокол',
-  ct: 'КТ / 3D',
-};
 
 function parseIdArray(val: number[] | string | null | undefined): number[] {
   if (Array.isArray(val)) return val.map(Number).filter((n) => !Number.isNaN(n));
@@ -202,6 +187,19 @@ export default function Edit({
 }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({ messages: lngPlan, locale: appLang });
+  const STAGE_TITLE_PRESETS = [
+    msg.get('plan.preset_review_diagnostic'),
+    msg.get('plan.preset_profilactic'),
+    msg.get('plan.preset_treatment_rest'),
+    msg.get('plan.preset_endo'),
+    msg.get('plan.preset_surgey'),
+    msg.get('plan.preset_orto'),
+  ];
+  const DOC_CATEGORY_LABELS: Record<string, string> = {
+    xray: msg.get('plan.doc_label_xray'),
+    photo: msg.get('plan.doc_label_photo'),
+    ct: msg.get('plan.doc_label_ct'),
+  };
 
   const initialStages = useMemo<TreatmentStage[]>(() => {
     const rawStages = Array.isArray(plan?.stages) ? plan.stages : [];

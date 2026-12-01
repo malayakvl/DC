@@ -130,6 +130,10 @@ Route::middleware('auth')->group(function () {
     Route::post('/patient/create-treatment', [PatientController::class, 'createTreatment'])->name('patient.createTreatment');
     Route::post('/patient/{patientId}/plans/{planId}/stages', [PatientController::class, 'addStage'])
         ->name('patient.plans.addStage');
+    Route::get('/patient/{id}/visits/slots', [PatientController::class, 'daySlots'])
+        ->name('patient.visits.slots');
+    Route::post('/patient/{id}/visits/quick-book', [PatientController::class, 'storeQuickVisit'])
+        ->name('patient.visits.quickBook');
     Route::get('/patient/cliniccard/{id}', [PatientController::class, 'cliniccard'])->name('patient.cliniccard');
     Route::post('/patient/update-act', [PatientController::class, 'updateAct'])->name('patient.updateAct');
     Route::get('/patient/finances/{id}', [PatientController::class, 'view'])->name('patient.finances');

@@ -172,7 +172,7 @@ export default function ConfirmModal({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-900/45 backdrop-blur-xs pt-16 pb-4 px-4 sm:p-6"
+      className="fixed inset-0 z-[9999999] flex items-center justify-center bg-slate-900/45 backdrop-blur-xs pt-16 pb-4 px-4 sm:p-6"
       id="approve-plan-modal"
       onClick={onClose}
     >
@@ -187,16 +187,18 @@ export default function ConfirmModal({
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-lg font-bold text-slate-900 tracking-tight leading-snug">
-                Затвердити план лікування #{selectedPlan.id}
+              <h3 className="text-lg font-bold text-slate-900 tracking-tight leading-snug p-0 text-left">
+                {msg.get('plan.confirm_title')} #{selectedPlan.id}
               </h3>
               <p className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
                 <span>
-                  Пацієнт: <span className="font-medium text-slate-700">{patientFullName}</span>
+                  {msg.get('plan.patient_title')}:{' '}
+                  <span className="font-medium text-slate-700">{patientFullName}</span>
                 </span>
                 <span className="text-slate-300">•</span>
                 <span>
-                  Куратор: <span className="font-medium text-slate-700">{curatorLabel}</span>
+                  {msg.get('plan.curator_title')}:{' '}
+                  <span className="font-medium text-slate-700">{curatorLabel}</span>
                 </span>
               </p>
             </div>
@@ -209,7 +211,7 @@ export default function ConfirmModal({
             className="inline-flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-slate-700 p-1.5 rounded-lg hover:bg-slate-100 transition-colors shrink-0 disabled:opacity-50"
           >
             <X className="w-4 h-4" />
-            <span className="hidden sm:inline">{msg.get('confirm.close') || 'Закрити'}</span>
+            <span className="hidden sm:inline">{msg.get('plan.close') || 'Закрити'}</span>
           </button>
         </div>
 
@@ -232,7 +234,7 @@ export default function ConfirmModal({
 
               <div className="text-left sm:text-right shrink-0">
                 <span className="block text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
-                  Загальна сума
+                  {msg.get('plan.total_amount')}
                 </span>
                 <div className="font-mono text-slate-900 font-bold text-xl whitespace-nowrap">
                   {formatMoney(calculatedTotal)}
@@ -251,14 +253,17 @@ export default function ConfirmModal({
 
               <span className="bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-slate-400 shrink-0" />
-                <span>Термін: {selectedPlan.estimated_duration || 'Не вказано'}</span>
+                <span>
+                  {msg.get('plan.terms_title')}:{' '}
+                  {selectedPlan.estimated_duration || msg.get('plan.no_data')}
+                </span>
               </span>
 
               {uniqueTeeth.length > 0 && (
                 <span className="bg-white border border-slate-200 text-slate-700 px-2.5 py-1 rounded-lg text-xs font-medium inline-flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-teal-600 shrink-0" />
                   <span className="font-mono">
-                    Зуби: {uniqueTeeth.map((t) => `#${t}`).join(', ')}
+                    {msg.get('plan.teeth_title')}: {uniqueTeeth.map((t) => `#${t}`).join(', ')}
                   </span>
                 </span>
               )}
@@ -270,26 +275,28 @@ export default function ConfirmModal({
               documentIds.length > 0) && (
               <div className="flex flex-wrap items-center gap-2 pt-3 mt-3 border-t border-slate-200/60">
                 <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mr-0.5">
-                  Пов&apos;язана діагностика:
+                  {msg.get('plan.connect_diagnostic')}:
                 </span>
 
                 {selectedPlan.source_formula_treatment_id && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50/80 border border-teal-200 text-teal-800 text-[11px] font-medium font-mono">
-                    Зубна формула (#{selectedPlan.source_formula_treatment_id})
+                    {msg.get('plan.formula_title')} (#{selectedPlan.source_formula_treatment_id})
                   </span>
                 )}
 
                 {medRecordIds.length > 0 && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50/80 border border-teal-200 text-teal-800 text-[11px] font-medium font-mono">
                     <FileText className="w-3 h-3 text-teal-600" />
-                    Медзаписи ({medRecordIds.map((id: any) => `#${id}`).join(', ')})
+                    {msg.get('plan.medicdata_title')} (
+                    {medRecordIds.map((id: any) => `#${id}`).join(', ')})
                   </span>
                 )}
 
                 {documentIds.length > 0 && (
                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-teal-50/80 border border-teal-200 text-teal-800 text-[11px] font-medium font-mono">
                     <Paperclip className="w-3 h-3 text-teal-600" />
-                    Документи ({documentIds.map((id: any) => `#${id}`).join(', ')})
+                    {msg.get('plan.doc_title')} ({documentIds.map((id: any) => `#${id}`).join(', ')}
+                    )
                   </span>
                 )}
               </div>
@@ -314,10 +321,10 @@ export default function ConfirmModal({
             />
             <div>
               <span className="block text-xs font-semibold text-slate-900">
-                Пацієнт ознайомлений із вартістю, термінами та етапами лікування
+                {msg.get('plan.confirm_footer_agree')}
               </span>
               <span className="block text-xs text-slate-500 mt-0.5">
-                Отримано інформовану згоду пацієнта перед фіксацією графіка
+                {msg.get('plan.confirg_graph')}
               </span>
             </div>
           </label>
@@ -325,7 +332,7 @@ export default function ConfirmModal({
           {/* Verification Methods */}
           <div>
             <label className="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">
-              Спосіб підтвердження / верифікації
+              {msg.get('plan.verification_title')}
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
               <button
@@ -351,9 +358,11 @@ export default function ConfirmModal({
                 </div>
                 <div>
                   <div className="text-xs font-bold text-slate-900 leading-tight">
-                    Підтвердження лікарем
+                    {msg.get('plan.verifocation_doctor')}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Запис у медичну картку</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    {msg.get('plan.write_to_card')}
+                  </div>
                 </div>
               </button>
 
@@ -373,41 +382,16 @@ export default function ConfirmModal({
                     }`}
                   />
                   <span className="bg-slate-100 text-slate-600 text-[10px] font-bold px-1.5 py-0.5 rounded font-mono shrink-0">
-                    ДІЯ
-                  </span>
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-slate-900 leading-tight">Дія.Підпис</div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">
-                    Авторизація через застосунок
-                  </div>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setVerificationMethod('kep')}
-                className={`text-left rounded-xl p-3.5 flex flex-col justify-between gap-2 transition-all ${
-                  verificationMethod === 'kep'
-                    ? 'border-2 border-teal-600 bg-teal-50/40 shadow-xs'
-                    : 'border border-slate-200 bg-white hover:border-slate-300'
-                }`}
-              >
-                <div className="flex items-center justify-between w-full">
-                  <KeyRound
-                    className={`w-4 h-4 ${
-                      verificationMethod === 'kep' ? 'text-teal-600' : 'text-slate-500'
-                    }`}
-                  />
-                  <span className="text-[10px] text-slate-400 font-semibold uppercase shrink-0">
-                    КЕП
+                    {msg.get('plan.dia_title')}
                   </span>
                 </div>
                 <div>
                   <div className="text-xs font-bold text-slate-900 leading-tight">
-                    Клінічний ЕЦП / КЕП
+                    {msg.get('plan.dia_sign')}
                   </div>
-                  <div className="text-[11px] text-slate-500 mt-0.5">Кваліфікований ключ</div>
+                  <div className="text-[11px] text-slate-500 mt-0.5">
+                    {msg.get('plan.auth_throw_apps')}
+                  </div>
                 </div>
               </button>
             </div>
@@ -419,15 +403,17 @@ export default function ConfirmModal({
               className="block text-xs font-semibold text-slate-700 mb-1.5"
               htmlFor="clinical-note"
             >
-              Клінічна примітка або коментар до затвердження{' '}
-              <span className="text-slate-400 font-normal">(необов&apos;язково)</span>
+              {msg.get('plan.comment_title')}
+              <span className="text-slate-400 font-normal">
+                {msg.get('plan.non_required_title')}
+              </span>
             </label>
             <textarea
               id="clinical-note"
               rows={2}
               value={clinicalNote}
               onChange={(e) => setClinicalNote(e.target.value)}
-              placeholder="Наприклад: План узгоджено на очній консультації, підготовлено до ортопедичного етапу..."
+              placeholder={msg.get('plan.comment_placeholder')}
               className="w-full rounded-xl border border-slate-200 p-3 text-xs text-slate-800 placeholder:text-slate-400 focus:border-teal-500 focus:outline-none focus:ring-1 focus:ring-teal-500 transition-colors"
             />
           </div>
@@ -438,8 +424,10 @@ export default function ConfirmModal({
           <div className="flex items-center gap-1.5 text-xs text-slate-500">
             <Shield className="w-4 h-4 text-teal-600 shrink-0" />
             <span>
-              Після затвердження статус зміниться на{' '}
-              <strong className="text-slate-700 font-semibold">«Затверджено»</strong>
+              {msg.get('plan.afterconfirm_title')}
+              <strong className="text-slate-700 font-semibold">
+                {msg.get('plan.confirmchange_title')}
+              </strong>
             </span>
           </div>
 
@@ -450,7 +438,7 @@ export default function ConfirmModal({
               disabled={processing}
               className="px-4 py-2 text-slate-600 hover:text-slate-800 font-medium hover:bg-slate-200/60 rounded-lg text-xs transition-colors whitespace-nowrap shrink-0 disabled:opacity-50"
             >
-              Скасувати
+              {msg.get('plan.cancel')}
             </button>
             <button
               type="button"
@@ -458,7 +446,9 @@ export default function ConfirmModal({
               disabled={!isConsentChecked || processing}
               className="px-4 py-2.5 bg-[#105752] hover:bg-teal-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-semibold rounded-lg shadow-xs text-xs transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
             >
-              <span className="no-wrap">{processing ? 'Збереження...' : 'Затвердити план'}</span>
+              <span className="no-wrap">
+                {processing ? msg.get('plan.saving') : msg.get('plan.approve_plan')}
+              </span>
               <ArrowRight className="w-3.5 h-3.5 shrink-0" />
             </button>
           </div>

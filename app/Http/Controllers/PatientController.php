@@ -16,6 +16,7 @@ use App\Models\Size;
 use App\Models\User;
 use App\Models\Store;
 use App\Models\PatientTreatment;
+use App\Models\VisitScheduleStatus;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
@@ -364,6 +365,232 @@ class PatientController extends Controller
         });
     }
 
+
+    private function getClinicDoctors($clinicId, $filialId = null)
+    {
+        return DB::table('core.clinic_user as cu')
+            ->join('core.users as u', 'cu.user_id', '=', 'u.id')
+            ->leftJoin("clinic_{$clinicId}.patients as pt", 'pt.user_id', '=', 'u.id')
+            ->leftJoin("clinic_{$clinicId}.clinic_filial_user as pfu", function ($join) use ($filialId) {
+                $join->on('pfu.user_id', '=', 'u.id');
+                if ($filialId) {
+                    $join->where('pfu.filial_id', $filialId);
+                }
+            })
+            ->leftJoin("clinic_{$clinicId}.roles as r", 'r.id', '=', 'pfu.role_id')
+            ->where('cu.clinic_id', $clinicId)
+            ->whereNull('pt.id')
+            ->select([
+                'u.id',
+                'u.first_name',
+                'u.last_name',
+                'u.email',
+                'cu.avatar',
+                'r.name as role_name',
+            ])
+            ->orderBy('u.last_name')
+            ->orderBy('u.first_name')
+            ->get()
+            ->unique('id')
+            ->values();
+    }
+
+    public function daySlots(Request $request, $id)
+    {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $id) {
+            $validated = $request->validate([
+                'date' => ['required', 'date_format:Y-m-d'],
+                'doctor_id' => ['required', 'integer'],
+                'cabinet_id' => ['required', 'integer'],
+                'duration' => ['nullable', 'integer', 'min:15', 'max:480'],
+            ]);
+
+            $date = $validated['date'];
+            $doctorId = (int) $validated['doctor_id'];
+            $cabinetId = (int) $validated['cabinet_id'];
+            $duration = (int) ($validated['duration'] ?? 45);
+            $filialId = $request->session()->get('filial_id');
+
+            $cancelledStatuses = ['cancelled', 'canceled', 'no_show', 'cancel'];
+
+            $events = DB::table('schedulers')
+                ->leftJoin("clinic_{$clinicId}.cabinets as ct", 'ct.id', '=', 'schedulers.cabinet_id')
+                ->leftJoin("clinic_{$clinicId}.patients as pt", 'pt.id', '=', 'schedulers.patient_id')
+                ->leftJoin('core.users as up', 'up.id', '=', 'pt.user_id')
+                ->leftJoin('core.users as ud', 'ud.id', '=', 'schedulers.doctor_id')
+                ->whereDate('schedulers.event_date', $date)
+                ->when($filialId, fn($q) => $q->where(function ($sub) use ($filialId) {
+                    $sub->where('schedulers.filial_id', $filialId)
+                        ->orWhereNull('schedulers.filial_id');
+                }))
+                ->where(function ($q) use ($doctorId, $cabinetId) {
+                    $q->where('schedulers.doctor_id', $doctorId)
+                        ->orWhere('schedulers.cabinet_id', $cabinetId);
+                })
+                ->select([
+                    'schedulers.id',
+                    'schedulers.title',
+                    'schedulers.doctor_id',
+                    'schedulers.cabinet_id',
+                    'schedulers.patient_id',
+                    'schedulers.event_time_from',
+                    'schedulers.event_time_to',
+                    'schedulers.status_name',
+                    'ct.name as cabinet_name',
+                    'ud.first_name as doctor_first_name',
+                    'ud.last_name as doctor_last_name',
+                    'up.first_name as patient_first_name',
+                    'up.last_name as patient_last_name',
+                ])
+                ->orderBy('schedulers.event_time_from')
+                ->get();
+
+            $toMinutes = function ($timeStr) {
+                if (!$timeStr) return null;
+                if (!preg_match('/^(\d{1,2}):(\d{2})/', trim((string) $timeStr), $m)) return null;
+                return ((int) $m[1]) * 60 + ((int) $m[2]);
+            };
+
+            $toClock = function ($mins) {
+                $h = str_pad((string) floor($mins / 60), 2, '0', STR_PAD_LEFT);
+                $m = str_pad((string) ($mins % 60), 2, '0', STR_PAD_LEFT);
+                return "{$h}:{$m}";
+            };
+
+            $busyIntervals = [];
+            foreach ($events as $ev) {
+                $statusKey = strtolower((string) $ev->status_name);
+                if (in_array($statusKey, $cancelledStatuses, true)) {
+                    continue;
+                }
+
+                $start = $toMinutes($ev->event_time_from);
+                if ($start === null) continue;
+
+                $end = $toMinutes($ev->event_time_to);
+                if ($end === null || $end <= $start) {
+                    $end = $start + 30;
+                }
+
+                $isSameDoctor = (int) $ev->doctor_id === $doctorId;
+                $isSameCabinet = (int) $ev->cabinet_id === $cabinetId;
+                $isCurrentPatient = (int) $ev->patient_id === (int) $id;
+
+                $reason = match (true) {
+                    $isCurrentPatient => 'Поточний пацієнт',
+                    $isSameDoctor && $isSameCabinet => 'Зайнято (лікар і кабінет)',
+                    $isSameDoctor => 'Лікар зайнятий',
+                    default => 'Зайнято кабінет',
+                };
+
+                $busyIntervals[] = [
+                    'id' => $ev->id,
+                    'from' => $toClock($start),
+                    'to' => $toClock($end),
+                    'start_min' => $start,
+                    'end_min' => $end,
+                    'reason' => $reason,
+                    'title' => $ev->title,
+                    'is_current_patient' => $isCurrentPatient,
+                ];
+            }
+
+            // Робочий день 09:00–19:00, крок 15 хв
+            $workStart = 9 * 60;
+            $workEnd = 19 * 60;
+            $step = 15;
+            $freeSlots = [];
+
+            for ($t = $workStart; $t + $duration <= $workEnd; $t += $step) {
+                $slotEnd = $t + $duration;
+                $hasConflict = false;
+
+                foreach ($busyIntervals as $b) {
+                    if ($t < $b['end_min'] && $slotEnd > $b['start_min']) {
+                        $hasConflict = true;
+                        break;
+                    }
+                }
+
+                if (!$hasConflict) {
+                    $freeSlots[] = [
+                        'time_from' => $toClock($t),
+                        'time_to' => $toClock($slotEnd),
+                        'duration' => $duration,
+                    ];
+                }
+            }
+
+            return response()->json([
+                'date' => $date,
+                'doctor_id' => $doctorId,
+                'cabinet_id' => $cabinetId,
+                'duration' => $duration,
+                'work_hours' => ['from' => '09:00', 'to' => '19:00'],
+                'free_slots' => $freeSlots,
+                'busy_intervals' => $busyIntervals,
+            ]);
+        });
+    }
+
+    public function storeQuickVisit(Request $request, $id)
+    {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $id) {
+            $validated = $request->validate([
+                'event_date' => ['required', 'date_format:Y-m-d'],
+                'event_time_from' => ['required', 'string', 'max:10'],
+                'event_time_to' => ['required', 'string', 'max:10'],
+                'doctor_id' => ['required', 'integer'],
+                'cabinet_id' => ['required', 'integer'],
+                'plan_id' => ['nullable', 'integer'],
+                'stage_id' => ['nullable', 'integer'],
+                'title' => ['nullable', 'string', 'max:255'],
+                'description' => ['nullable', 'string', 'max:2000'],
+                'services' => ['nullable', 'array'],
+                'total_price' => ['nullable', 'numeric', 'min:0'],
+            ]);
+
+            $filialId = $request->session()->get('filial_id');
+            $servicesList = $validated['services'] ?? [];
+            $totalPrice = isset($validated['total_price'])
+                ? (float) $validated['total_price']
+                : (float) collect($servicesList)->sum(fn($s) => (float) ($s['total_price'] ?? $s['price'] ?? 0));
+
+            $linkParts = array_filter([
+                !empty($validated['plan_id']) ? 'План #' . $validated['plan_id'] : null,
+                !empty($validated['stage_id']) ? 'Етап #' . $validated['stage_id'] : null,
+            ]);
+
+            $descriptionParts = array_filter([
+                !empty($linkParts) ? implode(', ', $linkParts) : null,
+                $validated['description'] ?? null,
+            ]);
+
+            Scheduler::create([
+                'title' => $validated['title'] ?: 'Візит пацієнта',
+                'clinic_id' => $clinicId,
+                'filial_id' => $filialId,
+                'doctor_id' => (int) $validated['doctor_id'],
+                'patient_id' => (int) $id,
+                'cabinet_id' => (int) $validated['cabinet_id'],
+                'event_date' => $validated['event_date'],
+                'event_time_from' => strlen($validated['event_time_from']) === 5
+                    ? $validated['event_time_from'] . ':00'
+                    : $validated['event_time_from'],
+                'event_time_to' => strlen($validated['event_time_to']) === 5
+                    ? $validated['event_time_to'] . ':00'
+                    : $validated['event_time_to'],
+                'description' => !empty($descriptionParts) ? implode(' — ', $descriptionParts) : null,
+                'status_name' => 'scheduled',
+                'status_color' => '#0284c7',
+                'services' => !empty($servicesList) ? json_encode($servicesList) : null,
+                'total_price' => $totalPrice,
+            ]);
+
+            return back()->with('success', 'Візит створено у розкладі');
+        });
+    }
+
     /**
      * Update the specified resource in storage.
      */
@@ -592,7 +819,48 @@ class PatientController extends Controller
             $tree = $this->generateCategories($categories, $arrCat, 0);
             $type = $request->get('type');
             $actData = [];
-            $visitsData = Scheduler::where('patient_id', $patientData->id)->get();
+            $visitsData = Scheduler::query()
+                ->where('schedulers.patient_id', $patientData->id)
+                ->leftJoin("clinic_{$clinicId}.cabinets as ct", 'ct.id', '=', 'schedulers.cabinet_id')
+                ->leftJoin('core.users as ud', 'ud.id', '=', 'schedulers.doctor_id')
+                ->select([
+                    'schedulers.id',
+                    'schedulers.title',
+                    'schedulers.services',
+                    'schedulers.total_price',
+                    'schedulers.doctor_id',
+                    'schedulers.patient_id',
+                    'schedulers.cabinet_id',
+                    'schedulers.event_date',
+                    'schedulers.event_time_from',
+                    'schedulers.event_time_to',
+                    'schedulers.status_color',
+                    'schedulers.status_name',
+                    'ud.first_name AS doctor_first_name',
+                    'ud.last_name AS doctor_last_name',
+                    'ct.name AS cabinet_name',
+                ])
+                ->orderByDesc('schedulers.event_date')
+                ->orderByDesc('schedulers.event_time_from')
+                ->get()
+                ->map(function ($visit) {
+                    $services = is_array($visit->services)
+                        ? $visit->services
+                        : (json_decode($visit->services ?? '[]', true) ?: []);
+
+                    $visit->services_list = $services;
+                    $visit->services_duration_minutes = collect($services)->sum(function ($srv) {
+                        return (float) ($srv['duration'] ?? 0) * max(1, (int) ($srv['qty'] ?? 1));
+                    });
+                    $visit->computed_total_price = !is_null($visit->total_price)
+                        ? (float) $visit->total_price
+                        : collect($services)->sum(function ($srv) {
+                            return (float) ($srv['total_price'] ?? ((float) ($srv['price'] ?? 0) * max(1, (int) ($srv['qty'] ?? 1))));
+                        });
+
+                    return $visit;
+                });
+            $visitStatuses = VisitScheduleStatus::all();
             $documentsData = PatientDocument::where('patient_id', $patientData->id)->get();
             $allTreatmentData = PatientTreatment::where('patient_id', '=', $id)
                 ->orderBy('created_at', 'desc')
@@ -804,6 +1072,10 @@ class PatientController extends Controller
                 ];
             })->values()->all();
 
+            $filialId = $request->session()->get('filial_id');
+            $doctorsData = $this->getClinicDoctors($clinicId, $filialId);
+            $cabinetsData = DB::table('cabinets')->orderBy('name')->get();
+
             $commonProps = [
                 'patientData' => $patientData,
                 'typeTab' => $type,
@@ -819,6 +1091,10 @@ class PatientController extends Controller
                 'visitsData' => $visitsData,
                 'documentsData' => $documentsData,
                 'treatmentPlans' => $treatmentPlans,
+                'visitStatuses' => $visitStatuses,
+                'filialId' => $filialId,
+                'doctorsData' => $doctorsData,
+                'cabinetsData' => $cabinetsData,
             ];
 
             if ($scheduleId) {

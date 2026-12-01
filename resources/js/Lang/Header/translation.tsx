@@ -140,6 +140,7 @@ const lngHeader = {
       invoice_exchange: 'Накладні переміщень',
       scheduler_section: 'Розклад роботи, кабінети, візити',
       scheduler: 'Розклад роботи лікарів в кабінетах',
+      cabinets: 'Управління кабінетами',
     },
     mclinic: 'Клініка',
     mdocs: 'Облік',

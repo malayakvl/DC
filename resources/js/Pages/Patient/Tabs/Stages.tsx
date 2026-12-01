@@ -14,9 +14,10 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
+  ExternalLink,
   FileText,
-  FolderOpen,
   FolderKanban,
+  FolderOpen,
   Layers,
   Paperclip,
   Plus,
@@ -36,6 +37,12 @@ interface StagesProps {
   priceCategories?: any[];
   services?: any[];
   onAddItem?: (plan: TreatmentPlan, stage: PlanStage) => void;
+  onToggleItemCompleted?: (plan: TreatmentPlan, stage: PlanStage, item: PlanItem) => void;
+  onChangeStageStatus?: (
+    plan: TreatmentPlan,
+    stage: PlanStage,
+    nextStatus: 'draft' | 'approved' | 'in_progress' | 'completed'
+  ) => void;
   onBindVisit?: (plan: TreatmentPlan, stage: PlanStage, item?: PlanItem) => void;
   onCreateAct?: (plan: TreatmentPlan, stage: PlanStage) => void;
   onCompleteStage?: (plan: TreatmentPlan, stage: PlanStage) => void;
@@ -46,20 +53,22 @@ interface StagesProps {
 type StageFilter = 'all' | 'in_progress' | 'planned' | 'completed';
 
 export default function Stages({
-                                 patientData,
-                                 treatmentPlans = [],
-                                 documentsData = [],
-                                 treatmentData = [],
-                                 currency = '₴',
-                                 priceCategories = [],
-                                 services = [],
-                                 onAddItem,
-                                 onBindVisit,
-                                 onCreateAct,
-                                 onCompleteStage,
-                                 onOpenDiagnosticRecord,
-                                 onNavigateTab,
-                               }: StagesProps) {
+  patientData,
+  treatmentPlans = [],
+  documentsData = [],
+  treatmentData = [],
+  currency = '₴',
+  priceCategories = [],
+  services = [],
+  onAddItem,
+  onToggleItemCompleted,
+  onChangeStageStatus,
+  onBindVisit,
+  onCreateAct,
+  onCompleteStage,
+  onOpenDiagnosticRecord,
+  onNavigateTab,
+}: StagesProps) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({ messages: lngPlan, locale: appLang });
 
@@ -68,16 +77,26 @@ export default function Stages({
     [treatmentPlans]
   );
 
-  // По умолчанию выбираем активный/утверждённый план, если есть, иначе первый
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(() => {
     const active = plans.find((p) => p.status === 'in_progress' || p.status === 'approved');
-    return active ? active.id : plans[0]?.id ?? null;
+    return active ? active.id : (plans[0]?.id ?? null);
   });
 
   const [stageFilter, setStageFilter] = useState<StageFilter>('all');
   const [expandedStageIds, setExpandedStageIds] = useState<Record<number, boolean>>({});
   const [isStageModalOpen, setIsStageModalOpen] = useState(false);
   const [savingStage, setSavingStage] = useState(false);
+  const [busyStageId, setBusyStageId] = useState<number | null>(null);
+  const [busyItemId, setBusyItemId] = useState<number | string | null>(null);
+
+  // Быстрая форма добавления манипуляции внутри этапа (если не переопределено onAddItem)
+  const [quickAddStageId, setQuickAddStageId] = useState<number | null>(null);
+  const [quickServiceId, setQuickServiceId] = useState<string>('');
+  const [quickTitle, setQuickTitle] = useState<string>('');
+  const [quickTooth, setQuickTooth] = useState<string>('');
+  const [quickQty, setQuickQty] = useState<string>('1');
+  const [quickPrice, setQuickPrice] = useState<string>('0');
+  const [savingQuickItem, setSavingQuickItem] = useState(false);
 
   useEffect(() => {
     if (plans.length === 0) {
@@ -93,7 +112,6 @@ export default function Stages({
     [plans, selectedPlanId]
   );
 
-  // Автоматически разворачиваем этап "в работе" или первый незавершённый этап
   useEffect(() => {
     if (!activePlan?.stages?.length) return;
     setExpandedStageIds((prev) => {
@@ -193,13 +211,14 @@ export default function Stages({
     return name.slice(0, 2).toUpperCase() || 'ЛК';
   };
 
-  // Агрегаты по этапам активного плана
   const stageStats = useMemo(() => {
     const stages = activePlan?.stages || [];
     const total = stages.length;
     const inProgress = stages.filter((s) => s.status === 'in_progress').length;
     const completed = stages.filter((s) => s.status === 'completed').length;
-    const planned = stages.filter((s) => s.status !== 'in_progress' && s.status !== 'completed').length;
+    const planned = stages.filter(
+      (s) => s.status !== 'in_progress' && s.status !== 'completed'
+    ).length;
 
     const currentStage =
       stages.find((s) => s.status === 'in_progress') ||
@@ -216,8 +235,8 @@ export default function Stages({
     const progressPercent =
       total > 0
         ? Math.round(
-          ((completed + (totalItems > 0 ? (completedItems / totalItems) * 0.5 : 0)) / total) * 100
-        )
+            ((completed + (totalItems > 0 ? (completedItems / totalItems) * 0.5 : 0)) / total) * 100
+          )
         : 0;
 
     const completedAmount = stages.reduce(
@@ -231,8 +250,8 @@ export default function Stages({
 
     const currentStagePaid = currentStage
       ? (currentStage.items || [])
-        .filter((i) => i.is_completed)
-        .reduce((s, i) => s + Number(i.total_price || 0), 0)
+          .filter((i) => i.is_completed)
+          .reduce((s, i) => s + Number(i.total_price || 0), 0)
       : 0;
 
     return {
@@ -271,11 +290,11 @@ export default function Stages({
       planRecords.length > 0
         ? planRecords
         : (activePlan.attached_treatment_data_ids || []).map((id) => {
-          const found = Array.isArray(treatmentData)
-            ? treatmentData.find((rec: any) => Number(rec.id) === Number(id))
-            : null;
-          return found ?? { id: Number(id) };
-        });
+            const found = Array.isArray(treatmentData)
+              ? treatmentData.find((rec: any) => Number(rec.id) === Number(id))
+              : null;
+            return found ?? { id: Number(id) };
+          });
 
     return sourceList
       .map((rec: any) => {
@@ -308,11 +327,11 @@ export default function Stages({
       planDocs.length > 0
         ? planDocs
         : (activePlan.attached_document_ids || []).map((id) => {
-          const found = Array.isArray(documentsData)
-            ? documentsData.find((doc: any) => Number(doc.id) === Number(id))
-            : null;
-          return found ?? { id: Number(id) };
-        });
+            const found = Array.isArray(documentsData)
+              ? documentsData.find((doc: any) => Number(doc.id) === Number(id))
+              : null;
+            return found ?? { id: Number(id) };
+          });
 
     return sourceList.map((doc: any) => {
       const numId = Number(doc.id);
@@ -328,9 +347,9 @@ export default function Stages({
         typeof doc.is_image === 'boolean'
           ? doc.is_image
           : Boolean(
-            (typeof doc.mime_type === 'string' && doc.mime_type.startsWith('image/')) ||
-            (typeof url === 'string' && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(url))
-          );
+              (typeof doc.mime_type === 'string' && doc.mime_type.startsWith('image/')) ||
+              (typeof url === 'string' && /\.(jpe?g|png|webp|gif)(\?|$)/i.test(url))
+            );
 
       return {
         id: numId,
@@ -374,6 +393,98 @@ export default function Stages({
     );
   };
 
+  const handleStageStatusChange = (
+    stage: PlanStage,
+    nextStatus: 'draft' | 'approved' | 'in_progress' | 'completed'
+  ) => {
+    if (!activePlan) return;
+    if (nextStatus === 'completed' && onCompleteStage) {
+      onCompleteStage(activePlan, stage);
+      return;
+    }
+    if (onChangeStageStatus) {
+      onChangeStageStatus(activePlan, stage, nextStatus);
+      return;
+    }
+    setBusyStageId(stage.id);
+    router.patch(
+      `/patient/${patientData.id}/plans/${activePlan.id}/stages/${stage.id}/status`,
+      { status: nextStatus },
+      {
+        preserveScroll: true,
+        onFinish: () => setBusyStageId(null),
+      }
+    );
+  };
+
+  const handleToggleItem = (stage: PlanStage, item: PlanItem) => {
+    if (!activePlan) return;
+    if (onToggleItemCompleted) {
+      onToggleItemCompleted(activePlan, stage, item);
+      return;
+    }
+    setBusyItemId(item.id);
+    router.patch(
+      `/patient/${patientData.id}/plans/${activePlan.id}/stages/${stage.id}/items/${item.id}/toggle`,
+      { is_completed: !item.is_completed },
+      {
+        preserveScroll: true,
+        onFinish: () => setBusyItemId(null),
+      }
+    );
+  };
+
+  const openQuickAddForm = (stage: PlanStage) => {
+    if (onAddItem) {
+      onAddItem(activePlan!, stage);
+      return;
+    }
+    setQuickAddStageId((prev) => (prev === stage.id ? null : stage.id));
+    setQuickServiceId('');
+    setQuickTitle('');
+    setQuickTooth(stage.teeth?.[0] ? String(stage.teeth[0]) : '');
+    setQuickQty('1');
+    setQuickPrice('0');
+  };
+
+  const handleQuickServiceSelect = (serviceIdValue: string) => {
+    setQuickServiceId(serviceIdValue);
+    const found = (Array.isArray(services) ? services : []).find(
+      (s: any) => String(s.id) === String(serviceIdValue)
+    );
+    if (found) {
+      setQuickTitle(found.name || found.title || '');
+      const priceVal = found.price ?? found.unit_price ?? 0;
+      setQuickPrice(String(priceVal));
+    }
+  };
+
+  const handleSubmitQuickItem = (e: React.FormEvent, stage: PlanStage) => {
+    e.preventDefault();
+    if (!activePlan || !quickTitle.trim()) return;
+    setSavingQuickItem(true);
+
+    router.post(
+      `/patient/${patientData.id}/plans/${activePlan.id}/stages/${stage.id}/items`,
+      {
+        service_id: quickServiceId ? Number(quickServiceId) : null,
+        name: quickTitle.trim(),
+        tooth_code: quickTooth.trim() || null,
+        quantity: Math.max(1, Number(quickQty) || 1),
+        unit_price: Math.max(0, Number(quickPrice) || 0),
+      },
+      {
+        preserveScroll: true,
+        onSuccess: () => {
+          setQuickAddStageId(null);
+          setQuickTitle('');
+          setQuickServiceId('');
+        },
+        onFinish: () => setSavingQuickItem(false),
+      }
+    );
+  };
+
   if (!activePlan) {
     return (
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-10 text-center mt-4">
@@ -384,7 +495,8 @@ export default function Stages({
           {msg.get('plan.empty_plans') || 'Немає активних планів лікування'}
         </h3>
         <p className="max-w-md mx-auto text-xs text-slate-500 mb-6">
-          Створіть та затвердіть план лікування, щоб керувати етапами, візитами та актами виконаних робіт.
+          Створіть та затвердіть план лікування, щоб керувати етапами, візитами та актами виконаних
+          робіт.
         </p>
         <Link
           href={`/patient/plan-create/${patientData.id}`}
@@ -409,7 +521,7 @@ export default function Stages({
 
   return (
     <div className="flex flex-col gap-5 pt-1">
-      {/* Top Context & Protocol Notification Banner */}
+      {/* Top Context Banner */}
       <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
           <div className="w-11 h-11 rounded-xl bg-[#105752] text-white flex items-center justify-center shrink-0 shadow-sm">
@@ -417,7 +529,7 @@ export default function Stages({
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-base font-bold text-slate-900 mt-1 mb-1 p-0">
                 Клінічний маршрут лікування: {patientFullName}
               </h2>
 
@@ -426,6 +538,7 @@ export default function Stages({
                   value={activePlan.id}
                   onChange={(e) => {
                     setExpandedStageIds({});
+                    setQuickAddStageId(null);
                     setSelectedPlanId(Number(e.target.value));
                   }}
                   className="font-mono text-xs px-2.5 py-1 rounded-md bg-slate-100 text-slate-800 font-semibold border border-slate-200 focus:outline-none focus:border-teal-500"
@@ -449,7 +562,7 @@ export default function Stages({
                   : msg.get('plan.variant_optimal') || 'Оптимальний протокол'}
               </span>
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 truncate">
+            <p className="text-xs text-slate-500 mt-0.5">
               {activePlan.notes ||
                 `Куратор: ${curatorName}. Контроль клінічних етапів, візитів та актів виконаних робіт.`}
             </p>
@@ -475,27 +588,26 @@ export default function Stages({
         </div>
       </div>
 
-      {/* 4 High-Density Clinical KPI Cards */}
+      {/* 4 Clinical KPI Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Card 1: Active Plan */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        <div className="stage-white-block">
+          <div className="stage-title">
+            <span className="text-[11px] font-semibold tracking-wider text-[#0f5854] uppercase font-bold">
               Активний план
             </span>
             <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
               <FolderKanban className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-2">
-            <div className="text-sm font-bold text-slate-900 truncate">
+          <div>
+            <div className="title">
               {activePlan.title} #{activePlan.id}
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               {activePlan.estimated_duration || `${stageStats.total} клінічних етап(и)`}
             </p>
           </div>
-          <div className="mt-4 pt-2.5 border-t border-slate-100 flex items-center justify-between">
+          <div className="mt-1 pt-2.5 border-t border-slate-100 stage-title">
             <span className="inline-flex items-center gap-1.5 text-xs text-teal-600 font-semibold">
               <span className="w-1.5 h-1.5 rounded-full bg-teal-500 animate-pulse" />
               {activePlan.status === 'completed' ? 'Завершено' : 'В роботі'}
@@ -510,17 +622,16 @@ export default function Stages({
           </div>
         </div>
 
-        {/* Card 2: Stages Progress */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        <div className="stage-white-block">
+          <div className="stage-title">
+            <span className="text-[11px] font-semibold tracking-wider text-[#0f5854] uppercase">
               Прогрес етапів
             </span>
             <span className="font-mono text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-100">
               {stageStats.progressPercent}%
             </span>
           </div>
-          <div className="mt-2">
+          <div>
             <div className="text-lg font-bold text-slate-900">
               {stageStats.completed} з {stageStats.total} етапів
             </div>
@@ -528,7 +639,7 @@ export default function Stages({
               Виконано {stageStats.completedItems} з {stageStats.totalItems} маніпуляцій
             </p>
           </div>
-          <div className="mt-4">
+          <div className="mt-1">
             <div className="w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
               <div
                 className="bg-[#105752] h-1.5 rounded-full transition-all duration-300"
@@ -546,10 +657,9 @@ export default function Stages({
           </div>
         </div>
 
-        {/* Card 3: Current Stage Finances */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        <div className="stage-white-block">
+          <div className="stage-title">
+            <span className="text-[11px] font-semibold tracking-wider text-[#0f5854] uppercase">
               {stageStats.currentStage
                 ? `Фінанси етапу #0${
                     activePlan.stages.findIndex((s) => s.id === stageStats.currentStage?.id) + 1
@@ -560,7 +670,7 @@ export default function Stages({
               <Wallet className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-2">
+          <div>
             <div className="text-xl font-bold font-mono text-slate-900">
               {formatMoney(stageStats.currentStage?.total_amount ?? 0)}
             </div>
@@ -568,9 +678,9 @@ export default function Stages({
               {stageStats.currentStage?.title || 'Бюджет поточного етапу'}
             </p>
           </div>
-          <div className="mt-4 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+          <div className="mt-1 pt-2.5 border-t border-slate-100 stage-title text-xs">
             <span className="text-slate-500">
-              Закрито:{' '}
+              Виконано:{' '}
               <span className="font-mono font-bold text-teal-700">
                 {formatMoney(stageStats.currentStagePaid)}
               </span>
@@ -581,28 +691,27 @@ export default function Stages({
           </div>
         </div>
 
-        {/* Card 4: Next Planned Stage / Visit */}
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-sm flex flex-col justify-between hover:border-slate-300 transition-colors">
-          <div className="flex items-center justify-between">
-            <span className="text-[11px] font-semibold tracking-wider text-slate-400 uppercase">
+        <div className="stage-white-block">
+          <div className="stage-title">
+            <span className="text-[11px] font-semibold tracking-wider text-[#0f5854] uppercase">
               Найближчий етап
             </span>
             <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
               <Calendar className="w-4 h-4" />
             </div>
           </div>
-          <div className="mt-2">
+          <div>
             <div className="text-sm font-bold text-slate-900">
               {formatDate(stageStats.currentStage?.planned_date) || 'Дата не призначена'}
             </div>
-            <p className="text-xs text-slate-500 mt-0.5 truncate">
+            <p className="text-xs text-slate-500 mt-0.5 min-w-[260px] truncate">
               {stageStats.currentStage?.title || 'Всі етапи виконано'}
             </p>
           </div>
-          <div className="mt-4 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
-            <span className="text-slate-600 flex items-center gap-1 font-medium truncate">
+          <div className="mt-1 pt-2.5 border-t border-slate-100 stage-title text-xs">
+            <span className="text-slate-600 flex items-center gap-1 font-medium truncate max-w-[220px]">
               <Stethoscope className="w-3.5 h-3.5 text-teal-600 shrink-0" />
-              <span className="truncate">{curatorName}</span>
+              <span>{curatorName}</span>
             </span>
             <button
               type="button"
@@ -615,11 +724,11 @@ export default function Stages({
         </div>
       </div>
 
-      {/* Main Workspace Layout: Left Stages Stream (8/9 cols) + Right Clinical Control (4/3 cols) */}
+      {/* Main Workspace Layout: Left Stages Stream (8/9 cols) + Right Sidebar with Plan Diagnostics & Actions (4/3 cols) */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT WORKSPACE */}
         <div className="lg:col-span-8 xl:col-span-9 flex flex-col gap-4">
-          {/* Filter Bar & Stage Counters */}
+          {/* Filter Bar */}
           <div className="bg-white rounded-xl border border-slate-200 p-2.5 px-3.5 shadow-sm flex flex-wrap items-center justify-between gap-3">
             <div className="flex flex-wrap items-center gap-1">
               {(
@@ -672,13 +781,13 @@ export default function Stages({
               const isExpanded = Boolean(expandedStageIds[stage.id]);
               const isActiveStage = stage.status === 'in_progress';
               const statusMeta = STAGE_STATUS_META[stage.status] || STAGE_STATUS_META.draft;
+              const isStageBusy = busyStageId === stage.id;
 
               const stagePaid = (stage.items || [])
                 .filter((i) => i.is_completed)
                 .reduce((sum, i) => sum + Number(i.total_price || 0), 0);
 
               if (!isExpanded) {
-                // COMPACT STAGE CARD
                 return (
                   <div
                     key={stage.id}
@@ -772,7 +881,6 @@ export default function Stages({
                 );
               }
 
-              // EXPANDED CLINICAL NODE CARD
               return (
                 <div
                   key={stage.id}
@@ -803,6 +911,25 @@ export default function Stages({
                             />
                             {statusMeta.label}
                           </span>
+
+                          {/* Швидке перемикання статусу етапу */}
+                          <select
+                            aria-label="Статус етапу"
+                            disabled={isStageBusy}
+                            value={stage.status || 'draft'}
+                            onChange={(e) =>
+                              handleStageStatusChange(
+                                stage,
+                                e.target.value as 'draft' | 'approved' | 'in_progress' | 'completed'
+                              )
+                            }
+                            className="h-7 px-2 rounded-md bg-white border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-teal-500"
+                          >
+                            <option value="draft">Заплановано</option>
+                            <option value="approved">Затверджено</option>
+                            <option value="in_progress">В процесі лікування</option>
+                            <option value="completed">Завершено</option>
+                          </select>
 
                           {stage.teeth?.length > 0 && (
                             <div className="flex items-center gap-1 ml-1 text-slate-500 text-xs flex-wrap">
@@ -878,7 +1005,7 @@ export default function Stages({
                       <div className="mt-3 pt-3 border-t border-slate-200/60 flex items-center gap-2 flex-wrap">
                         <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold inline-flex items-center gap-1">
                           <Paperclip className="w-3.5 h-3.5" />
-                          Пов'язана діагностика:
+                          Пов`язана діагностика:
                         </span>
 
                         {activePlan.source_formula_treatment_id && (
@@ -916,7 +1043,7 @@ export default function Stages({
 
                   {/* Manipulations Table */}
                   <div className="p-5 pl-6 space-y-4">
-                    <div className="flex items-center justify-between">
+                    <div className="stage-title">
                       <span className="text-sm text-slate-900 font-bold flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-teal-600" />
                         Клінічні маніпуляції та послуги етапу ({stage.items?.length || 0})
@@ -933,139 +1060,194 @@ export default function Stages({
                             <th className="py-3 px-3 text-right w-28">Тариф</th>
                             <th className="py-3 px-3 text-right w-20">Знижка</th>
                             <th className="py-3 px-4 text-right w-28">Разом</th>
-                            <th className="py-3 px-3 text-center w-32">Статус</th>
-                            <th className="py-3 px-4 text-right w-36">Дії</th>
+                            <th className="py-3 px-3 text-center w-36">Статус</th>
+                            <th className="py-3 px-4 text-right w-44">Дії</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
-                          {(stage.items || []).map((item) => (
-                            <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
-                              <td className="py-3.5 px-4 whitespace-nowrap">
-                                {item.tooth_code ? (
-                                  <span className="w-8 h-7 rounded-md bg-teal-50 border border-teal-200 font-mono font-bold text-teal-800 inline-flex items-center justify-center text-xs">
-                                    #{item.tooth_code}
-                                  </span>
-                                ) : (
-                                  <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">
-                                    {msg.get('plan.summary_caption') || 'Загальне'}
-                                  </span>
-                                )}
-                              </td>
-
-                              <td className="py-3.5 px-4">
-                                <div className="text-xs font-semibold text-slate-900">
-                                  {item.service_name}
-                                </div>
-                                <div className="flex items-center gap-2 mt-0.5 text-slate-500 text-[11px] flex-wrap">
-                                  {item.service_id && (
-                                    <span className="font-mono px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                                      Код: S-{item.service_id}
+                          {(stage.items || []).map((item) => {
+                            const isItemBusy = busyItemId === item.id;
+                            return (
+                              <tr key={item.id} className="hover:bg-slate-50/70 transition-colors">
+                                <td className="py-3.5 px-4 whitespace-nowrap">
+                                  {item.tooth_code ? (
+                                    <span className="w-8 h-7 rounded-md bg-teal-50 border border-teal-200 font-mono font-bold text-teal-800 inline-flex items-center justify-center text-xs">
+                                      #{item.tooth_code}
+                                    </span>
+                                  ) : (
+                                    <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">
+                                      {msg.get('plan.summary_caption') || 'Загальне'}
                                     </span>
                                   )}
-                                  {item.diagnosis_label && <span>{item.diagnosis_label}</span>}
-                                </div>
-                              </td>
+                                </td>
 
-                              <td className="py-3.5 px-3 text-center font-mono text-slate-600">
-                                {item.quantity} {item.unit_label || 'посл.'}
-                              </td>
+                                <td className="py-3.5 px-4">
+                                  <div className="text-xs font-semibold text-slate-900">
+                                    {item.service_name}
+                                  </div>
+                                  <div className="flex items-center gap-2 mt-0.5 text-slate-500 text-[11px] flex-wrap">
+                                    {item.service_id && (
+                                      <span className="font-mono px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
+                                        Код: S-{item.service_id}
+                                      </span>
+                                    )}
+                                    {item.diagnosis_label && <span>{item.diagnosis_label}</span>}
+                                  </div>
+                                </td>
 
-                              <td className="py-3.5 px-3 text-right font-mono text-slate-600">
-                                {formatMoney(item.unit_price)}
-                              </td>
+                                <td className="py-3.5 px-3 text-center font-mono text-slate-600">
+                                  {item.quantity} {item.unit_label || 'посл.'}
+                                </td>
 
-                              <td className="py-3.5 px-3 text-right font-mono text-slate-400">
-                                {item.discount_percent || 0}%
-                              </td>
+                                <td className="py-3.5 px-3 text-right font-mono text-slate-600">
+                                  {formatMoney(item.unit_price)}
+                                </td>
 
-                              <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                                {formatMoney(item.total_price)}
-                              </td>
+                                <td className="py-3.5 px-3 text-right font-mono text-slate-400">
+                                  {item.discount_percent || 0}%
+                                </td>
 
-                              <td className="py-3.5 px-3 text-center whitespace-nowrap">
-                                {item.is_completed ? (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-medium">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                                    {msg.get('plan.done_caption') || 'Виконано'}
-                                  </span>
-                                ) : (
-                                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-slate-100 border border-slate-200 text-slate-700 text-[11px] font-medium">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-slate-400" />
-                                    Заплановано
-                                  </span>
-                                )}
-                              </td>
+                                <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                                  {formatMoney(item.total_price)}
+                                </td>
 
-                              <td className="py-3.5 px-4 text-right whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={() => onBindVisit?.(activePlan, stage, item)}
-                                  className="h-7 px-2.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors"
-                                >
-                                  <Calendar className="w-3.5 h-3.5" />
-                                  <span>Прив'язати візит</span>
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
+                                <td className="py-3.5 px-3 text-center whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    disabled={isItemBusy}
+                                    onClick={() => handleToggleItem(stage, item)}
+                                    title="Натисніть, щоб змінити статус виконання"
+                                    className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors ${
+                                      item.is_completed
+                                        ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
+                                        : 'bg-slate-100 border-slate-200 text-slate-700 hover:bg-teal-50 hover:text-teal-700 hover:border-teal-200'
+                                    }`}
+                                  >
+                                    <span
+                                      className={`w-1.5 h-1.5 rounded-full ${
+                                        item.is_completed ? 'bg-emerald-500' : 'bg-slate-400'
+                                      }`}
+                                    />
+                                    <span>
+                                      {item.is_completed
+                                        ? msg.get('plan.done_caption') || 'Виконано'
+                                        : 'Заплановано'}
+                                    </span>
+                                  </button>
+                                </td>
+
+                                <td className="py-3.5 px-4 text-right whitespace-nowrap">
+                                  <button
+                                    type="button"
+                                    onClick={() => onBindVisit?.(activePlan, stage, item)}
+                                    className="h-7 px-2.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors"
+                                  >
+                                    <Calendar className="w-3.5 h-3.5" />
+                                    <span>Прив`язати візит</span>
+                                  </button>
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
 
-                    {/* Attached Diagnostic Media inside Expanded Stage */}
-                    {attachedDocuments.length > 0 && (
-                      <div className="pt-2">
-                        <span className="text-xs font-semibold text-slate-700 block mb-2">
-                          Клінічні знімки та діагностичні файли плану:
-                        </span>
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                          {attachedDocuments.map((doc) => (
-                            <div
-                              key={doc.id}
-                              className="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center gap-3"
-                            >
-                              {doc.isImage && doc.url ? (
-                                <a
-                                  href={doc.url}
-                                  target="_blank"
-                                  rel="noreferrer"
-                                  className="w-16 h-14 rounded-lg overflow-hidden relative shrink-0 bg-slate-900 border border-slate-200 block"
-                                >
-                                  <img
-                                    src={doc.url}
-                                    alt={doc.title}
-                                    className="w-full h-full object-cover"
-                                  />
-                                </a>
-                              ) : (
-                                <div className="w-16 h-14 rounded-lg border border-slate-200 bg-white shrink-0 flex items-center justify-center text-[10px] font-mono font-bold text-slate-600 text-center px-1">
-                                  {doc.categoryLabel}
-                                </div>
-                              )}
-                              <div className="min-w-0 flex-1">
-                                <h5 className="text-xs font-bold text-slate-900 truncate">
-                                  {doc.title}
-                                </h5>
-                                <p className="text-[11px] text-slate-500 truncate font-mono">
-                                  #{doc.id}
-                                  {doc.tooth ? ` • Зуб #${doc.tooth}` : ''}
-                                  {doc.date ? ` • ${doc.date}` : ''}
-                                </p>
-                                {doc.url && (
-                                  <a
-                                    href={doc.url}
-                                    target="_blank"
-                                    rel="noreferrer"
-                                    className="text-xs text-teal-600 hover:text-teal-700 font-medium inline-flex items-center gap-1 mt-1"
-                                  >
-                                    <span>Відкрити файл</span>
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          ))}
+                    {/* Inline Quick-Add Manipulation Form */}
+                    {quickAddStageId === stage.id && !onAddItem && (
+                      <form
+                        onSubmit={(e) => handleSubmitQuickItem(e, stage)}
+                        className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end"
+                      >
+                        <div className="md:col-span-3">
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Послуга з прайсу
+                          </label>
+                          <select
+                            value={quickServiceId}
+                            onChange={(e) => handleQuickServiceSelect(e.target.value)}
+                            className="w-full h-8 px-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-800"
+                          >
+                            <option value="">Обрати або ввести вручну...</option>
+                            {(Array.isArray(services) ? services : []).map((srv: any) => (
+                              <option key={srv.id} value={srv.id}>
+                                {srv.name || srv.title}
+                              </option>
+                            ))}
+                          </select>
                         </div>
-                      </div>
+
+                        <div className="md:col-span-4">
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Назва маніпуляції *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={quickTitle}
+                            onChange={(e) => setQuickTitle(e.target.value)}
+                            placeholder="Напр. Пломбування фотополімером"
+                            className="w-full h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800"
+                          />
+                        </div>
+
+                        <div className="md:col-span-1">
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Зуб
+                          </label>
+                          <input
+                            type="text"
+                            value={quickTooth}
+                            onChange={(e) => setQuickTooth(e.target.value)}
+                            placeholder="46"
+                            className="w-full h-8 px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-800"
+                          />
+                        </div>
+
+                        <div className="md:col-span-1">
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            К-сть
+                          </label>
+                          <input
+                            type="number"
+                            min="1"
+                            value={quickQty}
+                            onChange={(e) => setQuickQty(e.target.value)}
+                            className="w-full h-8 px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-800"
+                          />
+                        </div>
+
+                        <div className="md:col-span-1">
+                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                            Ціна
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={quickPrice}
+                            onChange={(e) => setQuickPrice(e.target.value)}
+                            className="w-full h-8 px-2 rounded-lg bg-white border border-slate-200 text-xs font-mono text-slate-800"
+                          />
+                        </div>
+
+                        <div className="md:col-span-2 flex items-center gap-1.5">
+                          <button
+                            type="submit"
+                            disabled={savingQuickItem}
+                            className="h-8 px-3 bg-[#105752] hover:bg-teal-700 text-white rounded-lg text-xs font-semibold flex-1 transition-colors"
+                          >
+                            {savingQuickItem ? '...' : 'Зберегти'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setQuickAddStageId(null)}
+                            className="h-8 px-2.5 bg-white border border-slate-200 hover:bg-slate-100 text-slate-600 rounded-lg text-xs"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </form>
                     )}
                   </div>
 
@@ -1073,7 +1255,7 @@ export default function Stages({
                   <div className="p-3.5 pl-6 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
                     <button
                       type="button"
-                      onClick={() => onAddItem?.(activePlan, stage)}
+                      onClick={() => openQuickAddForm(stage)}
                       className="h-8 px-3.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
                     >
                       <Plus className="w-3.5 h-3.5 text-teal-600" />
@@ -1081,6 +1263,15 @@ export default function Stages({
                     </button>
 
                     <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => onBindVisit?.(activePlan, stage)}
+                        className="h-8 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs"
+                      >
+                        <Calendar className="w-3.5 h-3.5 text-teal-600" />
+                        <span>Записати візит на етап</span>
+                      </button>
+
                       <button
                         type="button"
                         onClick={() => onCreateAct?.(activePlan, stage)}
@@ -1093,7 +1284,8 @@ export default function Stages({
                       {stage.status !== 'completed' && (
                         <button
                           type="button"
-                          onClick={() => onCompleteStage?.(activePlan, stage)}
+                          disabled={isStageBusy}
+                          onClick={() => handleStageStatusChange(stage, 'completed')}
                           className="h-8 px-4 bg-[#105752] hover:bg-teal-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
@@ -1128,7 +1320,6 @@ export default function Stages({
 
               <div className="relative pt-2 pb-1 overflow-x-auto">
                 <div className="min-w-[540px] flex items-start justify-between relative px-4">
-                  {/* Track line */}
                   <div className="absolute left-8 right-8 top-4 h-1 bg-slate-100 rounded-full" />
 
                   {activePlan.stages.map((st, idx) => {
@@ -1167,7 +1358,7 @@ export default function Stages({
           )}
         </div>
 
-        {/* RIGHT SIDEBAR: Clinical Control & Quick Transitions */}
+        {/* RIGHT SIDEBAR: Visits Card, Curator, Plan Diagnostics & Media, Finances */}
         <div className="lg:col-span-4 xl:col-span-3 flex flex-col gap-4">
           {/* Promo / Visits Schedule Card */}
           <div className="bg-gradient-to-br from-teal-800 to-teal-950 text-white rounded-2xl p-5 shadow-sm space-y-3">
@@ -1211,12 +1402,12 @@ export default function Stages({
             </div>
           </div>
 
-          {/* Diagnostic Basis Card */}
+          {/* Diagnostic Basis & Plan Media Card (перенесено сюди з кожного етапу) */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="stage-title">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
                 <FolderOpen className="w-4 h-4 text-teal-600" />
-                Діагностична основа
+                Діагностична основа плану
               </h4>
               <span className="text-[11px] text-slate-400 font-medium">
                 {(activePlan.source_formula_treatment_id ? 1 : 0) +
@@ -1236,7 +1427,7 @@ export default function Stages({
                       Number(activePlan.source_formula_treatment_id)
                     )
                   }
-                  className="w-full py-2.5 flex items-center justify-between text-xs text-slate-600 hover:text-teal-700 transition-colors text-left"
+                  className="w-full py-2.5 stage-title text-xs text-slate-600 hover:text-teal-700 transition-colors text-left"
                 >
                   <span className="flex items-center gap-2 truncate">
                     <FileText className="w-4 h-4 text-slate-400 shrink-0" />
@@ -1255,7 +1446,7 @@ export default function Stages({
                   key={rec.id}
                   type="button"
                   onClick={() => onOpenDiagnosticRecord?.('treatment_data', rec.id)}
-                  className="w-full py-2.5 flex items-center justify-between text-xs text-slate-600 hover:text-teal-700 transition-colors text-left"
+                  className="w-full py-2.5 stage-title text-xs text-slate-600 hover:text-teal-700 transition-colors text-left"
                 >
                   <span className="flex items-center gap-2 truncate">
                     <FileText className="w-4 h-4 text-slate-400 shrink-0" />
@@ -1264,27 +1455,78 @@ export default function Stages({
                   <span className="font-mono text-slate-400 text-[11px] shrink-0">#{rec.id}</span>
                 </button>
               ))}
-
-              {attachedDocuments.length > 0 && (
-                <div className="py-2.5 flex items-center justify-between text-xs text-slate-600">
-                  <span className="flex items-center gap-2">
-                    <Paperclip className="w-4 h-4 text-slate-400" />
-                    <span>Медіа-архів рентгенів та фото</span>
-                  </span>
-                  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px] font-semibold border border-slate-200">
-                    {attachedDocuments.length} файл(и)
-                  </span>
-                </div>
-              )}
-
-              {!activePlan.source_formula_treatment_id &&
-                attachedMedRecords.length === 0 &&
-                attachedDocuments.length === 0 && (
-                  <p className="py-2 text-xs text-slate-400">
-                    {msg.get('plan.no_attach_records') || 'Діагностичні записи не прикріплено'}
-                  </p>
-                )}
             </div>
+
+            {/* Знімки та файли плану — компактно в правій колонці */}
+            {attachedDocuments.length > 0 && (
+              <div className="pt-2 border-t border-slate-100 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
+                  <span className="inline-flex items-center gap-1">
+                    <Paperclip className="w-3.5 h-3.5 text-teal-600" />
+                    Знімки та файли плану
+                  </span>
+                  <span className="font-mono text-slate-400">{attachedDocuments.length}</span>
+                </div>
+
+                <div className="space-y-2 max-h-64 overflow-y-auto pr-0.5">
+                  {attachedDocuments.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="p-2 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center gap-2.5"
+                    >
+                      {doc.isImage && doc.url ? (
+                        <a
+                          href={doc.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="w-11 h-11 rounded-lg overflow-hidden shrink-0 bg-slate-900 border border-slate-200 block"
+                        >
+                          <img
+                            src={doc.url}
+                            alt={doc.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </a>
+                      ) : (
+                        <div className="w-11 h-11 rounded-lg border border-slate-200 bg-white shrink-0 flex items-center justify-center text-[9px] font-mono font-bold text-slate-600 text-center px-1">
+                          {doc.categoryLabel}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold text-slate-800 truncate">
+                          {doc.title}
+                        </div>
+                        <div className="text-[10px] text-slate-400 font-mono truncate">
+                          #{doc.id}
+                          {doc.tooth ? ` • #${doc.tooth}` : ''}
+                        </div>
+                      </div>
+
+                      {doc.url && (
+                        <a
+                          href={doc.url}
+                          target="_blank"
+                          rel="noreferrer"
+                          title="Відкрити файл"
+                          className="p-1.5 rounded-lg text-slate-500 hover:text-teal-700 hover:bg-white transition-colors shrink-0"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {!activePlan.source_formula_treatment_id &&
+              attachedMedRecords.length === 0 &&
+              attachedDocuments.length === 0 && (
+                <p className="py-1 text-xs text-slate-400">
+                  {msg.get('plan.no_attach_records') || 'Діагностичні записи не прикріплено'}
+                </p>
+              )}
           </div>
 
           {/* All Stages Financial Summary Card */}
@@ -1295,19 +1537,19 @@ export default function Stages({
             </h4>
 
             <div className="space-y-2.5 text-xs">
-              <div className="flex items-center justify-between">
+              <div className="stage-title">
                 <span className="text-slate-500">Загальний кошторис плану:</span>
                 <span className="font-mono font-bold text-slate-900">
                   {formatMoney(activePlan.total_amount)}
                 </span>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="stage-title">
                 <span className="text-slate-500">Виконано робіт:</span>
                 <span className="font-mono font-bold text-emerald-600">
                   {formatMoney(stageStats.completedAmount)}
                 </span>
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-slate-100">
+              <div className="stage-title pt-2 border-t border-slate-100">
                 <span className="text-slate-800 font-semibold">Залишок по плану:</span>
                 <span className="font-mono font-bold text-teal-700">
                   {formatMoney(remainingTotal)}

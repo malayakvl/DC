@@ -182,7 +182,7 @@ export const Filters = ({
                 onClick={() => setActiveTab(tab.id)}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition ${
                   isActive
-                    ? 'bg-teal-600 text-white font-bold shadow-sm'
+                    ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white font-bold shadow-sm'
                     : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 font-semibold'
                 }`}
               >

@@ -61,9 +61,9 @@ export default function NavStores() {
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div
-                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-teal-600 group-hover:text-white transition-all shadow-xs ${
+                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
                         url.startsWith('/materials')
-                          ? 'bg-teal-600 text-white'
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
                           : 'bg-teal-100 text-teal-700'
                       }`}
                     >
@@ -90,9 +90,9 @@ export default function NavStores() {
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div
-                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-teal-600 group-hover:text-white transition-all shadow-xs ${
+                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
                         url.startsWith('/material-categories')
-                          ? 'bg-teal-600 text-white'
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
                           : 'bg-slate-100 text-black'
                       }`}
                     >
@@ -126,9 +126,9 @@ export default function NavStores() {
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div
-                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-teal-600 group-hover:text-white transition-all shadow-xs ${
+                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
                         url.startsWith('/suppliers')
-                          ? 'bg-teal-600 text-white'
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
                           : 'bg-slate-100 text-black'
                       }`}
                     >
@@ -155,9 +155,9 @@ export default function NavStores() {
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div
-                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-teal-600 group-hover:text-white transition-all shadow-xs ${
+                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
                         url.startsWith('/producers')
-                          ? 'bg-teal-600 text-white'
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
                           : 'bg-slate-100 text-black'
                       }`}
                     >
@@ -184,9 +184,9 @@ export default function NavStores() {
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div
-                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-teal-600 group-hover:text-white transition-all shadow-xs ${
+                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
                         url.startsWith('/units')
-                          ? 'bg-teal-600 text-white'
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
                           : 'bg-slate-100 text-black'
                       }`}
                     >

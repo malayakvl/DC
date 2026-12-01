@@ -964,7 +964,7 @@ export default function Plans({
                       className="p-3 rounded-lg border border-slate-200 bg-slate-50/50 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
-                        <div className="text-xs font-semibold text-slate-800 truncate">
+                        <div className="text-xs font-semibold text-slate-800 max-w-[390px] truncate">
                           Етап {idx + 1}: {stage.title}
                         </div>
                         <div className="text-[11px] text-slate-500">

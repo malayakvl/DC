@@ -94,7 +94,7 @@ export default function List({ listData, filters }) {
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-slate-100">
                   {/* Таби швидкого перемикання */}
                   <div className="flex items-center gap-2 overflow-x-auto scrollbar-none py-1">
-                    <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition bg-teal-600 text-white font-bold shadow-sm">
+                    <button className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition bg-gradient-to-br from-teal-800 to-teal-950 text-white font-bold shadow-sm">
                       <span>Всі накладні</span>
                       <span className="px-1.5 py-0.2 rounded-full transition-colors text-white font-bold">
                         {listData.length || 0}
