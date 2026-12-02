@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { Building2, CalendarCheck2Icon, CalendarClock } from 'lucide-react';
 
 type SchedulerDayHeaderProps = {
   day: { label: string; date?: string };
@@ -18,23 +19,22 @@ const getInitials = (name: string) =>
     .join('')
     .toUpperCase();
 
-const getContrastColor = (hexColor: string) => {
-  if (!hexColor || !hexColor.startsWith('#')) return '#0f766e';
-  const r = parseInt(hexColor.slice(1, 3), 16);
-  const g = parseInt(hexColor.slice(3, 5), 16);
-  const b = parseInt(hexColor.slice(5, 7), 16);
-  const yiq = (r * 299 + g * 587 + b * 114) / 1000;
-  return yiq >= 128 ? '#0f172a' : '#ffffff';
-};
+// const getContrastColor = (hexColor: string) => {
+//   if (!hexColor || !hexColor.startsWith('#')) return '#0f766e';
+//   const r = parseInt(hexColor.slice(1, 3), 16);
+//   const g = parseInt(hexColor.slice(3, 5), 16);
+//   const b = parseInt(hexColor.slice(5, 7), 16);
+//   const yiq = (r * 299 + g * 587 + b * 114) / 1000;
+//   return yiq >= 128 ? '#0f172a' : '#ffffff';
+// };
 
 export default function SchedulerDayHeader({
   day,
-  isToday,
   cabinets,
   people,
   doctorWidth,
-  todayBg,
 }: SchedulerDayHeaderProps) {
+  console.log(people);
   const dateParts = useMemo(() => {
     if (!day?.date) return { main: day?.label || 'сб, 19', monthYear: 'вересня 2026' };
 
@@ -89,7 +89,7 @@ export default function SchedulerDayHeader({
           }}
         >
           <span className="material-symbols-outlined text-[15px] text-slate-400">
-            calendar_month
+            <CalendarClock className={`w-4 h-4`} />
           </span>
           ДАТА
         </div>
@@ -126,7 +126,8 @@ export default function SchedulerDayHeader({
                 fontSize: 13,
               }}
             >
-              <span className="material-symbols-outlined text-[18px]">calendar_today</span>
+              <CalendarCheck2Icon className={`w-4 h-4`} />
+              {/*<span className="material-symbols-outlined text-[18px]">calendar_today</span>*/}
               <div style={{ display: 'flex', gap: '5px' }}>
                 <span style={{ fontWeight: 700, fontSize: '11px' }}>{dateParts.main}</span>
                 <span style={{ fontWeight: 400, fontSize: '11px' }}>{dateParts.monthYear}</span>
@@ -160,7 +161,6 @@ export default function SchedulerDayHeader({
             color: '#64748b',
           }}
         >
-          <span className="material-symbols-outlined text-[16px] text-slate-400">schedule</span>
           ЧАС
         </div>
 
@@ -181,7 +181,8 @@ export default function SchedulerDayHeader({
               >
                 <div className="flex items-center gap-2.5">
                   <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-teal-800 to-teal-950 text-white flex items-center justify-center shadow-xs">
-                    <span className="material-symbols-outlined text-[17px]">meeting_room</span>
+                    <Building2 className={`w-4 h-4`} />
+                    {/*<span className="material-symbols-outlined text-[17px]">meeting_room</span>*/}
                   </div>
                   <div className="flex items-baseline gap-1.5">
                     <span className="font-extrabold text-sm tracking-tight text-teal-950">
@@ -207,6 +208,10 @@ export default function SchedulerDayHeader({
                   const initials = getInitials(fullName);
                   const avatarBg = doc.color || '#94a3b8';
 
+                  const badgeBorderColor = avatarBg
+                    ? `color-mix(in srgb, ${avatarBg} 55%, #fde68a 45%)`
+                    : 'rgb(253, 230, 138)';
+
                   return (
                     <div
                       key={doc.id}
@@ -224,40 +229,48 @@ export default function SchedulerDayHeader({
                         minWidth: 0,
                       }}
                     >
-                      <div
-                        style={{
-                          width: 38,
-                          height: 38,
-                          borderRadius: '50%',
-                          backgroundColor: avatarBg ? `${avatarBg}15` : 'rgba(45, 212, 191, 0.15)',
-                          border: `1.5px solid ${avatarBg || '#2dd4bf'}`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 13,
-                          fontWeight: 700,
-                          color: avatarBg || '#0f766e',
-                          overflow: 'hidden',
-                          flexShrink: 0,
-                        }}
-                        title={fullName}
-                      >
-                        {doc.avatar ? (
-                          <img
-                            src={`/storage/${doc.avatar}`}
-                            alt={fullName}
-                            style={{
-                              width: '100%',
-                              height: '100%',
-                              objectFit: 'cover',
-                            }}
-                            onError={(e) => {
-                              (e.target as HTMLElement).style.display = 'none';
-                            }}
-                          />
-                        ) : (
-                          initials
-                        )}
+                      <div className="relative">
+                        <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 rounded-full ring-2 ring-white z-10"></span>
+                        <div
+                          style={{
+                            width: 42,
+                            height: 42,
+                            borderRadius: '12px',
+                            backgroundColor: avatarBg
+                              ? `${avatarBg}15`
+                              : 'rgba(45, 212, 191, 0.15)',
+                            border: `1.5px solid #2dd4bf`,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: 13,
+                            fontWeight: 700,
+                            color: avatarBg || '#0f766e',
+                            overflow: 'hidden',
+                            flexShrink: 0,
+                          }}
+                          title={fullName}
+                        >
+                          {doc.avatar ? (
+                            <img
+                              src={
+                                doc.avatar ? `/storage/users/${doc.avatar}` : '/images/no-photo.png'
+                              }
+                              alt={fullName}
+                              style={{
+                                width: '100%',
+                                height: '100%',
+                                objectFit: 'cover',
+                                display: 'inherit',
+                              }}
+                              onError={(e) => {
+                                (e.target as HTMLElement).style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            initials
+                          )}
+                        </div>
                       </div>
 
                       <div
@@ -284,17 +297,12 @@ export default function SchedulerDayHeader({
                           {fullName}
                         </div>
                         <div
-                          className="doctor-cell"
+                          className="doctor-cell hidden"
                           style={{
-                            fontSize: 10,
-                            textTransform: 'toUpperCase',
-                            fontWeight: 700,
-                            color: '#0f766e',
-                            letterSpacing: '0.03em',
-                            marginTop: '2px',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
+                            backgroundColor: avatarBg
+                              ? `${avatarBg}15`
+                              : 'rgba(45, 212, 191, 0.15)',
+                            border: `1px solid ${badgeBorderColor}`,
                           }}
                           title={doc.role_name || 'ТЕРАПЕВТ'}
                         >

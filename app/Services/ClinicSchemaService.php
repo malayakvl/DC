@@ -318,6 +318,8 @@ class ClinicSchemaService
                 priority BOOLEAN,
                 assistent_id INTEGER,
                 total_price DECIMAL(10, 2),
+                plan_id INTEGER,
+                stage_id INTEGER,
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
                 updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             )

@@ -581,8 +581,8 @@ class PatientController extends Controller
                     ? $validated['event_time_to'] . ':00'
                     : $validated['event_time_to'],
                 'description' => !empty($descriptionParts) ? implode(' — ', $descriptionParts) : null,
-                'status_name' => 'scheduled',
-                'status_color' => '#0284c7',
+                'status_name' => 'planned',
+                'status_color' => '#3B82F6',
                 'services' => !empty($servicesList) ? json_encode($servicesList) : null,
                 'total_price' => $totalPrice,
                 'plan_id' => $validated['plan_id'],

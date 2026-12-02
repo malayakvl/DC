@@ -103,6 +103,7 @@ class SchedulerController extends Controller
                             'name' => $user->first_name . ' ' . $user->last_name,
                             'color' => $user->color,
                             'role_name' => $user->role_name,
+                            'avatar' => $user->avatar,
                         ];
                     })->values()->toArray()
                 ];

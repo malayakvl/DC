@@ -9,7 +9,6 @@ import { ChevronDown } from 'lucide-react';
 import { useAppDispatch } from '@/hooks';
 
 export default function EventStatus({ defaultStatus = 'planned', defaultColor = '#4c95f5' }) {
-  // const dispatch = useDispatch();
   const dispatch = useAppDispatch();
   const statuses = SchedulerStatuses;
   const [eventStatus, setEventStatus] = useState({
@@ -24,7 +23,7 @@ export default function EventStatus({ defaultStatus = 'planned', defaultColor = 
   });
 
   return (
-    <div className="mb-0 relative grid justify-items-end mt-[-35px]">
+    <div className="mb-0 relative grid justify-items-end mt-0">
       <button className="sch-status-text" onClick={() => setShowStatus(!showStatus)} type="button">
         <div
           className="sch-status"

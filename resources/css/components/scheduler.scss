@@ -1132,7 +1132,7 @@
     margin-top: 3px;
 }
 .sch-status-text {
-    @apply text-center inline-flex;
+    @apply text-center inline-flex inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-semibold bg-blue-50 text-blue-700 border border-blue-200/80 transition-colors;
     font-size: 13px;
     color: #000a22 !important;
 
@@ -2181,16 +2181,20 @@
 
 .doctor-cell {
     text-transform: uppercase;
+    @apply inline-block mt-0.5 text-[9px] font-bold tracking-wider text-teal-800 bg-teal-50 border border-teal-200/60 px-1.5 py-0.5 rounded uppercase;
+    max-width: 125px;
 }
 .roles-tab {
-    @apply flex items-center gap-2.5 px-4 py-2 text-sm font-semibold text-slate-900 bg-[#f2f6fa] rounded-xl border border-transparent transition whitespace-nowrap;
+    @apply inline-flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-[#f4f7fa] text-black text-xs font-semibold shadow-xs transition-all;
 }
 .roles-tab.active {
-    @apply bg-white border-slate-200/40;
+    @apply bg-teal-800 border-teal-800 text-white;
 }
 .roles-tab span {
-    @apply inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 text-xs font-semibold rounded-md bg-slate-200/80 text-slate-600;
+    @apply inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 text-xs font-semibold rounded-md bg-[#e8edf3] text-slate-600;
+    margin-left: 10px;
 }
 .roles-tab.active span {
-    @apply inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 text-xs font-semibold rounded-md bg-teal-100 text-teal-800;
+    @apply inline-flex items-center justify-center min-w-[20px] px-1.5 py-0.5 text-xs font-semibold rounded-md bg-[#0d6c67];
+    color: rgb(204, 251, 241);
 }

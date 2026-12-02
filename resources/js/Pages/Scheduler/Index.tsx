@@ -145,6 +145,7 @@ export default function Index({
             </div>
           </div>
         )}
+
         {schedulerView === '3days' ? (
           <div>
             <Index3Days

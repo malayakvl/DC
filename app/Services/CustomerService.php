@@ -100,11 +100,11 @@ class CustomerService
                 'cu.avatar',
                 'pfu.color',
                 'pfu.avatar',
-                'r.name as role_name'
+                'r.name as role_name',
+                'cu.avatar as avatar'
             )
             ->orderBy('u.last_name')
             ->get();
-
         return $customerData;
     }
 

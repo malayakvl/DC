@@ -35,7 +35,7 @@ import {
 import EventStatus from '../../../Components/Scheduler/EventStatus';
 import EventPatient from '../../../Components/Scheduler/EventPatient';
 import { setPopupAction, showOverlayAction } from '@/Redux/Layout';
-import { Trash, ListPlus } from 'lucide-react';
+import { Trash, ListPlus, CalendarCheck, Clock, Check, X, Plus } from 'lucide-react';
 
 export default function SchedulerFormCreate({
   formData,
@@ -63,13 +63,30 @@ export default function SchedulerFormCreate({
   });
   const dispatch = useAppDispatch();
 
-  const parsedTimePlus30 = () => {
-    const time = timeStart;
-    const [hours, minutes] = time.split(':').map(Number);
+  const doctorId = useSelector(popupDoctorSelector);
+  const assistantId = useSelector(popupAssistantSelector);
+  const cabinetId = useSelector(popupCabinetSelector);
+  const timeStart = useSelector(popupTimeSelector);
+  const patientId = useSelector(patientIdSelector);
+  const eventStatus = useSelector(popupStatusSelector);
+  const newPatientData = useSelector(newPatientDataSelector);
+  const eventDate = useSelector(popupDateSelector);
+  const showPopup = useSelector(showSchedulePopupSelector);
+  const popupServices = useSelector(servicesSelector) || [];
+
+  const parsedTimePlus30 = (baseTime?: string) => {
+    const source = baseTime || timeStart || '09:00';
+    const [hours, minutes] = source.split(':').map(Number);
+    if (Number.isNaN(hours) || Number.isNaN(minutes)) return '09:30';
     const date = new Date(2025, 0, 1, hours, minutes);
     date.setMinutes(date.getMinutes() + 30);
-    return `${date.getHours().toString().padStart(2, '0')}:${date.getMinutes().toString().padStart(2, '0')}`;
+    return `${date.getHours().toString().padStart(2, '0')}:${date
+      .getMinutes()
+      .toString()
+      .padStart(2, '0')}`;
   };
+
+  const timeEnd = parsedTimePlus30(timeStart);
 
   const [values, setValues] = useState<Record<string, any>>({
     title: formData.title,
@@ -83,106 +100,134 @@ export default function SchedulerFormCreate({
     event_time_from: formData.event_time_from,
     event_time_to: formData.event_time_to,
   });
+
   const { processing, recentlySuccessful } = useForm();
-  const doctorId = useSelector(popupDoctorSelector);
-  const assistantId = useSelector(popupAssistantSelector);
-  const cabinetId = useSelector(popupCabinetSelector);
-  const timeStart = useSelector(popupTimeSelector);
-  const timeEnd = parsedTimePlus30();
-  const patientId = useSelector(patientIdSelector);
-  const eventStatus = useSelector(popupStatusSelector);
-  const newPatientData = useSelector(newPatientDataSelector);
-  const eventDate = useSelector(popupDateSelector);
-  const showPopup = useSelector(showSchedulePopupSelector);
-  const popupServices = useSelector(servicesSelector);
   const [showServices, setShowServices] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<number | null>(
-    serviceCategories.length ? serviceCategories[0].id : null
+    serviceCategories?.length ? serviceCategories[0].id : null
   );
 
   const handleChangeSelect = (e: any) => {
     const key = e.target.id;
     const value = e.target.value;
-    console.log(key, value);
-    setValues((values) => ({
-      ...values,
+    setValues((prev) => ({
+      ...prev,
       [key]: value,
     }));
-    console.log(values);
   };
 
   const handleChange = (e: any) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues((values) => ({
-      ...values,
+    setValues((prev) => ({
+      ...prev,
       [key]: value,
     }));
   };
 
-  const handleChangeTimeFrom = (value: any) => {
+  const handleChangeDate = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setValues((prev) => ({
+      ...prev,
+      event_date: e.target.value,
+    }));
+  };
+
+  const handleChangeTimeFrom = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
     const regex = /^([01]\d|2[0-3]):([0-5]\d)$/;
-    const isValid = regex.test(value);
-    if (isValid) {
-      setValues((values) => ({
-        ...values,
-        ['event_time_from']: value,
+    if (regex.test(value)) {
+      setValues((prev) => ({
+        ...prev,
+        event_time_from: value,
       }));
     }
   };
 
-  const handleChangeTimeTo = (value: any) => {
+  const handleChangeTimeTo = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = e.target.value;
     const regex = /^([01]\d|2[0-3]):([0-5]\d)$/;
-    const isValid = regex.test(value);
-    if (isValid) {
-      setValues((values) => ({
-        ...values,
-        ['event_time_to']: value,
+    if (regex.test(value)) {
+      setValues((prev) => ({
+        ...prev,
+        event_time_to: value,
       }));
     }
   };
 
-  useEffect(() => {
-    setValues((values) => ({
-      ...values,
-      ['event_time_from']: timeStart,
-      ['event_time_to']: timeEnd,
-      ['status_id']: eventStatus,
+  const handleAddBreakInterval = () => {
+    const currentEnd = values.event_time_to || timeEnd;
+    const [hours, minutes] = currentEnd.split(':').map(Number);
+    if (Number.isNaN(hours) || Number.isNaN(minutes)) return;
+    const date = new Date(2025, 0, 1, hours, minutes);
+    date.setMinutes(date.getMinutes() + 10);
+    const nextEnd = `${date.getHours().toString().padStart(2, '0')}:${date
+      .getMinutes()
+      .toString()
+      .padStart(2, '0')}`;
+    setValues((prev) => ({
+      ...prev,
+      event_time_to: nextEnd,
     }));
-  }, [timeStart]);
+  };
 
   useEffect(() => {
-    setValues((values) => ({
-      ...values,
-      ['event_date']: eventDate,
-      ['doctor_id']: doctorId,
-      ['status_id']: eventStatus,
-      ['cabinet_id']: cabinetId,
+    setValues((prev) => ({
+      ...prev,
+      event_time_from: timeStart,
+      event_time_to: timeEnd,
+      status_id: eventStatus,
     }));
-  }, [eventDate, doctorId, eventStatus, cabinetId]);
+  }, [timeStart, timeEnd, eventStatus]);
 
-  const submit = (e: any) => {
+  useEffect(() => {
+    setValues((prev) => ({
+      ...prev,
+      event_date: eventDate,
+      doctor_id: doctorId,
+      assistent: assistantId ?? prev.assistent,
+      status_id: eventStatus,
+      cabinet_id: cabinetId,
+    }));
+  }, [eventDate, doctorId, assistantId, eventStatus, cabinetId]);
+
+  const closePopup = () => {
+    const bodyEl = document.getElementsByTagName('body')[0];
+    if (bodyEl) {
+      bodyEl.style.overflow = 'inherit';
+    }
+    dispatch(showSchedulePopupAction(false));
+    dispatch(showOverlayAction(false));
+    dispatch(setPopupAction(false));
+  };
+
+  const submit = (e: React.FormEvent) => {
     e.preventDefault();
 
-    values['newPatientData'] = newPatientData;
-    const [day, month, year] = eventDate.split('.');
-    const formattedDate = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
-    values['event_date'] = formattedDate;
-    values['services'] = popupServices;
+    const payload: Record<string, any> = {
+      ...values,
+      newPatientData,
+      services: popupServices,
+    };
+
+    const rawDate = values.event_date || eventDate;
+    if (rawDate && rawDate.includes('.')) {
+      const [day, month, year] = rawDate.split('.');
+      if (day && month && year) {
+        payload.event_date = `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`;
+      }
+    }
 
     if (patientId) {
-      values['patientId'] = patientId;
+      payload.patientId = patientId;
     }
 
     const url = formData.id ? `/scheduler/update?id=${formData.id}` : '/scheduler/update';
 
-    router.post(url, values, {
+    router.post(url, payload, {
       preserveState: true,
       preserveScroll: true,
       onSuccess: () => {
-        dispatch(showOverlayAction(false));
-        dispatch(showSchedulePopupAction(false));
-        dispatch(setPopupAction(false));
+        closePopup();
       },
       onError: (errors) => {
         console.error('Ошибки при сохранении:', errors);
@@ -190,371 +235,426 @@ export default function SchedulerFormCreate({
     });
   };
 
+  const totalEstimate = popupServices.reduce(
+    (acc: number, item: any) => acc + Number(item.total_price || 0) * (item.qty ?? 1),
+    0
+  );
+
+  const totalDuration = popupServices.reduce(
+    (acc: number, item: any) => acc + Number(item.duration || item.time || 0) * (item.qty ?? 1),
+    0
+  );
+
   const renderService = (item: any) => {
+    const qty = item.qty ?? 1;
     return (
       <div
         key={item.id}
-        className="flex items-center justify-between p-3 mb-2 bg-[#f2f3ff] border border-slate-200/80 rounded-xl text-sm"
+        className="flex items-center justify-between px-2.5 py-1.5 bg-gray-50/50 border border-gray-200/80 rounded-lg text-xs sm:text-sm transition"
       >
         <div className="flex-1 min-w-0 pr-2">
-          <div className="font-semibold text-slate-900 truncate">{item.name}</div>
-          <div className="text-xs text-slate-500 font-mono">
+          <div className="font-semibold text-slate-900">{item.name}</div>
+          <div className="text-[11px] text-slate-500 font-mono">
             {item.total_price} {currency}
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition cursor-pointer font-semibold"
             onClick={() => dispatch(minusServiceAction(item))}
           >
             −
           </button>
-          <span className="w-6 text-center font-semibold text-xs text-slate-800">
-            {item.qty ?? 1}
-          </span>
+          <span className="w-5 text-center font-semibold text-xs text-slate-800">{qty}</span>
           <button
             type="button"
-            className="w-7 h-7 rounded-lg bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition cursor-pointer"
-            onClick={() => {
-              dispatch(plusServiceAction(item));
-            }}
+            className="w-6 h-6 rounded-md bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-100 transition cursor-pointer font-semibold"
+            onClick={() => dispatch(plusServiceAction(item))}
           >
             +
           </button>
         </div>
 
-        <div className="w-20 text-right font-mono font-bold text-xs text-slate-900 ml-4">
-          {item.total_price * (item.qty ?? 1)} {currency}
+        <div className="w-20 text-right font-mono font-bold text-xs text-slate-900 ml-2 shrink-0">
+          {(Number(item.total_price || 0) * qty).toLocaleString('uk-UA')} {currency}
         </div>
 
         <button
           type="button"
-          className="p-1.5 ml-2 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition cursor-pointer"
+          className="p-1 ml-1 text-slate-400 hover:text-rose-600 rounded-md hover:bg-rose-50 transition cursor-pointer shrink-0"
           onClick={() => dispatch(setServicesAction(item))}
+          title="Видалити послугу"
         >
-          <Trash className="w-4 h-4" />
+          <Trash className="w-3.5 h-3.5" />
         </button>
       </div>
     );
   };
 
+  if (!showPopup) return null;
+
   return (
-    <section className={`scheduler-popup ${showPopup ? '' : 'hidden'}`}>
-      <div>
-        <h2 className="text-lg font-bold text-slate-900">
-          {formData?.id
-            ? msg.get('mCategories.pricing.edit')
-            : msg.get('scheduler.title.create.visit')}
-        </h2>
-      </div>
-      <form
-        onSubmit={(event) => submit(event)}
-        className="p-0 space-y-4 min-w-[420px] "
-        encType="multipart/form-data"
-      >
-        <EventStatus />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-900/60 backdrop-blur-xs">
+      <section className="w-full max-w-4xl bg-white rounded-2xl shadow-2xl border border-slate-200/90 flex flex-col max-h-[92vh] overflow-hidden">
+        {/* Шапка */}
+        <header className="min-h-[52px] px-4 py-2 sm:px-6 border-b border-slate-100 flex items-center justify-between gap-3 bg-white">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-2 h-5 bg-teal-700 rounded-full shrink-0" />
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug p-0">
+              {formData?.id
+                ? msg.get('mCategories.pricing.edit')
+                : msg.get('scheduler.title.create.visit')}
+            </h2>
+          </div>
 
-        <EventPatient values={values} />
+          <div className="flex items-center gap-2 shrink-0">
+            <EventStatus />
+            <button
+              type="button"
+              onClick={closePopup}
+              aria-label={msg.get('scheduler.close')}
+              className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-colors cursor-pointer shrink-0"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </header>
 
-        <div className={'w-full'}>
-          <InputText
-            name={'title'}
-            values={values}
-            onChange={handleChange}
-            className={'w-full scheduler-select'}
-            label={msg.get('scheduler.form.title')}
-          />
-        </div>
+        {/* Тело формы */}
+        <form
+          id="scheduler-create-form"
+          onSubmit={submit}
+          encType="multipart/form-data"
+          className="flex-1 min-h-0 overflow-y-auto px-4 py-2.5 sm:px-6 space-y-2.5 text-sm text-slate-700"
+        >
+          {/* Пациент */}
+          <section className="min-w-0">
+            <EventPatient values={values} />
+          </section>
 
-        <div className="px-space-xl py-space-lg space-y-space-lg max-h-[calc(75vh-130px)] overflow-y-auto">
-          <div className="flex flex-col gap-1.5">
-            <div className="flex flex-col gap-1.5">
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Room/Cabinet Selection */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                    <span>{msg.get('scheduler.cabinet')}</span>
-                  </label>
-                  <div className={'w-full'}>
-                    <InputSelect
-                      name={'cabinet_id'}
-                      className={'w-full scheduler-select'}
-                      values={values}
-                      value={values.cabinet_id}
-                      options={cabinetData}
-                      onChange={handleChangeSelect}
-                      required
-                      label={null}
-                    />
-                  </div>
-                </div>
+          {/* Заголовок / тип услуги */}
+          <section className="w-full min-w-0">
+            <InputText
+              name="title"
+              values={values}
+              onChange={handleChange}
+              className="w-full bg-slate-50 border border-slate-200/90 text-slate-900 rounded-xl px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 transition"
+              label={msg.get('scheduler.form.title')}
+            />
+          </section>
 
-                {/* Doctor Selection */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                    <span>{msg.get('scheduler.doctor')}</span>
-                  </label>
-                  <InputSelect
-                    name={'doctor_id'}
-                    values={values}
-                    value={values.doctor_id}
-                    options={customerData}
-                    defaultValue={formData.doctor_id}
-                    onChange={handleChangeSelect}
-                    className={'w-full scheduler-select'}
-                    required
-                    label={null}
+          {/* Кабинет, врач, ассистент */}
+          <section className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+            <div className="space-y-1 min-w-0">
+              <label className="block text-[11px] font-bold tracking-wider uppercase text-slate-500">
+                {msg.get('scheduler.cabinet')}
+              </label>
+              <InputSelect
+                name="cabinet_id"
+                className="w-full bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 cursor-pointer font-medium"
+                values={values}
+                value={values.cabinet_id}
+                options={cabinetData}
+                onChange={handleChangeSelect}
+                required
+                label={null}
+              />
+            </div>
+
+            <div className="space-y-1 min-w-0">
+              <label className="block text-[11px] font-bold tracking-wider uppercase text-slate-500">
+                {msg.get('scheduler.doctor')}
+              </label>
+              <InputSelect
+                name="doctor_id"
+                values={values}
+                value={values.doctor_id}
+                options={customerData}
+                defaultValue={formData.doctor_id}
+                onChange={handleChangeSelect}
+                className="w-full bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 cursor-pointer font-medium"
+                required
+                label={null}
+              />
+            </div>
+
+            <div className="space-y-1 min-w-0">
+              <label className="block text-[11px] font-bold tracking-wider uppercase text-slate-500">
+                {msg.get('scheduler.assistant')}
+              </label>
+              <InputSelect
+                name="assistent_id"
+                values={values}
+                value={values.assistent}
+                options={assistantData}
+                defaultValue=""
+                onChange={handleChangeSelect}
+                className="w-full bg-slate-50 border border-slate-200 text-slate-900 text-sm rounded-xl px-3 py-1.5 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700 cursor-pointer font-medium"
+                required
+                label={null}
+              />
+            </div>
+          </section>
+
+          {/* Дата и время */}
+          <section className="bg-slate-50/90 border border-slate-200/90 rounded-xl p-2.5 space-y-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+              <div className="min-w-0">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  {msg.get('scheduler.visit.date')}
+                </label>
+                <div className="relative flex items-center">
+                  <InputMask
+                    mask="99.99.9999"
+                    name="event_date"
+                    value={values.event_date ?? eventDate ?? ''}
+                    onChange={handleChangeDate}
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-3 pr-8 py-1.5 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
                   />
-                </div>
-
-                {/* Assistant Selection */}
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-semibold text-slate-700 flex items-center gap-1.5">
-                    <span>{msg.get('scheduler.assistant')}</span>
-                  </label>
-                  <InputSelect
-                    name={'assistent_id'}
-                    values={values}
-                    value={values.assistent}
-                    options={assistantData}
-                    defaultValue={''}
-                    onChange={handleChangeSelect}
-                    className={'w-full scheduler-select'}
-                    required
-                    label={null}
-                  />
+                  <CalendarCheck className="w-4 h-4 text-teal-700 absolute right-2.5 pointer-events-none" />
                 </div>
               </div>
 
-              <div className="p-4 bg-[#f2f3ff] rounded-2xl border border-slate-200/60 flex flex-col gap-3 shadow-sm mt-2">
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  {/* Date */}
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                      {msg.get('scheduler.visit.date')}
-                    </label>
-                    <div className="flex items-center justify-between px-3.5 py-1 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                      <InputMask
-                        mask="99.99.9999"
-                        name={'event_date'}
-                        defaultValue={eventDate}
-                        onChange={(newValue) => handleChangeTimeFrom(newValue)}
-                        className={'shc-form-date'}
-                      />
-                      <span className="material-symbols-outlined text-teal-700 text-[18px]">
-                        calendar_month
-                      </span>
-                    </div>
-                  </div>
+              <div className="min-w-0">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  {msg.get('scheduler.start')}
+                </label>
+                <div className="relative flex items-center">
+                  <InputMask
+                    mask="99:99"
+                    name="time_start"
+                    value={values.event_time_from ?? timeStart ?? ''}
+                    onChange={handleChangeTimeFrom}
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-3 pr-8 py-1.5 text-sm font-mono font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+                  />
+                  <Clock className="w-4 h-4 text-teal-700 absolute right-2.5 pointer-events-none" />
+                </div>
+              </div>
 
-                  {/* Start Time */}
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                      {msg.get('scheduler.start')}
-                    </label>
-                    <div className="flex items-center justify-between px-3.5 py-1 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                      <InputMask
-                        mask="99:99"
-                        name={'time_start'}
-                        defaultValue={timeStart}
-                        onChange={(newValue) => handleChangeTimeFrom(newValue)}
-                        className="text-xs font-mono font-medium text-slate-900 bg-transparent border-none outline-none w-full"
-                      />
-                      <span className="material-symbols-outlined text-teal-700 text-[18px]">
-                        schedule
-                      </span>
-                    </div>
-                  </div>
+              <div className="min-w-0">
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1">
+                  {msg.get('scheduler.end')}
+                </label>
+                <div className="relative flex items-center">
+                  <InputMask
+                    mask="99:99"
+                    name="time_end"
+                    value={values.event_time_to ?? timeEnd ?? ''}
+                    onChange={handleChangeTimeTo}
+                    className="w-full bg-white border border-slate-200 rounded-xl pl-3 pr-8 py-1.5 text-sm font-mono font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-700/20 focus:border-teal-700"
+                  />
+                  <Clock className="w-4 h-4 text-teal-700 absolute right-2.5 pointer-events-none" />
+                </div>
+              </div>
+            </div>
 
-                  {/* End Time */}
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-                      {msg.get('scheduler.end')}Кінець (авто)
-                    </label>
-                    <div className="flex items-center justify-between px-3.5 py-1 rounded-xl bg-white border border-slate-200/80 shadow-2xs">
-                      <div className="flex items-center gap-2">
-                        <InputMask
-                          mask="99:99"
-                          name={'time_end'}
-                          defaultValue={timeEnd}
-                          onChange={(newValue) => handleChangeTimeTo(newValue)}
-                          className="text-xs font-mono font-medium text-slate-900 bg-transparent border-none outline-none w-full border-0"
-                        />
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 pt-1.5 border-t border-slate-200/70">
+              <div className="flex items-center gap-2 text-emerald-700 text-xs font-semibold min-w-0">
+                <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 shrink-0">
+                  <Check className="w-3 h-3" />
+                </span>
+                <span>
+                  Час вільний: лікар, асистент та кабінет доступні для запису
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleAddBreakInterval}
+                className="text-xs font-semibold text-teal-700 hover:text-teal-900 transition cursor-pointer shrink-0 self-start sm:self-auto"
+              >
+                + Інтервал перерви (10 хв)
+              </button>
+            </div>
+          </section>
+
+          {/* Услуги */}
+          <section className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => setShowServices(!showServices)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-teal-50 text-teal-800 text-xs sm:text-sm font-semibold hover:bg-teal-100 border border-teal-200/80 transition cursor-pointer"
+              >
+                <ListPlus className="w-4 h-4 text-teal-700" />
+                <span>{msg.get('scheduler.btn.add')}</span>
+              </button>
+
+              <span className="text-xs font-medium text-slate-500 shrink-0">
+                Обрано послуг: <b className="text-slate-800">{popupServices.length}</b>
+              </span>
+            </div>
+
+            {popupServices.length > 0 && (
+              <div className="space-y-1.5 max-h-32 overflow-y-auto pr-0.5">
+                {popupServices.map((item: any) => renderService(item))}
+              </div>
+            )}
+
+            {showServices && (
+              <div className="border border-slate-200 rounded-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 bg-white">
+                <div className="md:col-span-4 bg-slate-50/70 border-b md:border-b-0 md:border-r border-slate-200 p-2">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 px-2 py-1">
+                    Категорії
+                  </div>
+                  <div className="space-y-1 max-h-36 overflow-y-auto pr-1">
+                    {serviceCategories?.map((category: any) => {
+                      const isActive = selectedCategory === category.id;
+                      const count = services?.[category.id]?.length ?? 0;
+                      return (
+                        <button
+                          key={category.id}
+                          type="button"
+                          onClick={() => setSelectedCategory(category.id)}
+                          className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition cursor-pointer ${
+                            isActive
+                              ? 'bg-teal-900 text-white font-semibold'
+                              : 'text-slate-700 font-medium hover:bg-slate-100'
+                          }`}
+                        >
+                          <span className="truncate text-left pr-2">{category.name}</span>
+                          <span
+                            className={`text-[11px] px-1.5 py-0.5 rounded-full font-bold shrink-0 ${
+                              isActive
+                                ? 'bg-teal-700 text-teal-100'
+                                : 'bg-slate-200/70 text-slate-600'
+                            }`}
+                          >
+                            {count}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="md:col-span-8 p-2 bg-white">
+                  <div className="text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Послуги категорії
+                  </div>
+                  <div className="max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                    {(!selectedCategory || (services?.[selectedCategory] || []).length === 0) && (
+                      <div className="text-xs text-slate-400 text-center py-4">
+                        У даній категорії ще немає послуг
                       </div>
-                      <span className="material-symbols-outlined text-teal-700 text-[18px]">
-                        schedule
-                      </span>
-                    </div>
-                  </div>
-                </div>
+                    )}
 
-                <div className="flex flex-wrap items-center justify-between pt-1 gap-2">
-                  <div className="flex items-center gap-1.5 text-xs text-emerald-700 font-medium">
-                    <span className="material-symbols-outlined text-[16px]">check_circle</span>
-                    <span>Час вільний: лікар, асистент та кабінет доступні для запису</span>
+                    {((selectedCategory !== null && services?.[selectedCategory]) || []).map(
+                      (service: any) => {
+                        const isSelected = popupServices.some(
+                          (item: any) => item.id === service.id
+                        );
+                        return (
+                          <div
+                            key={service.id}
+                            className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border transition ${
+                              isSelected
+                                ? 'border-teal-300 bg-teal-50/40'
+                                : 'border-slate-200 hover:border-teal-300 hover:bg-slate-50/80'
+                            }`}
+                          >
+                            <div className="text-xs font-semibold text-slate-800 min-w-0 pr-2">
+                              {service.name}
+                            </div>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-xs font-bold text-slate-800 whitespace-nowrap">
+                                {service.total_price} {currency}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  dispatch(setServicesAction(service));
+                                }}
+                                title={
+                                  isSelected
+                                    ? 'Вже додано (натисніть, щоб видалити)'
+                                    : 'Додати послугу'
+                                }
+                                className={`w-7 h-7 rounded-lg flex items-center justify-center transition cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-teal-700 text-white hover:bg-teal-800'
+                                    : 'bg-slate-100 text-slate-700 hover:bg-teal-700 hover:text-white'
+                                }`}
+                              >
+                                {isSelected? (
+                                  <Check className="w-3.5 h-3.5" />
+                                ) : (
+                                  <Plus className="w-3.5 h-3.5" />
+                                )}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      }
+                    )}
                   </div>
-                  <button
-                    className="text-xs font-semibold text-teal-700 hover:text-teal-800 transition cursor-pointer"
-                    type="button"
-                  >
-                    + Інтервал перерви (10 хв)
-                  </button>
                 </div>
               </div>
+            )}
+          </section>
+        </form>
+
+        {/* Низ: сметная полоса + кнопки */}
+        <div className="border-t border-slate-200/90 bg-white px-4 py-2 sm:px-6 space-y-2 shrink-0">
+          <div className="bg-teal-50/90 border border-teal-200/90 rounded-xl px-3 py-1.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              <span className="inline-flex items-center justify-center w-6 h-6 rounded-md bg-teal-700 text-white font-bold text-xs shrink-0">
+                ₴
+              </span>
+              <span className="text-xs text-slate-600 font-medium">
+                Орієнтовний кошторис візиту:
+              </span>
+            </div>
+
+            <div className="text-xs sm:text-sm font-bold text-teal-950 whitespace-nowrap shrink-0">
+              {totalEstimate.toLocaleString('uk-UA')} {currency}
+              {totalDuration > 0 && (
+                <span className="text-[11px] font-normal text-slate-500 ml-1.5">
+                  ({totalDuration} хв)
+                </span>
+              )}
             </div>
           </div>
-        </div>
 
-        <div className="clearfix"></div>
+          <footer className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 shrink-0">
+              <button
+                type="button"
+                onClick={closePopup}
+                className="px-4 py-1.5 rounded-xl border border-slate-300 text-slate-600 hover:bg-slate-100 font-medium text-xs sm:text-sm transition cursor-pointer"
+              >
+                {msg.get('scheduler.close')}
+              </button>
 
-        <div className="manipulation flex flex-col pt-2">
-          {/* Блок выбранных услуг */}
-          {popupServices && popupServices.length > 0 && (
-            <div className="mb-3 space-y-1">
-              {popupServices.map((item: any) => renderService(item))}
+              <Transition
+                show={recentlySuccessful}
+                enter="transition-opacity ease-in duration-300"
+                enterFrom="opacity-0"
+                enterTo="opacity-100"
+                leave="transition-opacity ease-out duration-300"
+                leaveTo="opacity-0"
+              >
+                <span className="text-xs text-emerald-700 font-semibold flex items-center gap-1 whitespace-nowrap">
+                  <Check className="w-4 h-4" />
+                  {msg.get('mCategories.saved')}
+                </span>
+              </Transition>
             </div>
-          )}
 
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 text-teal-700 hover:text-teal-800 text-xs font-semibold cursor-pointer w-fit py-1 px-2 rounded-lg bg-teal-50/60 border border-teal-100 transition"
-            onClick={() => setShowServices(!showServices)}
-          >
-            <ListPlus className="w-4 h-4" />
-            <span>{msg.get('scheduler.btn.add')}</span>
-          </button>
-
-          {showServices && (
-            <div className="mt-3 p-3 bg-[#f2f3ff] border border-slate-200/80 rounded-2xl flex flex-col md:flex-row gap-3">
-              {/* Левая колонка с категориями */}
-              <div className="w-full md:w-[240px] shrink-0 space-y-1">
-                <div className="text-xs font-bold text-slate-700 mb-2 px-1">Категорії</div>
-                <div className="space-y-1 max-h-[200px] overflow-y-auto pr-1">
-                  {serviceCategories.map((category: any) => (
-                    <button
-                      key={category.id}
-                      type="button"
-                      className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-semibold transition cursor-pointer ${
-                        selectedCategory === category.id
-                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white shadow-sm'
-                          : 'text-slate-700 hover:bg-slate-100'
-                      }`}
-                      onClick={() => setSelectedCategory(category.id)}
-                    >
-                      <span className="truncate text-[13px] text-left pr-2">{category.name}</span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded-full text-[10px] shrink-0 ${selectedCategory === category.id ? 'bg-teal-700 text-white' : 'bg-slate-100 text-slate-600'}`}
-                      >
-                        {services[category.id]?.length ?? 0}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Правая колонка с услугами выбранной категории */}
-              <div className="flex-1 space-y-2 bg-white p-3 rounded-xl border border-slate-200/60 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <div className="text-xs font-bold text-slate-700">Послуги</div>
-                </div>
-                <div className="max-h-[200px] overflow-y-auto space-y-1.5 pr-1">
-                  {(!selectedCategory || (services[selectedCategory] || []).length === 0) && (
-                    <div className="text-xs text-slate-400 text-center py-4">
-                      У даній категорії ще немає послуг
-                    </div>
-                  )}
-
-                  {((selectedCategory !== null && services[selectedCategory]) || []).map(
-                    (service: any) => {
-                      // Перевіряємо, чи ця послуга вже додана до списку обраних
-                      const isSelected = popupServices.some((item: any) => item.id === service.id);
-
-                      return (
-                        <div
-                          key={service.id}
-                          className="mt-2.5 p-2 bg-[#f2f3ff] border border-slate-200/80 rounded-xl shadow-2xs flex items-center justify-between gap-3"
-                        >
-                          {/* Название услуги */}
-                          <div className="text-xs font-semibold text-slate-900 truncate min-w-0 flex-1">
-                            {service.name}
-                          </div>
-
-                          {/* Правая часть: Цена и кнопка добавления */}
-                          <div className="flex items-center gap-3 shrink-0">
-                            <span className="text-xs font-mono text-slate-600 font-medium">
-                              {service.total_price} {currency}
-                            </span>
-                            <button
-                              type="button"
-                              className={`w-7 h-7 rounded-lg border flex items-center justify-center transition text-sm shadow-2xs cursor-pointer relative z-10 ${
-                                isSelected
-                                  ? 'bg-gradient-to-br from-teal-800 to-teal-950 border-teal-600 text-white font-bold'
-                                  : 'bg-white border-slate-200/80 text-teal-700 hover:bg-teal-50 hover:text-teal-800 hover:border-teal-300 font-bold'
-                              }`}
-                              title={
-                                isSelected
-                                  ? 'Вже додано (натисніть, щоб видалити)'
-                                  : 'Додати послугу'
-                              }
-                              onClick={(e) => {
-                                e.stopPropagation(); // Защита от всплытия событий
-                                dispatch(setServicesAction(service));
-                              }}
-                            >
-                              {isSelected ? '✓' : '+'}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    }
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
+            <button
+              type="submit"
+              form="scheduler-create-form"
+              disabled={processing}
+              className="inline-flex items-center justify-center gap-2 px-5 py-1.5 rounded-xl bg-teal-700 hover:bg-teal-800 text-white font-bold text-xs sm:text-sm shadow-sm transition active:scale-[0.99] disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer shrink-0"
+            >
+              <Check className="w-4 h-4 text-teal-200" />
+              <span>{processing ? 'Обробка...' : msg.get('scheduler.save')}</span>
+            </button>
+          </footer>
         </div>
-
-        <div className="flex items-center justify-end gap-3 pt-5 mt-5 border-t border-slate-100 pb-4">
-          <Transition
-            show={recentlySuccessful}
-            enter="transition-opacity ease-in duration-300"
-            enterFrom="opacity-0"
-            enterTo="opacity-100"
-            leave="transition-opacity ease-out duration-300"
-            leaveTo="opacity-0"
-          >
-            <p className="text-xs text-emerald-700 font-medium pr-1.5 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-[16px]">check_circle</span>
-              {msg.get('mCategories.saved')}
-            </p>
-          </Transition>
-
-          <button
-            type="button"
-            className="h-9 px-5 bg-slate-100 hover:bg-slate-200/80 text-slate-700 text-xs font-semibold rounded-xl transition-all cursor-pointer flex items-center justify-center"
-            onClick={() => {
-              const element = document.getElementsByTagName('body')[0];
-              element.style.overflow = 'inherit';
-              dispatch(showSchedulePopupAction(false));
-              dispatch(showOverlayAction(false));
-              dispatch(setPopupAction(false));
-            }}
-            title={msg.get('scheduler.close')}
-          >
-            {msg.get('scheduler.close')}
-          </button>
-
-          <button
-            type="submit"
-            disabled={processing}
-            className="h-9 px-6 bg-gradient-to-br from-teal-800 to-teal-950 hover:bg-teal-700 text-white text-xs font-semibold rounded-xl transition-all flex items-center justify-center shadow-sm disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
-          >
-            {processing ? 'Обробка...' : msg.get('scheduler.save')}
-          </button>
-        </div>
-      </form>
-    </section>
+      </section>
+    </div>
   );
 }
