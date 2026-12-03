@@ -34,7 +34,6 @@ export default function SchedulerDayHeader({
   people,
   doctorWidth,
 }: SchedulerDayHeaderProps) {
-  console.log(people);
   const dateParts = useMemo(() => {
     if (!day?.date) return { main: day?.label || 'сб, 19', monthYear: 'вересня 2026' };
 

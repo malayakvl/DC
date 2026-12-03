@@ -113,7 +113,8 @@ class SchedulerController extends Controller
                 ->select(
                     'cabinets.id',
                     'cabinets.name AS name',
-                    'cabinets.name AS cabinet_name'
+                    'cabinets.name AS cabinet_name',
+                    'cabinets.place_count'
                 )->get();
 
             $events = DB::table('schedulers')

@@ -77,19 +77,6 @@ export default function Index({
     <AuthenticatedLayout header={<Head title="Customers" />}>
       <Head title="Scheduler Management" />
       <div>
-        <div className="p-4 sm:py-8 sm:px-4 mb-4 content-data bg-content">
-          <SchedulerToolbar
-            allowViewSwitch={allowViewSwitch}
-            statusesData={statusesData}
-            cabinetsData={cabinetData}
-            customerData={customerData}
-            grouppedOptions={grouppedOptions}
-            onNewAppointment={() => {
-              // Логіка відкриття створення нового запису через Redux, якщо потрібно
-              // наприклад: dispatch(showSchedulePopupAction(true)); dispatch(showOverlayAction(true));
-            }}
-          />
-        </div>
         {showEventPopup && (
           <SchedulerFormCreate
             formData={formData}
@@ -114,6 +101,20 @@ export default function Index({
             services={services}
           />
         )}
+        <div className="p-4 sm:py-8 sm:px-4 mb-4 content-data bg-content">
+          <SchedulerToolbar
+            allowViewSwitch={allowViewSwitch}
+            statusesData={statusesData}
+            cabinetsData={cabinetData}
+            customerData={customerData}
+            grouppedOptions={grouppedOptions}
+            onNewAppointment={() => {
+              // Логіка відкриття створення нового запису через Redux, якщо потрібно
+              // наприклад: dispatch(showSchedulePopupAction(true)); dispatch(showOverlayAction(true));
+            }}
+          />
+        </div>
+
         {showPrice && (
           <div className="fixed inset-0 flex items-center justify-center">
             <div className="bg-white rounded-lg shadow-xl p-0 max-w-[550px] pb-[30px] relative">

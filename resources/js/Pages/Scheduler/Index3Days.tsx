@@ -68,7 +68,6 @@ export default function Index3Days({
   const isResizingRef = React.useRef(false);
   const isDraggingRef = React.useRef(false);
   const blockClickRef = React.useRef(false);
-
   const tab = useSelector(viewScheduleSelector);
   const msg = new Lang({
     messages: lngScheduler,
@@ -106,6 +105,20 @@ export default function Index3Days({
         : cabinetData,
     [cabinetData, cabinetFilterId]
   );
+  const [toast, setToast] = useState<{
+    type: 'error' | 'warning' | 'success';
+    message: string;
+  } | null>(null);
+  const toastTimeoutRef = useRef<number | undefined>(undefined);
+  const showToast = (message: string, type: 'error' | 'warning' | 'success' = 'error') => {
+    if (toastTimeoutRef.current) {
+      window.clearTimeout(toastTimeoutRef.current);
+    }
+    setToast({ type, message });
+    toastTimeoutRef.current = window.setTimeout(() => {
+      setToast(null);
+    }, 3500);
+  };
 
   const DOCTOR_WIDTH = 320;
   const dayWidth = 70 + visibleCabinets.length * currentTabPeople.length * DOCTOR_WIDTH;
@@ -148,9 +161,9 @@ export default function Index3Days({
     }));
   });
 
+
   useEffect(() => {
     if (eventsChangesData.length) {
-      console.log('Обновляем локальний стейт евентов полсе смени дати', eventsChangesData);
       setLocalEvents(
         eventsChangesData.map((event: any) => ({
           id: event.event_id,
@@ -253,22 +266,47 @@ export default function Index3Days({
         return;
       }
 
-      const hasIntersection = localEvents.some((ev) => {
+      // 1. Находим все записи в эту дату, которые пересекаются по времени с перетаскиваемой
+      const overlappingEvents = localEvents.filter((ev) => {
         if (ev.id === event.id) return false;
         if (ev.event_date !== finalDate) return false;
-
-        const sameDoctor = Number(ev.doctor_id) === Number(finalDoctorId);
-        const sameCabinet = Number(ev.cabinet_id) === Number(finalCabinetId);
-
-        if (!sameDoctor && !sameCabinet) return false;
 
         const evStart = parseISO(ev.start);
         const evEnd = parseISO(ev.end);
         return finalStartDate < evEnd && finalEndDate > evStart;
       });
 
-      if (hasIntersection) {
-        alert('Ошибка: Данное время уже занято этим врачом или кабинетом!');
+// 2. Проверяем, не занят ли сам врач в это время
+      const isDoctorBusy = overlappingEvents.some(
+        (ev) => Number(ev.doctor_id) === Number(finalDoctorId)
+      );
+
+// 3. Проверяем лимит кресел (мест) в целевом кабинете
+      const targetCabinet = cabinetData.find(
+        (cab: any) => Number(cab.id) === Number(finalCabinetId)
+      );
+      const maxChairs = Number(targetCabinet?.place_count ?? 1);
+// ⚠️ Проверь точное имя поля в объекте cabinetData (например: places_count, chairs_count, places или seats)
+      const cabinetCapacity = Number(targetCabinet?.places_count ?? targetCabinet?.places_count ?? 1);
+
+      const cabinetEventsCount = overlappingEvents.filter(
+        (ev) => Number(ev.cabinet_id) === Number(finalCabinetId)
+      ).length;
+
+      const isCabinetFull = cabinetEventsCount >= maxChairs;
+
+      if (isDoctorBusy || isCabinetFull) {
+        showToast(
+          isDoctorBusy
+            ? 'Время уже занято этим врачом'
+            : `В кабинете заняты все кресла (${cabinetEventsCount} из ${maxChairs})`,
+          'error'
+        );
+        // alert(
+        //   isDoctorBusy
+        //     ? 'Ошибка: Данное время уже занято этим врачом!'
+        //     : `Ошибка: В кабинете заняты все места (${cabinetCapacity} из ${cabinetCapacity})!`
+        // );
 
         setLocalEvents((prev) =>
           prev.map((ev) => {
@@ -293,6 +331,47 @@ export default function Index3Days({
 
         return;
       }
+
+      // const hasIntersection = localEvents.some((ev) => {
+      //   if (ev.id === event.id) return false;
+      //   if (ev.event_date !== finalDate) return false;
+      //
+      //   const sameDoctor = Number(ev.doctor_id) === Number(finalDoctorId);
+      //   const sameCabinet = Number(ev.cabinet_id) === Number(finalCabinetId);
+      //
+      //   if (!sameDoctor && !sameCabinet) return false;
+      //
+      //   const evStart = parseISO(ev.start);
+      //   const evEnd = parseISO(ev.end);
+      //   return finalStartDate < evEnd && finalEndDate > evStart;
+      // });
+      //
+      // if (hasIntersection) {
+      //   alert('Ошибка: Данное время уже занято этим врачом или кабинетом!');
+      //
+      //   setLocalEvents((prev) =>
+      //     prev.map((ev) => {
+      //       if (ev.id !== event.id) return ev;
+      //       return {
+      //         ...ev,
+      //         event_date: event.event_date,
+      //         cabinet_id: event.cabinet_id,
+      //         doctor_id: event.doctor_id,
+      //         start: event.start,
+      //         end: event.end,
+      //         event_time_from: event.event_time_from,
+      //         event_time_to: event.event_time_to,
+      //       };
+      //     })
+      //   );
+      //
+      //   setTimeout(() => {
+      //     isDraggingRef.current = false;
+      //     blockClickRef.current = false;
+      //   }, 300);
+      //
+      //   return;
+      // }
 
       router.put(
         route('scheduler.update-position', event.id),
@@ -770,6 +849,79 @@ export default function Index3Days({
           </div>
         </div>
       </div>
+      {toast && (
+        <div
+          onClick={() => setToast(null)}
+          role="status"
+          aria-live="polite"
+          style={{
+            position: 'fixed',
+            right: '24px',
+            bottom: '24px',
+            zIndex: 9999,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '12px',
+            maxWidth: '420px',
+            padding: '12px 16px',
+            borderRadius: '12px',
+            backgroundColor: '#ffffff',
+            border:
+              toast.type === 'error'
+                ? '1px solid #fecdd3'
+                : toast.type === 'success'
+                  ? '1px solid #99f6e4'
+                  : '1px solid #fde68a',
+            boxShadow:
+              '0 10px 25px -5px rgba(15, 23, 42, 0.12), 0 8px 10px -6px rgba(15, 23, 42, 0.08)',
+            color: '#0f172a',
+            fontSize: '13px',
+            lineHeight: 1.4,
+            cursor: 'pointer',
+          }}
+        >
+          <span
+            style={{
+              width: '28px',
+              height: '28px',
+              borderRadius: '8px',
+              flexShrink: 0,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor:
+                toast.type === 'error'
+                  ? '#fff1f2'
+                  : toast.type === 'success'
+                    ? '#f0fdfa'
+                    : '#fffbeb',
+              color:
+                toast.type === 'error'
+                  ? '#e11d48'
+                  : toast.type === 'success'
+                    ? '#0d9488'
+                    : '#d97706',
+              fontWeight: 700,
+              fontSize: '14px',
+            }}
+          >
+            {toast.type === 'error' ? '!' : toast.type === 'success' ? '✓' : 'i'}
+          </span>
+
+          <div style={{ flex: 1 }}>
+            <div style={{ fontWeight: 600, color: '#0f172a', marginBottom: '2px' }}>
+              {toast.type === 'error'
+                ? 'Не удалось переместить запись'
+                : toast.type === 'success'
+                  ? 'Готово'
+                  : 'Обратите внимание'}
+            </div>
+            <div style={{ color: '#475569' }}>{toast.message}</div>
+          </div>
+
+          <span style={{ color: '#94a3b8', fontSize: '16px', lineHeight: 1 }}>×</span>
+        </div>
+      )}
     </div>
   );
 }

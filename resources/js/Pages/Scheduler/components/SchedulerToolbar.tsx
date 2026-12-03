@@ -49,7 +49,6 @@ export const SchedulerToolbar: React.FC<SchedulerToolbarProps> = ({
   const tabStaff = 'roles.doctor';
 
   const dayStep = viewMode === 'day' ? 1 : 3;
-  console.log(tab);
   const goToDate = (newDate: string) => {
     const dateTo = format(addDays(parseISO(newDate), dayStep - 1), 'yyyy-MM-dd');
     dispatch(setCalendarDateAction(newDate));
