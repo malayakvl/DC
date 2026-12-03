@@ -76,7 +76,9 @@ const lngMaterial = {
     low_filter: 'Закінчуються',
     in_storck_filter: 'В наявності',
     apply: 'Застосувати',
-    all_suppliers: 'Всі постачальники'
+    all_suppliers: 'Всі постачальники',
+    all_categories: 'Всі категорії',
+    search_tips: 'Пошук за назвою, брендом, категорією...'
   },
 };
 export default lngMaterial;

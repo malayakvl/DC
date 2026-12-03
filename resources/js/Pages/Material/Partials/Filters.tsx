@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import InputTreeSelect from '../../../Components/Form/InputTreeSelect';
 import { router } from '@inertiajs/react';
+import { Search, ListFilterIcon, RefreshCcwDotIcon } from 'lucide-react';
 
 export const Filters = ({
   filters = {
@@ -95,15 +96,15 @@ export const Filters = ({
       {/* ВЕРХНІЙ РЯД: Таби та Лічильники */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
         {/* Пошук з ⌘K */}
-        <div className="lg:col-span-3 relative">
+        <div className="lg:col-span-4 relative">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-            <span className="material-symbols-outlined text-[20px]">search</span>
+            <Search className={'w-[16px] h-[16px]'} />
           </div>
           <input
             type="text"
             value={localFilters.search}
             onChange={(e) => handleChange('search', e.target.value)}
-            placeholder="Пошук за назвою, брендом, категорією..."
+            placeholder={msg.get('material.search_tips')}
             className="w-full pl-10 pr-16 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
           />
         </div>
@@ -112,7 +113,7 @@ export const Filters = ({
         <div className="lg:col-span-3">
           <InputTreeSelect
             name="category_id"
-            defaultTips="Всі категорії"
+            defaultTips={msg.get('material.all_categories')}
             className="filter-tree"
             options={categories}
             selectedLabelClass="filter-label-selected"
@@ -138,9 +139,9 @@ export const Filters = ({
           </select>
         </div>
 
-        <div className="lg:col-span-3">
+        <div className="lg:col-span-2">
           <button type="button" onClick={handleApplyClick} className="filter-btn">
-            <span className="material-symbols-outlined text-[16px]">filter_alt</span>
+            <ListFilterIcon className={`w-4 h-4`} />
             {msg.get('material.apply')}
           </button>
         </div>
@@ -199,7 +200,7 @@ export const Filters = ({
             onClick={handleResetClick}
             className="text-xs font-semibold text-teal-600 hover:text-teal-800 hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+            <RefreshCcwDotIcon className={`w-[12px] h-[12px]`} />
             {msg.get('material.clear_filters')}
           </button>
         </div>

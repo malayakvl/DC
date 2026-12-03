@@ -10,6 +10,7 @@ import { PaginationType } from '@/Constants';
 import { Link } from '@inertiajs/react';
 import { Filters } from './Partials/Filters';
 import ListHeader from '../../Components/Common/ListHeader';
+import { Edit3Icon, TrashOffIcon, TrendingUpDownIcon } from 'lucide-react';
 
 export default function List({
   listData,
@@ -27,6 +28,7 @@ export default function List({
     messages: lngMaterial,
     locale: appLang,
   });
+  console.log(listData);
 
   return (
     <AuthenticatedLayout header={<Head />}>
@@ -36,7 +38,7 @@ export default function List({
           <div className="p-4 sm:p-4 mb-8 content-data bg-content">
             <ListHeader
               title={msg.get('material.title.list')}
-              count={listData?.length || 0}
+              count={listData?.total || 0}
               totalLabel={msg.get('material.title.total')}
               description={msg.get('material.title.description')}
               createHref="material/create"
@@ -49,7 +51,7 @@ export default function List({
                 categories={categoryData}
                 supplierData={supplierData}
                 msg={msg}
-                totalItems={listData.length}
+                totalItems={listData.total}
                 filters={{
                   search: '',
                   category_id: null,
@@ -79,7 +81,7 @@ export default function List({
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-bold text-slate-900 group-hover:text-teal-600 transition">
+                            <div className="text-sm font-bold text-slate-900 group-hover:text-teal-600 transition max-w-[550px]">
                               {item.name}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
@@ -117,10 +119,7 @@ export default function List({
                           </span>
                           {item.percent ? (
                             <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <span className="material-symbols-outlined text-[13px]">
-                                trending_up
-                              </span>
-                              +{item.percent}%
+                              <TrendingUpDownIcon className="w-[14px] h-[14px]" />+{item.percent}%
                             </span>
                           ) : null}
                         </div>
@@ -141,18 +140,14 @@ export default function List({
                             title={msg.get('filial.filial.edit') || 'Редагувати'}
                             href={`material/edit/${item.id}`}
                           >
-                            <span className="material-symbols-outlined text-[18px] block">
-                              edit
-                            </span>
+                            <Edit3Icon className="w-[14px] h-[14px]" />
                           </Link>
                           <Link
                             className="actn-btns hover:bg-rose-50 hover:text-rose-600"
                             title={msg.get('filial.filial.delete') || 'Видалити'}
                             href={`material/delete/${item.id}`}
                           >
-                            <span className="material-symbols-outlined text-[18px] block">
-                              delete
-                            </span>
+                            <TrashOffIcon className="w-[14px] h-[14px]" />
                           </Link>
                         </div>
                       </td>

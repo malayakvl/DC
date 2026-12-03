@@ -10,7 +10,15 @@ import Pagination from './Partials/Pagination';
 import ListHeader from '../../Components/Common/ListHeader';
 import { CheckCircle, Edit3Icon } from 'lucide-react';
 import RowActionMenu, { RowActionItem } from './Partials/RowActionMenu';
-import { CalendarCheck, ClipboardList, CreditCard, FileText, Stethoscope, ListSortAscendingIcon } from 'lucide-react';
+import {
+  CalendarCheck,
+  ClipboardList,
+  CreditCard,
+  FileText,
+  Stethoscope,
+  ListSortAscendingIcon,
+  LucideDock,
+} from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function List({
@@ -28,10 +36,10 @@ export default function List({
     locale: appLang,
   });
 
-  const handleDeletePatient = (item: any) => {
-    // Підключіть тут вашу логіку підтвердження та видалення пацієнта
-    console.log('Delete patient:', item.id);
-  };
+  // const handleDeletePatient = (item: any) => {
+  //   // Підключіть тут вашу логіку підтвердження та видалення пацієнта
+  //   console.log('Delete patient:', item.id);
+  // };
 
   const getRowActions = (item: any): RowActionItem[] => [
     {
@@ -101,7 +109,7 @@ export default function List({
                     <th className="py-3 px-4">{msg.get('patient.contacts')}</th>
                     <th className="py-3 px-4">{msg.get('patient.finance.balance')}</th>
                     <th className="py-3 px-4">{msg.get('patient.visit.lastNext')}</th>
-                    {/*<th className="py-3 px-4">{msg.get('patient.doctor')}</th>*/}
+                    <th className="py-3 px-4">{msg.get('patient.doctor')}</th>
                     <th className="py-3 px-4 text-center min-w-[200px]">
                       {msg.get('patient.action')}
                     </th>
@@ -153,9 +161,10 @@ export default function List({
                               <div className="flex items-center gap-3 text-slate-505 text-xs mt-0.5">
                                 {item.medical_card_no && (
                                   <>
-                                    <span className="material-symbols-outlined text-[16px] text-slate-400 block">
-                                      badge
-                                    </span>
+                                    <LucideDock
+                                      className={'w-4 h-4'}
+                                      style={{ color: 'rgb(100, 116, 139)' }}
+                                    />
                                     <span className="text-slate-500">
                                       {msg.get('patient.card')}: {item.medical_card_no}
                                     </span>
@@ -171,7 +180,7 @@ export default function List({
                           <div className="space-y-1">
                             <a
                               href={`tel:${item.primary_phone}`}
-                              className="text-sm font-medium text-slate-800 tabular-nums"
+                              className="text-sm font-medium text-[#263042] tabular-nums"
                             >
                               {item.primary_phone}
                             </a>

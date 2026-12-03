@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useRef } from 'react';
 import { router } from '@inertiajs/react';
 import { useSelector } from 'react-redux';
 import { useAppDispatch } from '@/hooks';
