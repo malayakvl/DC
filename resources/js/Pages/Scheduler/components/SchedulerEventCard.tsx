@@ -1,4 +1,5 @@
 import React from 'react';
+import { NotebookDot } from 'lucide-react';
 
 const COMPACT_EVENT_HEIGHT = 90;
 const PRICE_EVENT_HEIGHT = 110;
@@ -15,59 +16,129 @@ type SchedulerEventCardProps = {
   onResizeStart: (event: React.MouseEvent<HTMLDivElement>) => void;
 };
 
-const getEventBackground = (status?: string) => {
-  switch (status) {
-    case 'done':
-      return '#dbfaf6';
-    case 'planned':
-      return '#eff6ff';
-    case 'inclinic':
-      return '#fffbeb';
-    case 'incabinet':
-      return '#ede5fb';
-    case 'confirm':
-      return '#dffdf4';
-    case 'deny':
-      return '#f8dae6';
-    case 'noanswer':
-      return '#faf8f4';
-    case 'absent':
-      return '#eceaea';
-    case 'late':
-      return '#f8d0d0';
-    case 'new':
-      return '#faefc4';
-    case 'posted':
-      return '#2dd4bf';
-    default:
-      return '#f8fafc';
-  }
-};
+interface EventTheme {
+  bg: string;
+  border: string;
+  accentLeft: string;
+  timeBg: string;
+  timeText: string;
+  pillBg: string;
+  pillText: string;
+  pillBorder: string;
+  dotColor: string;
+  dividerColor: string;
+}
 
-const getStatusBackground = (status?: string) => {
+const getEventTheme = (status?: string): EventTheme => {
   switch (status) {
-    case 'done':
-      return '#4e9795';
-    case 'planned':
-      return '#053d98';
-    case 'inclinic':
-      return '#ef7e34';
-    case 'incabinet':
-      return '#a984ec';
     case 'confirm':
-      return '#10B981';
-    case 'deny':
-      return '#aaa7a8';
-    case 'noanswer':
-      return '#a1a09c';
-    case 'absent':
-      return '#8c8889';
-    case 'late':
-      return '#f42727';
+    case 'done':
+      return {
+        bg: 'rgba(236, 253, 245, 0.9)',
+        border: '#99f6e4',
+        accentLeft: '#0d9488',
+        timeBg: '#ccfbf1',
+        timeText: '#115e59',
+        pillBg: '#ecfdf5',
+        pillText: '#047857',
+        pillBorder: '#a7f3d0',
+        dotColor: '#10b981',
+        dividerColor: '#d1fae5',
+      };
+    case 'inclinic':
     case 'new':
-      return '#f1b55a';
+      return {
+        bg: 'rgba(255, 251, 235, 0.92)',
+        border: '#fcd34d',
+        accentLeft: '#f59e0b',
+        timeBg: '#fef3c7',
+        timeText: '#92400e',
+        pillBg: '#fffbeb',
+        pillText: '#92400e',
+        pillBorder: '#fde68a',
+        dotColor: '#f59e0b',
+        dividerColor: '#fde68a',
+      };
+    case 'incabinet':
+      return {
+        bg: 'rgba(240, 249, 255, 0.92)',
+        border: '#7dd3fc',
+        accentLeft: '#0284c7',
+        timeBg: '#e0f2fe',
+        timeText: '#075985',
+        pillBg: '#f0f9ff',
+        pillText: '#075985',
+        pillBorder: '#bae6fd',
+        dotColor: '#0ea5e9',
+        dividerColor: '#e0f2fe',
+      };
+    case 'planned':
+      return {
+        bg: 'rgba(238, 242, 255, 0.9)',
+        border: '#c7d2fe',
+        accentLeft: '#4f46e5',
+        timeBg: '#e0e7ff',
+        timeText: '#3730a3',
+        pillBg: '#eef2ff',
+        pillText: '#3730a3',
+        pillBorder: '#c7d2fe',
+        dotColor: '#6366f1',
+        dividerColor: '#e0e7ff',
+      };
+    case 'late':
+    case 'deny':
+      return {
+        bg: 'rgba(255, 241, 242, 0.92)',
+        border: '#fda4af',
+        accentLeft: '#e11d48',
+        timeBg: '#ffe4e6',
+        timeText: '#9f1239',
+        pillBg: '#fff1f2',
+        pillText: '#be123c',
+        pillBorder: '#fecdd3',
+        dotColor: '#f43f5e',
+        dividerColor: '#fecdd3',
+      };
+    case 'absent':
+    case 'noanswer':
+      return {
+        bg: 'rgba(248, 250, 252, 0.92)',
+        border: '#cbd5e1',
+        accentLeft: '#64748b',
+        timeBg: '#e2e8f0',
+        timeText: '#334155',
+        pillBg: '#f1f5f9',
+        pillText: '#475569',
+        pillBorder: '#cbd5e1',
+        dotColor: '#64748b',
+        dividerColor: '#e2e8f0',
+      };
+    case 'posted':
+      return {
+        bg: 'rgba(240, 253, 250, 0.92)',
+        border: '#5eead4',
+        accentLeft: '#0f766e',
+        timeBg: '#ccfbf1',
+        timeText: '#115e59',
+        pillBg: '#f0fdfa',
+        pillText: '#0f766e',
+        pillBorder: '#99f6e4',
+        dotColor: '#14b8a6',
+        dividerColor: '#ccfbf1',
+      };
     default:
-      return '#818385';
+      return {
+        bg: 'rgba(248, 250, 252, 0.92)',
+        border: '#e2e8f0',
+        accentLeft: '#0d9488',
+        timeBg: '#f1f5f9',
+        timeText: '#334155',
+        pillBg: '#f8fafc',
+        pillText: '#475569',
+        pillBorder: '#e2e8f0',
+        dotColor: '#0d9488',
+        dividerColor: '#e2e8f0',
+      };
   }
 };
 
@@ -95,6 +166,12 @@ const parseServices = (services: unknown): any[] => {
   return [];
 };
 
+const formatPrice = (value: unknown) => {
+  const num = Number(value ?? 0);
+  if (Number.isNaN(num)) return '0 ₴';
+  return `${num.toLocaleString('uk-UA')} ₴`;
+};
+
 export default function SchedulerEventCard({
   event,
   layout,
@@ -105,7 +182,9 @@ export default function SchedulerEventCard({
 }: SchedulerEventCardProps) {
   const compact = layout.height < COMPACT_EVENT_HEIGHT;
   const showPrice = layout.height >= PRICE_EVENT_HEIGHT;
+  const theme = getEventTheme(event.status_name);
   const services = parseServices(event.services);
+
   const serviceLineCapacity = compact
     ? 1
     : Math.max(
@@ -120,9 +199,19 @@ export default function SchedulerEventCard({
   const hiddenServicesCount = Math.max(0, services.length - visibleServicesCount);
   const showInlineMore = hiddenServicesCount > 0 && serviceLineCapacity === 1;
 
+  const rawPrice = event.service?.total_price ?? event.total_price ?? 0;
+  const locationText = [event.cabinet_name || event.room_name, event.chair_name]
+    .filter(Boolean)
+    .join(' • ');
+  const paymentLabel =
+    event.payment_status_label ||
+    (event.is_paid === true ? 'Оплачено' : event.is_paid === false ? 'Не оплачено' : null);
+
   return (
     <div
-      className={`shadow-sm calendar-event scheduler-event-card ${compact ? 'compact' : ''}`}
+      className={`rounded-xl shadow-sm hover:shadow-md transition-all calendar-event scheduler-event-card group ${
+        compact ? 'compact' : ''
+      }`}
       onClick={onClick}
       onMouseDown={onMouseDown}
       style={{
@@ -131,53 +220,82 @@ export default function SchedulerEventCard({
         height: layout.height,
         left: 4,
         right: 4,
-        backgroundColor: getEventBackground(event.status_name),
-        border: '1px solid transparent',
+        backgroundColor: theme.bg,
+        borderTop: `1px solid ${theme.border}`,
+        borderRight: `1px solid ${theme.border}`,
+        borderBottom: `1px solid ${theme.border}`,
+        borderLeft: `4px solid ${theme.accentLeft}`,
       }}
     >
       <div className="calendar-event-body scheduler-event-card__body">
         <div className="scheduler-event-card__header">
-          <span className="scheduler-event-card__time">
-            {event.event_time_from}-{event.event_time_to}
-          </span>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Двойной бейдж: Статус + Цена */}
-            <div
-              className={`inline-flex items-center rounded-lg text-white text-[11px] font-semibold overflow-hidden shadow-sm`}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <span
+              className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-semibold whitespace-nowrap shrink-0"
+              style={{
+                backgroundColor: theme.timeBg,
+                color: theme.timeText,
+              }}
             >
-              <span
-                style={{ backgroundColor: getStatusBackground(event.status_name) }}
-                className={`px-2 py-0.5`}
-              >
-                {statusLabel}
-              </span>
-              <span className="px-2 py-0.5 bg-white text-black font-bold">
-                {event.service?.total_price ?? event.total_price ?? 0} ₴
-              </span>
-            </div>
+              {event.event_time_from} – {event.event_time_to}
+            </span>
 
-            {/* Кнопка создания акта */}
+            {statusLabel && (
+              <span
+                className="event-status inline-flex items-center rounded-full text-[9px] font-semibold px-1.5 py-0.5 truncate"
+                style={{
+                  backgroundColor: theme.pillBg,
+                  color: theme.pillText,
+                  border: `1px solid ${theme.accentLeft}`,
+                }}
+              >
+                <span
+                  className="w-1.5 h-1.5 rounded-full mr-1 shrink-0"
+                  style={{ backgroundColor: theme.dotColor }}
+                />
+                <span className="truncate mt-[10px]">{statusLabel}</span>
+              </span>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1 shrink-0">
+            {showPrice && (
+              <span className="text-[11px] font-bold text-slate-800 whitespace-nowrap px-1">
+                {formatPrice(rawPrice)}
+              </span>
+            )}
+
             <a
               href={`/act/create?visit_id=${event.id}`}
               target="_blank"
               rel="noopener noreferrer"
               onClick={(mouseEvent) => {
                 mouseEvent.stopPropagation();
-                // preventDefault не нужен, иначе ссылка не откроется в новой вкладке
               }}
               title="Створити акт"
-              className="w-6 h-6 rounded-md bg-surface-container-lowest/80 text-on-surface flex items-center justify-center hover:bg-surface-container-lowest transition-colors"
+              className="w-6 h-6 rounded-md bg-white/85 hover:bg-white border border-slate-200/80 text-slate-600 hover:text-teal-800 flex items-center justify-center transition-colors shadow-2xs"
             >
-              <span className="material-symbols-outlined text-[15px]">description</span>
+              <NotebookDot className={`w-3 h-3`} />
             </a>
           </div>
         </div>
 
-        <div className="scheduler-event-card__patient">{formatPatientName(event.patient_name)}</div>
+        <div className="flex items-center gap-1.5 min-w-0">
+          <div className="scheduler-event-card__patient group-hover:text-teal-950 transition-colors">
+            {formatPatientName(event.patient_name)}
+          </div>
+          {event.patient_id && (
+            <span className="text-[10px] text-slate-400 font-medium shrink-0">
+              #{event.patient_id}
+            </span>
+          )}
+        </div>
 
         <div className="scheduler-event-card__services">
-          {services.length === 0 && (
-            <div className="scheduler-event-card__service-name text-[12px]">{event.title}</div>
+          {event.title && (
+            <div className="scheduler-event-card__service-name text-[11px] text-slate-600 font-medium">
+              {event.title}
+            </div>
           )}
 
           {services.slice(0, visibleServicesCount).map((service: any, index: number) => (
@@ -199,7 +317,27 @@ export default function SchedulerEventCard({
           )}
         </div>
 
-        {showPrice && <div className="scheduler-event-card__footer">3,200 ₴</div>}
+        {showPrice && (paymentLabel || locationText) && (
+          <div
+            className="scheduler-event-card__footer flex items-center justify-between gap-2 pt-1 mt-auto border-t text-[10px] font-medium text-slate-600"
+            style={{ borderColor: theme.dividerColor }}
+          >
+            {paymentLabel ? (
+              <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-[9px] font-semibold bg-white/90 text-slate-700 border border-slate-200/80 shrink-0">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full mr-1 ${
+                    event.is_paid ? 'bg-emerald-500' : 'bg-amber-500'
+                  }`}
+                />
+                {paymentLabel}
+              </span>
+            ) : (
+              <span />
+            )}
+
+            {locationText && <span className="truncate text-slate-500">{locationText}</span>}
+          </div>
+        )}
       </div>
 
       <div onMouseDown={onResizeStart} data-resize-handle className="calendar-event-resize" />

@@ -806,7 +806,7 @@ export default function Create({
         </div>
 
         <StickyFormFooter
-          backUrl={`/patient/${patientData?.id}`}
+          backUrl={`/patient/view/${patientData?.id}?type=plans`}
           backLabel={msg.get('plan.back') || 'Повернутись'}
           saveLabel={msg.get('plan.save') || 'Зберегти'}
           processingLabel="Збереження..."

@@ -150,8 +150,7 @@ interface CalendarCell {
   key: string;
   dayNumber: number;
   inMonth: boolean;
-  upcomingCount: number;
-  completedCount: number;
+  visitCount: number;
 }
 
 const UPCOMING_STATUSES = new Set(['scheduled', 'confirmed', 'in_progress', 'rescheduled']);
@@ -455,43 +454,50 @@ export default function Visits({
     durationMin: number
   ) => {
     const dayBusy: BusyIntervalItem[] = [];
-
+    const visitDateMap = new Map<string, number>();
     normalizedVisits.forEach((v) => {
-      const statusKey = String(v.status_name || '').toLowerCase();
-      if (CANCELLED_STATUSES.has(statusKey)) return;
-
-      const vDate = parseVisitDate(v);
-      if (!vDate || toDateKey(vDate) !== dateKey) return;
-
-      const sameDoc = Number(v.doctor_id) === docIdNum;
-      const sameCab = Number(v.cabinet_id) === cabIdNum;
-      const samePatient = Number(v.patient_id) === Number(patientData?.id);
-
-      if (!sameDoc && !sameCab && !samePatient) return;
-
-      const start = parseTimeToMinutes(v.event_time_from);
-      if (start === null) return;
-
-      const parsedEnd = parseTimeToMinutes(v.event_time_to);
-      const end = parsedEnd && parsedEnd > start ? parsedEnd : start + getDurationMinutes(v);
-
-      dayBusy.push({
-        id: v.id,
-        from: formatClockMinutes(start),
-        to: formatClockMinutes(end),
-        start_min: start,
-        end_min: end,
-        reason: samePatient
-          ? `Поточний пацієнт (${v.title || 'Візит'})`
-          : sameDoc && sameCab
-            ? 'Зайнято (лікар і кабінет)'
-            : sameDoc
-              ? 'Лікар зайнятий'
-              : 'Зайнято кабінет',
-        title: v.title,
-        is_current_patient: samePatient,
-      });
+      const d = parseVisitDate(v);
+      if (!d) return;
+      const key = toDateKey(d);
+      visitDateMap.set(key, (visitDateMap.get(key) || 0) + 1);
     });
+
+    // normalizedVisits.forEach((v) => {
+    //   const statusKey = String(v.status_name || '').toLowerCase();
+    //   if (CANCELLED_STATUSES.has(statusKey)) return;
+    //
+    //   const vDate = parseVisitDate(v);
+    //   if (!vDate || toDateKey(vDate) !== dateKey) return;
+    //
+    //   const sameDoc = Number(v.doctor_id) === docIdNum;
+    //   const sameCab = Number(v.cabinet_id) === cabIdNum;
+    //   const samePatient = Number(v.patient_id) === Number(patientData?.id);
+    //
+    //   if (!sameDoc && !sameCab && !samePatient) return;
+    //
+    //   const start = parseTimeToMinutes(v.event_time_from);
+    //   if (start === null) return;
+    //
+    //   const parsedEnd = parseTimeToMinutes(v.event_time_to);
+    //   const end = parsedEnd && parsedEnd > start ? parsedEnd : start + getDurationMinutes(v);
+    //
+    //   dayBusy.push({
+    //     id: v.id,
+    //     from: formatClockMinutes(start),
+    //     to: formatClockMinutes(end),
+    //     start_min: start,
+    //     end_min: end,
+    //     reason: samePatient
+    //       ? `Поточний пацієнт (${v.title || 'Візит'})`
+    //       : sameDoc && sameCab
+    //         ? 'Зайнято (лікар і кабінет)'
+    //         : sameDoc
+    //           ? 'Лікар зайнятий'
+    //           : 'Зайнято кабінет',
+    //     title: v.title,
+    //     is_current_patient: samePatient,
+    //   });
+    // });
 
     const workStart = 9 * 60;
     const workEnd = 19 * 60;
@@ -856,19 +862,12 @@ export default function Visits({
     const startWeekday = (firstDay.getDay() + 6) % 7;
     const daysInMonth = lastDay.getDate();
 
-    const visitDateMap = new Map<string, { upcoming: number; completed: number }>();
+    const visitDateMap = new Map<string, number>();
     normalizedVisits.forEach((v) => {
       const d = parseVisitDate(v);
       if (!d) return;
       const key = toDateKey(d);
-      const entry = visitDateMap.get(key) || { upcoming: 0, completed: 0 };
-      const statusKey = String(v.status_name || '').toLowerCase();
-      if (UPCOMING_STATUSES.has(statusKey)) {
-        entry.upcoming += 1;
-      } else if (COMPLETED_STATUSES.has(statusKey)) {
-        entry.completed += 1;
-      }
-      visitDateMap.set(key, entry);
+      visitDateMap.set(key, (visitDateMap.get(key) || 0) + 1);
     });
 
     const cells: CalendarCell[] = [];
@@ -876,28 +875,24 @@ export default function Visits({
     for (let i = startWeekday - 1; i >= 0; i--) {
       const d = new Date(year, month, -i);
       const key = toDateKey(d);
-      const counts = visitDateMap.get(key) || { upcoming: 0, completed: 0 };
       cells.push({
         date: d,
         key,
         dayNumber: d.getDate(),
         inMonth: false,
-        upcomingCount: counts.upcoming,
-        completedCount: counts.completed,
+        visitCount: visitDateMap.get(key) || 0,
       });
     }
 
     for (let day = 1; day <= daysInMonth; day++) {
       const d = new Date(year, month, day);
       const key = toDateKey(d);
-      const counts = visitDateMap.get(key) || { upcoming: 0, completed: 0 };
       cells.push({
         date: d,
         key,
         dayNumber: day,
         inMonth: true,
-        upcomingCount: counts.upcoming,
-        completedCount: counts.completed,
+        visitCount: visitDateMap.get(key) || 0,
       });
     }
 
@@ -907,14 +902,12 @@ export default function Visits({
       for (let i = 1; i <= needed; i++) {
         const d = new Date(year, month + 1, i);
         const key = toDateKey(d);
-        const counts = visitDateMap.get(key) || { upcoming: 0, completed: 0 };
         cells.push({
           date: d,
           key,
           dayNumber: d.getDate(),
           inMonth: false,
-          upcomingCount: counts.upcoming,
-          completedCount: counts.completed,
+          visitCount: visitDateMap.get(key) || 0,
         });
       }
     }
@@ -1080,25 +1073,6 @@ export default function Visits({
             <Printer className="w-3.5 h-3.5 text-slate-500" />
             <span>{msg.get('visit.print') || 'Друк'}</span>
           </button>
-
-          {/*{onCreateVisit ? (*/}
-          {/*  <button*/}
-          {/*    type="button"*/}
-          {/*    onClick={onCreateVisit}*/}
-          {/*    className="h-9 px-4 bg-[#105752] hover:bg-teal-700 text-white font-semibold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-sm transition-all"*/}
-          {/*  >*/}
-          {/*    <Plus className="w-4 h-4" />*/}
-          {/*    <span>{msg.get('visit.planned_visit')}!</span>*/}
-          {/*  </button>*/}
-          {/*) : (*/}
-          {/*  <Link*/}
-          {/*    href={`/patient/${patientData?.id}/visits/create`}*/}
-          {/*    className="h-9 px-4 bg-[#105752] hover:bg-teal-700 text-white font-semibold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-sm transition-all"*/}
-          {/*  >*/}
-          {/*    <Plus className="w-4 h-4" />*/}
-          {/*    <span>{msg.get('visit.planned_visit')}!!</span>*/}
-          {/*  </Link>*/}
-          {/*)}*/}
         </div>
       </div>
 
@@ -1301,7 +1275,7 @@ export default function Visits({
                                     isFirst ? 'text-teal-100' : 'text-slate-500'
                                   }`}
                                 >
-                                  {weekday}
+                                  {weekday}!
                                 </span>
                               </div>
 
@@ -1595,8 +1569,7 @@ export default function Visits({
             <div className="grid grid-cols-7 gap-1 text-center font-mono text-xs">
               {calendarData.cells.map((cell) => {
                 const isSelected = selectedDateKey === cell.key;
-                const hasUpcoming = cell.upcomingCount > 0;
-                const hasCompleted = cell.completedCount > 0;
+                const hasVisits = (cell.visitCount || 0) > 0;
 
                 return (
                   <button
@@ -1608,22 +1581,16 @@ export default function Visits({
                     className={`py-1.5 rounded-lg relative transition-colors ${
                       isSelected
                         ? 'bg-[#105752] text-white font-bold shadow-2xs'
-                        : hasUpcoming
+                        : hasVisits
                           ? 'bg-teal-50 text-teal-800 font-bold border border-teal-200 hover:bg-teal-100'
-                          : hasCompleted
-                            ? 'bg-emerald-50/70 text-emerald-800 font-semibold hover:bg-emerald-100'
-                            : cell.inMonth
-                              ? 'text-slate-700 hover:bg-slate-100'
-                              : 'text-slate-300'
+                          : cell.inMonth
+                            ? 'text-slate-700 hover:bg-slate-100'
+                            : 'text-slate-300'
                     }`}
                   >
                     <span>{String(cell.dayNumber).padStart(2, '0')}</span>
-                    {(hasUpcoming || hasCompleted) && !isSelected && (
-                      <span
-                        className={`w-1 h-1 rounded-full mx-auto mt-0.5 block ${
-                          hasUpcoming ? 'bg-[#105752]' : 'bg-emerald-500'
-                        }`}
-                      />
+                    {hasVisits && !isSelected && (
+                      <span className="w-1 h-1 rounded-full mx-auto mt-0.5 block bg-[#105752]" />
                     )}
                   </button>
                 );

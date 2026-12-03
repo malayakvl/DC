@@ -71,6 +71,7 @@ const lngVisit = {
     treatment_plans: 'Плани лікування',
     treatment_stages: 'Етапи лікування',
     visit_planned_title: 'заплановано',
+    doctor: 'Лікар',
   },
 };
 export default lngVisit;
