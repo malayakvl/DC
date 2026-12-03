@@ -1143,3 +1143,10 @@
     height: 35px !important;
     max-height: 35px !important;
 }
+.tbl-ini {
+    @apply w-10 h-10 rounded-xl bg-[#f0fdfa]  text-teal-800 font-bold text-sm flex items-center justify-center flex-shrink-0;
+    border: solid 1px #b3f9eb;
+}
+.visit-count {
+    @apply mt-1 text-xs font-medium text-teal-700 tabular-nums;
+}

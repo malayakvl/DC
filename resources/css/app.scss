@@ -239,14 +239,11 @@ hr {
 }
 
 .pagination-btns {
-    @apply px-3 py-1 rounded text-sm;
-    color: #000;
-    background: #e5e7eb;
+    @apply inline-flex items-center justify-center min-w-8 h-8 px-2 rounded-lg text-xs font-medium text-slate-600 hover:bg-slate-100 border border-slate-200 bg-white transition-colors tabular-nums leading-none whitespace-nowrap;
 }
 
-.page-active {
-    @apply  text-white bg-gradient-to-br from-teal-700 to-teal-950;
-    //background: #0ea5a4 !important;
+.pagination-btns.page-active {
+    @apply bg-teal-600 text-white border-teal-600 hover:bg-teal-700; /* підстав свій колір активної кнопки, якщо потрібно */
 }
 
 .disabled-content-block {

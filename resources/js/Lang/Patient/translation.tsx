@@ -26,10 +26,10 @@ const lngPatient = {
     'title.total': 'Загалом',
     'first.name': "Ім'я",
     patient: 'Пацієнт',
-    'visit.lastNext': 'Кількість/Наступний візит',
+    'visit.lastNext': 'Кіль-ть',
     'finance.balance': 'Баланс',
     contacts: 'Контакти',
-    doctor: 'Лікуючий лікар',
+    doctor: 'Куратор',
     'last.name': 'Прізвище',
     phone: 'Телефон',
     discount: 'Знижка',
@@ -153,6 +153,15 @@ const lngPatient = {
     dia_pidpys_description:
       'озподіл фінансових траншів за клінічними етапами з можливістю затвердження через\n' +
       '              КЕП/ЕЦП або Дія.Шерінг.',
+    visits_plural: 'візити',
+    visits_singl: 'візит',
+    actn_plans: 'Плани лікування',
+    actn_stages: 'Етапи лікування',
+    actn_visit: 'Візити пацієнта',
+    actn_medic: 'Медичні дані',
+    actn_finances: 'Фінанси',
+    actn_docs: 'Документи пацієнта',
+    actn_delete: 'Видалити картку',
   },
 };
 export default lngPatient;

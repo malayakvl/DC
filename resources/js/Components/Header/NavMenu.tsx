@@ -63,20 +63,19 @@ export default function NavMenu() {
           {/* Контейнер хедера без лишних маргинов */}
           <div className="flex items-center gap-x-1 md:mr-[20px] md:mt-[-10px]">
             {/* КАПСУЛА 1: КЛІНІКА */}
-            <div className="flex items-center gap-x-1 bg-slate-100/80 px-1 py-0.5 rounded-xl border border-slate-200/60 backdrop-blur-md">
-              <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2.5 hidden xl:inline-block select-none">
-                {lng.get('menu.mclinic')}
-              </span>
-
-              <div className="bg-[#0e524e]  rounded-[5px] px-1 py-0">
-                <Menu as="div" className="relative top-menu-nav">
-                  <MenuButton className="">
-                    <NavLink href={'/dashboard'}>
-                      <LayoutDashboard width={16} height={16} color={'white'} />
-                    </NavLink>
-                  </MenuButton>
-                </Menu>
-              </div>
+            <div className="bg-[#0e524e]  rounded-[5px] px-2 py-1 mr-2">
+              <Menu as="div" className="relative top-menu-nav">
+                <MenuButton className="">
+                  <NavLink href={'/dashboard'}>
+                    <LayoutDashboard width={14} height={14} color={'white'} />
+                  </NavLink>
+                </MenuButton>
+              </Menu>
+            </div>
+            <div className="flex items-center gap-1 bg-slate-100/80 border border-slate-200/80 rounded-full px-2 py-1">
+              {/*<span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2.5 hidden xl:inline-block select-none">*/}
+              {/*  {lng.get('menu.mclinic')}*/}
+              {/*</span>*/}
 
               <NavCustomers />
               <NavPatients />
@@ -86,7 +85,7 @@ export default function NavMenu() {
             </div>
 
             {/* КАПСУЛА 2: ОБЛІК */}
-            <div className="flex items-center gap-x-1 bg-slate-100/80 px-1 py-0.5 rounded-xl border border-slate-200/60 backdrop-blur-md">
+            <div className="flex items-center gap-1 bg-slate-100/80 border border-slate-200/80 rounded-full px-2 py-1">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-2.5 hidden xl:inline-block select-none">
                 {lng.get('menu.mdocs')}
               </span>

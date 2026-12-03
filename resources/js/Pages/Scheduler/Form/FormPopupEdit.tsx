@@ -39,26 +39,18 @@ import {
 import EventStatus from '../../../Components/Scheduler/EventStatus';
 import EventPatient from '../../../Components/Scheduler/EventPatient';
 import { setPopupAction, showOverlayAction } from '@/Redux/Layout';
-import {
-  Trash,
-  ListPlus,
-  CalendarCheck,
-  Clock,
-  Check,
-  X,
-  Plus,
-} from 'lucide-react';
+import { Trash, ListPlus, CalendarCheck, Clock, Check, X, Plus } from 'lucide-react';
 
 export default function SchedulerFormEdit({
-                                            formData,
-                                            clinicData,
-                                            cabinetData,
-                                            customerData,
-                                            assistantData,
-                                            currency,
-                                            serviceCategories,
-                                            services,
-                                          }: {
+  formData,
+  clinicData,
+  cabinetData,
+  customerData,
+  assistantData,
+  currency,
+  serviceCategories,
+  services,
+}: {
   formData: any;
   clinicData: any;
   cabinetData: any;

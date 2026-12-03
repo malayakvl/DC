@@ -106,11 +106,6 @@ export const Filters = ({
             placeholder="Пошук за назвою, брендом, категорією..."
             className="w-full pl-10 pr-16 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
           />
-          <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
-            <kbd className="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 text-slate-600 border border-slate-300">
-              ⌘K
-            </kbd>
-          </div>
         </div>
 
         {/* Селект: Категорії (передаємо value / values та onChange) */}

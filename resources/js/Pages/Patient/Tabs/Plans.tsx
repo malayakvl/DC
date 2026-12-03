@@ -86,7 +86,6 @@ export default function Plans({
   currency = '₴',
   onAddStage,
   onAddItem,
-  onApprovePlan,
   onOpenDiagnosticRecord,
   priceCategories = [],
   services = [],
@@ -129,9 +128,9 @@ export default function Plans({
   };
 
   const DOC_CATEGORY_LABELS: Record<string, string> = {
-    xray: 'Рентген / ОПТГ',
-    photo: 'Фотопротокол',
-    ct: 'КТ / 3D',
+    xray: msg.get('plan.doc_label_xray'),
+    photo: msg.get('plan.doc_label_photo'),
+    ct: msg.get('plan.doc_label_ct'),
   };
 
   const plans: TreatmentPlan[] = useMemo(

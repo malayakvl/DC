@@ -15,17 +15,17 @@
     background-position: center;
 }
 .actn-btns {
-    width: 36px;
-    height: 36px;
-    border-radius: 8px;
+    width: 16px;
+    height: 16px;
+    //border-radius: 8px;
     cursor: pointer;
     display: inline-block;
-    margin: 0 3px;
-    border: solid 1px #e4e5e5;
-    background-color: #faeedd;
+    margin-top: 3px;
+    //border: solid 1px #e4e5e5;
+    //background-color: #faeedd;
     color: #757070;
-    padding: 8px;
-    background-size: 50%;
+    //padding: 8px;
+    //background-size: 50%;
     background-position: center;
 
     &:hover {

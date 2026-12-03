@@ -1,15 +1,21 @@
 import React, { useEffect, useRef } from 'react';
+import { router } from '@inertiajs/react';
 import { useSelector } from 'react-redux';
 import { useAppDispatch } from '@/hooks';
 import { patientFiltersSelector } from '@/Redux/Patient/selectors';
 import { setFilters, clearFilters } from '@/Redux/Patient';
-import { useForm } from '@inertiajs/react';
 import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import lngPatient from '../../../Lang/Patient/translation';
-import { router } from '@inertiajs/react'; // <--- убедись, что импорт есть
+import { Search, RefreshCcwDotIcon } from 'lucide-react';
 
-export default function Filters({ listData = [], customerData }) {
+export default function Filters({
+  listData = [],
+  customerData,
+}: {
+  listData: any;
+  customerData: any;
+}) {
   const dispatch = useAppDispatch();
   const filtersData = useSelector(patientFiltersSelector);
   const appLang = useSelector(appLangSelector);
@@ -19,7 +25,8 @@ export default function Filters({ listData = [], customerData }) {
   });
   const searchInputRef = useRef(null);
 
-  const handleFieldChange = (key, value) => {
+
+  const handleFieldChange = (key: any, value: any) => {
     const updated = { ...filtersData, [key]: value };
     dispatch(setFilters(updated));
     // Если это клик по сегменту или селекту — отправляем сразу!
@@ -29,7 +36,7 @@ export default function Filters({ listData = [], customerData }) {
     }
   };
 
-  const submitFilters = (newFilters) => {
+  const submitFilters = (newFilters: any) => {
     router.get(route('patient.index'), newFilters, {
       preserveState: true,
       preserveScroll: true,
@@ -37,7 +44,7 @@ export default function Filters({ listData = [], customerData }) {
     });
   };
 
-  const handleKeyDownSearch = (e) => {
+  const handleKeyDownSearch = (e: any) => {
     if (e.key === 'Enter') {
       e.preventDefault();
       submitFilters(filtersData);
@@ -45,20 +52,21 @@ export default function Filters({ listData = [], customerData }) {
   };
 
   // Обработка глобального нажатия Cmd+K / Ctrl+K
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Проверяем Cmd+K (Mac) или Ctrl+K (Windows)
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        e.stopPropagation(); // Останавливаем всплытие, чтобы браузер не лез в адресную строку
-        searchInputRef.current?.focus();
-      }
-    };
+  // useEffect(() => {
+  //   const handleKeyDown = (e: KeyboardEvent) => {
+  //     // Проверяем Cmd+K (Mac) или Ctrl+K (Windows)
+  //     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+  //       e.preventDefault();
+  //       e.stopPropagation(); // Останавливаем всплытие, чтобы браузер не лез в адресную строку
+  //       searchInputRef.current?.focus();
+  //     }
+  //   };
+  //
+  //   // Вешаем на capture-фазу (true), чтобы перехватить событие ДО браузера
+  //   window.addEventListener('keydown', handleKeyDown, true);
+  //   return () => window.removeEventListener('keydown', handleKeyDown, true);
+  // }, []);
 
-    // Вешаем на capture-фазу (true), чтобы перехватить событие ДО браузера
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, []);
 
   const handleClear = () => {
     // 1. Очищаем стейт в Redux
@@ -81,9 +89,9 @@ export default function Filters({ listData = [], customerData }) {
       {/* Search Input + Selectors Row */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-center">
         {/* Omnisearch input */}
-        <div className="lg:col-span-6 relative">
+        <div className="lg:col-span-8 relative">
           <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
-            <span className="material-symbols-outlined text-[20px]">search</span>
+            <Search className={'w-[16px] h-[16px]'} />
           </div>
           <input
             type="text"
@@ -94,11 +102,6 @@ export default function Filters({ listData = [], customerData }) {
             className="w-full pl-10 pr-16 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
             placeholder={msg.get('patient.gender_search_tips')}
           />
-          <div className="absolute inset-y-0 right-0 pr-2.5 flex items-center pointer-events-none">
-            <kbd className="px-2 py-0.5 text-[10px] font-bold rounded bg-slate-200 text-slate-600 border border-slate-300">
-              ⌘K
-            </kbd>
-          </div>
         </div>
 
         {/* Filter Dropdown 1: Лікар */}
@@ -110,15 +113,12 @@ export default function Filters({ listData = [], customerData }) {
               className="w-full appearance-none py-2 pl-3 pr-8 rounded-lg bg-slate-50 border border-slate-200 text-slate-700 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition cursor-pointer"
             >
               <option value="all">{msg.get('patient.all_doctors')}</option>
-              {customerData?.map((customer) => (
+              {customerData?.map((customer: any) => (
                 <option key={customer.id} value={customer.id}>
                   {customer.name}
                 </option>
               ))}
             </select>
-            <span className="material-symbols-outlined text-[18px] text-slate-400 absolute right-2.5 top-2.5 pointer-events-none">
-              expand_more
-            </span>
           </div>
         </div>
 
@@ -135,9 +135,6 @@ export default function Filters({ listData = [], customerData }) {
               <option value="month">Цей місяць</option>
               <option value="year">2026 рік</option>
             </select>
-            <span className="material-symbols-outlined text-[18px] text-slate-400 absolute right-2.5 top-2.5 pointer-events-none">
-              expand_more
-            </span>
           </div>
         </div>
         {/* Кнопка Скинути фільтри */}
@@ -222,7 +219,7 @@ export default function Filters({ listData = [], customerData }) {
             onClick={handleClear}
             className="text-xs font-semibold text-teal-600 hover:text-teal-800 hover:underline inline-flex items-center gap-1 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[15px]">restart_alt</span>
+            <RefreshCcwDotIcon className={`w-[12px] h-[12px]`} />
             {msg.get('patient.clear_filter')}
           </button>
         </div>
