@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Lang from 'lang.js';
-import lngPlan from '../../../Lang/Plan/translation';
+import lngStage from '../../../Lang/Stage/translation';
 import { useSelector } from 'react-redux';
 import { appLangSelector } from '../../../Redux/Layout/selectors';
 import { Link, router } from '@inertiajs/react';
@@ -70,7 +70,7 @@ export default function Stages({
   onNavigateTab,
 }: StagesProps) {
   const appLang = useSelector(appLangSelector);
-  const msg = new Lang({ messages: lngPlan, locale: appLang });
+  const msg = new Lang({ messages: lngStage, locale: appLang });
 
   const plans: TreatmentPlan[] = useMemo(
     () => (Array.isArray(treatmentPlans) ? treatmentPlans : []),
@@ -156,38 +156,38 @@ export default function Stages({
     { label: string; pillClass: string; dotClass: string; isPulsing?: boolean }
   > = {
     in_progress: {
-      label: msg.get('plan.inwork_caption') || 'В процесі лікування',
+      label: msg.get('stage.inwork_caption') || 'В процесі лікування',
       pillClass: 'bg-teal-50 border-teal-200 text-teal-700',
       dotClass: 'bg-[#105752]',
       isPulsing: true,
     },
     approved: {
-      label: msg.get('plan.confirm_caption') || 'Затверджено',
+      label: msg.get('stage.approve_caption') || 'Затверджено',
       pillClass: 'bg-emerald-50 border-emerald-200 text-emerald-700',
       dotClass: 'bg-emerald-500',
     },
     completed: {
-      label: msg.get('plan.finish_caption') || 'Завершено',
+      label: msg.get('stage.completed_caption') || 'Завершено',
       pillClass: 'bg-slate-100 border-slate-200 text-slate-700',
       dotClass: 'bg-emerald-600',
     },
     draft: {
-      label: 'Заплановано',
+      label: msg.get('stage.planning_caption') || 'Заплановано',
       pillClass: 'bg-slate-100 border-slate-200 text-slate-600',
       dotClass: 'bg-slate-400',
     },
   };
 
   const TYPE_LABELS: Record<string, string> = {
-    formula: msg.get('plan.type_formula') || 'Зубна формула',
-    perio: msg.get('plan.type_perio') || 'Періодонтальна карта',
-    psr: msg.get('plan.type_psr') || 'Скринінг пародонту PSR',
+    formula: msg.get('stage.type_formula') || 'Зубна формула',
+    perio: msg.get('stage.type_perio') || 'Періодонтальна карта',
+    psr: msg.get('stage.type_psr') || 'Скринінг пародонту PSR',
   };
 
   const DOC_CATEGORY_LABELS: Record<string, string> = {
-    xray: 'Рентген / ОПТГ',
-    photo: 'Фотопротокол',
-    ct: 'КТ / DICOM',
+    xray: msg.get('stage.doc_label_xray'),
+    photo: msg.get('stage.doc_label_photo'),
+    ct: msg.get('stage.doc_label_ct'),
   };
 
   const getCuratorLabel = (plan: TreatmentPlan) => {
@@ -198,9 +198,9 @@ export default function Stages({
       .join(' ')
       .trim();
     if (fullName) return fullName;
-    if (plan.lead_doctor_id) return `Лікар #${plan.lead_doctor_id}`;
-    if (plan.curator_id) return `Куратор #${plan.curator_id}`;
-    return 'Не призначено';
+    if (plan.lead_doctor_id) return `${msg.get('stage.doctor')} #${plan.lead_doctor_id}`;
+    if (plan.curator_id) return `${msg.get('stage.curator')} #${plan.curator_id}`;
+    return msg.get('stage.not_recommended');
   };
 
   const getInitials = (name: string) => {
@@ -492,18 +492,17 @@ export default function Stages({
           <Layers className="w-8 h-8" />
         </div>
         <h3 className="text-lg font-bold text-slate-900 mb-1">
-          {msg.get('plan.empty_plans') || 'Немає активних планів лікування'}
+          {msg.get('stage.empty_plans') || 'Немає активних планів лікування'}
         </h3>
         <p className="max-w-md mx-auto text-xs text-slate-500 mb-6">
-          Створіть та затвердіть план лікування, щоб керувати етапами, візитами та актами виконаних
-          робіт.
+          {msg.get('stage.descrp_plan_create')}
         </p>
         <Link
           href={`/patient/plan-create/${patientData.id}`}
           className="inline-flex items-center gap-2 px-4 py-2 bg-[#105752] hover:bg-teal-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors"
         >
           <Plus className="w-4 h-4" />
-          <span>{msg.get('plan.create_treatment_plan') || 'Створити план лікування'}</span>
+          <span>{msg.get('stage.create_treatment_plan') || 'Створити план лікування'}</span>
         </Link>
       </div>
     );
@@ -530,7 +529,7 @@ export default function Stages({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-base font-bold text-slate-900 mt-1 mb-1 p-0">
-                Клінічний маршрут лікування: {patientFullName}
+                {msg.get('stage.clinic_road')}: {patientFullName}
               </h2>
 
               {plans.length > 1 ? (
@@ -545,26 +544,26 @@ export default function Stages({
                 >
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
-                      План #{p.id} — {p.title}
+                      {msg.get('stage.plan_caption')} #{p.id} — {p.title}
                     </option>
                   ))}
                 </select>
               ) : (
                 <span className="font-mono text-xs px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium border border-slate-200">
-                  План #{activePlan.id}
+                  {msg.get('stage.plan_caption')} #{activePlan.id}
                 </span>
               )}
 
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-semibold">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                 {activePlan.plan_variant === 'alternative'
-                  ? msg.get('plan.variant_alternate') || 'Альтернативний план'
-                  : msg.get('plan.variant_optimal') || 'Оптимальний протокол'}
+                  ? msg.get('stage.variant_alternate') || 'Альтернативний план'
+                  : msg.get('stage.variant_optimal') || 'Оптимальний протокол'}
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
               {activePlan.notes ||
-                `Куратор: ${curatorName}. Контроль клінічних етапів, візитів та актів виконаних робіт.`}
+                `${msg.get('stage.curator')}: ${curatorName}. ${msg.get('stage.curator_descr')}`}
             </p>
           </div>
         </div>
@@ -575,7 +574,9 @@ export default function Stages({
             className="h-9 px-3.5 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors shadow-sm"
           >
             <RefreshCw className="w-3.5 h-3.5 text-teal-600" />
-            <span>Редагувати план #{activePlan.id}</span>
+            <span>
+              ${msg.get('stage.edit_plan')} #{activePlan.id}
+            </span>
           </Link>
           <button
             type="button"
@@ -583,7 +584,7 @@ export default function Stages({
             className="h-9 px-4 bg-[#105752] hover:bg-teal-700 text-white font-semibold rounded-lg text-xs flex items-center gap-1.5 shadow-sm transition-all"
           >
             <Plus className="w-4 h-4" />
-            <span>Створити новий етап</span>
+            <span>{msg.get('stage.title.create')}</span>
           </button>
         </div>
       </div>
@@ -593,7 +594,7 @@ export default function Stages({
         <div className="stage-white-block">
           <div className="stage-title">
             <span className="text-[11px] font-semibold tracking-wider text-[#0f5854] uppercase font-bold">
-              Активний план
+              {msg.get('stage.active_plan')}
             </span>
             <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
               <FolderKanban className="w-4 h-4" />
@@ -617,7 +618,7 @@ export default function Stages({
               onClick={() => onNavigateTab?.('plany-likuvannya')}
               className="text-xs font-medium text-teal-600 hover:text-teal-700 inline-flex items-center gap-0.5"
             >
-              Кошторис <ArrowRight className="w-3 h-3" />
+              {msg.get('stage.total_pay')} <ArrowRight className="w-3 h-3" />
             </button>
           </div>
         </div>
@@ -625,7 +626,7 @@ export default function Stages({
         <div className="stage-white-block">
           <div className="stage-title">
             <span className="text-[11px] font-semibold tracking-wider text-[#0f5854] uppercase">
-              Прогрес етапів
+              {msg.get('stage.stage_progress')}
             </span>
             <span className="font-mono text-xs font-bold text-teal-700 bg-teal-50 px-2 py-0.5 rounded-md border border-teal-100">
               {stageStats.progressPercent}%
@@ -636,7 +637,8 @@ export default function Stages({
               {stageStats.completed} з {stageStats.total} етапів
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Виконано {stageStats.completedItems} з {stageStats.totalItems} маніпуляцій
+              {msg.get('stage.done')} {stageStats.completedItems} з {stageStats.totalItems}{' '}
+              {msg.get('stage.manipulation')}
             </p>
           </div>
           <div className="mt-1">
@@ -652,7 +654,9 @@ export default function Stages({
                   ? `Поточний: ${stageStats.currentStage.title}`
                   : 'Етапи відсутні'}
               </span>
-              <span>{Math.max(0, stageStats.total - stageStats.completed)} попереду</span>
+              <span>
+                {Math.max(0, stageStats.total - stageStats.completed)} {msg.get('stage.in_fututre')}
+              </span>
             </div>
           </div>
         </div>
@@ -661,10 +665,10 @@ export default function Stages({
           <div className="stage-title">
             <span className="text-[11px] font-semibold tracking-wider text-[#0f5854] uppercase">
               {stageStats.currentStage
-                ? `Фінанси етапу #0${
+                ? `${msg.get('stage.stage_finances')} #0${
                     activePlan.stages.findIndex((s) => s.id === stageStats.currentStage?.id) + 1
                   }`
-                : 'Фінанси етапу'}
+                : msg.get('stage.stage_finances')}
             </span>
             <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
               <Wallet className="w-4 h-4" />
@@ -675,12 +679,12 @@ export default function Stages({
               {formatMoney(stageStats.currentStage?.total_amount ?? 0)}
             </div>
             <p className="text-xs text-slate-500 mt-0.5 truncate">
-              {stageStats.currentStage?.title || 'Бюджет поточного етапу'}
+              {stageStats.currentStage?.title || msg.get('stage.stage_budget')}
             </p>
           </div>
           <div className="mt-1 pt-2.5 border-t border-slate-100 stage-title text-xs">
             <span className="text-slate-500">
-              Виконано:{' '}
+              {msg.get('stage.done')}:{' '}
               <span className="font-mono font-bold text-teal-700">
                 {formatMoney(stageStats.currentStagePaid)}
               </span>
@@ -694,7 +698,7 @@ export default function Stages({
         <div className="stage-white-block">
           <div className="stage-title">
             <span className="text-[11px] font-semibold tracking-wider text-[#0f5854] uppercase">
-              Найближчий етап
+              {msg.get('stage.nearest_stage')}
             </span>
             <div className="w-7 h-7 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
               <Calendar className="w-4 h-4" />
@@ -702,10 +706,11 @@ export default function Stages({
           </div>
           <div>
             <div className="text-sm font-bold text-slate-900">
-              {formatDate(stageStats.currentStage?.planned_date) || 'Дата не призначена'}
+              {formatDate(stageStats.currentStage?.planned_date) ||
+                msg.get('stage.date_not_connected')}
             </div>
             <p className="text-xs text-slate-500 mt-0.5 min-w-[260px] truncate">
-              {stageStats.currentStage?.title || 'Всі етапи виконано'}
+              {stageStats.currentStage?.title || msg.get('stage.all_stage_done')}
             </p>
           </div>
           <div className="mt-1 pt-2.5 border-t border-slate-100 stage-title text-xs">
@@ -713,13 +718,12 @@ export default function Stages({
               <Stethoscope className="w-3.5 h-3.5 text-teal-600 shrink-0" />
               <span>{curatorName}</span>
             </span>
-            <button
-              type="button"
-              onClick={() => onNavigateTab?.('vizyty')}
+            <Link
+              href={`/patient/view/${patientData.id}?type=visits`}
               className="text-teal-600 hover:text-teal-700 font-semibold shrink-0"
             >
-              Візити
-            </button>
+              {msg.get('stage.visits')}
+            </Link>
           </div>
         </div>
       </div>
@@ -733,10 +737,22 @@ export default function Stages({
             <div className="flex flex-wrap items-center gap-1">
               {(
                 [
-                  { key: 'all', label: 'Усі етапи', count: stageStats.total },
-                  { key: 'in_progress', label: 'В роботі', count: stageStats.inProgress },
-                  { key: 'planned', label: 'Заплановані', count: stageStats.planned },
-                  { key: 'completed', label: 'Завершені', count: stageStats.completed },
+                  { key: 'all', label: msg.get('stage.all_stages'), count: stageStats.total },
+                  {
+                    key: 'in_progress',
+                    label: msg.get('stage.inprogress_stages'),
+                    count: stageStats.inProgress,
+                  },
+                  {
+                    key: 'planned',
+                    label: msg.get('stage.planning_stages'),
+                    count: stageStats.planned,
+                  },
+                  {
+                    key: 'completed',
+                    label: msg.get('stage.done_stages'),
+                    count: stageStats.completed,
+                  },
                 ] as const
               ).map((tab) => {
                 const isActive = stageFilter === tab.key;
@@ -765,14 +781,17 @@ export default function Stages({
             </div>
 
             <div className="text-xs text-slate-500">
-              Порядок: <span className="text-slate-700 font-semibold">За черговістю виконання</span>
+              {msg.get('stage.execution')}:{' '}
+              <span className="text-slate-700 font-semibold">
+                {msg.get('stage.queue_procedure')}
+              </span>
             </div>
           </div>
 
           {/* Stages Stream */}
           {filteredStages.length === 0 ? (
             <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center text-xs text-slate-500">
-              Етапів за обраним фільтром не знайдено.
+              {msg.get('stage.stage_not_found')}
             </div>
           ) : (
             filteredStages.map((stage) => {
@@ -822,7 +841,7 @@ export default function Stages({
 
                             {stage.teeth?.length > 0 && (
                               <span className="text-xs text-slate-500">
-                                Локалізація:{' '}
+                                {msg.get('stage.localization')}:{' '}
                                 <strong className="text-slate-800 font-mono">
                                   {stage.teeth.map((t) => `#${t}`).join(', ')}
                                 </strong>
@@ -834,14 +853,14 @@ export default function Stages({
 
                           <div className="flex items-center gap-3 text-xs text-slate-500 mt-1 flex-wrap">
                             <span>
-                              Маніпуляцій:{' '}
+                              {msg.get('stage.manipulation_caption')}:{' '}
                               <strong className="text-slate-700">{stage.items?.length || 0}</strong>
                             </span>
                             {stage.planned_date && (
                               <>
                                 <span>•</span>
                                 <span>
-                                  Дата:{' '}
+                                  {msg.get('stage.date_caption')}:{' '}
                                   <strong className="text-slate-700">
                                     {formatDate(stage.planned_date)}
                                   </strong>
@@ -861,7 +880,7 @@ export default function Stages({
                       <div className="flex items-center gap-4 shrink-0">
                         <div className="text-right">
                           <span className="text-[11px] uppercase text-slate-400 font-semibold">
-                            Вартість етапу
+                            {msg.get('stage.cost_stage')}
                           </span>
                           <div className="text-base font-mono font-bold text-slate-900">
                             {formatMoney(stage.total_amount)}
@@ -872,7 +891,7 @@ export default function Stages({
                           onClick={() => toggleStageExpand(stage.id)}
                           className="h-8 px-3 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 font-semibold rounded-lg text-xs inline-flex items-center gap-1 transition-colors"
                         >
-                          <span>Розгорнути</span>
+                          <span>{msg.get('stage.toggle')}</span>
                           <ChevronDown className="w-4 h-4" />
                         </button>
                       </div>
@@ -925,15 +944,17 @@ export default function Stages({
                             }
                             className="h-7 px-2 rounded-md bg-white border border-slate-200 text-xs text-slate-700 font-medium focus:outline-none focus:border-teal-500"
                           >
-                            <option value="draft">Заплановано</option>
-                            <option value="approved">Затверджено</option>
-                            <option value="in_progress">В процесі лікування</option>
-                            <option value="completed">Завершено</option>
+                            <option value="draft">{msg.get('stage.planning_caption')}</option>
+                            <option value="approved">{msg.get('stage.approve_caption')}</option>
+                            <option value="in_progress">
+                              {msg.get('stage.in_progress_caption')}
+                            </option>
+                            <option value="completed">{msg.get('stage.completed_caption')}</option>
                           </select>
 
                           {stage.teeth?.length > 0 && (
                             <div className="flex items-center gap-1 ml-1 text-slate-500 text-xs flex-wrap">
-                              <span>Цільові одиниці:</span>
+                              <span>{msg.get('stage.target_units')}:</span>
                               {stage.teeth.map((tooth) => (
                                 <span
                                   key={tooth}
@@ -950,14 +971,14 @@ export default function Stages({
 
                         <div className="flex items-center gap-3 text-xs text-slate-500 flex-wrap pt-0.5">
                           <span>
-                            Куратор:{' '}
+                            {msg.get('stage.curator')}:{' '}
                             <strong className="text-slate-800 font-semibold">{curatorName}</strong>
                           </span>
                           {stage.planned_date && (
                             <>
                               <span>•</span>
                               <span>
-                                Планова дата:{' '}
+                                {msg.get('stage.planning_date')}:{' '}
                                 <strong className="text-slate-800 font-semibold">
                                   {formatDate(stage.planned_date)}
                                 </strong>
@@ -976,14 +997,14 @@ export default function Stages({
                       <div className="flex items-start gap-4 shrink-0">
                         <div className="text-right">
                           <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
-                            Бюджет етапу
+                            {msg.get('stage.stage_total')}
                           </span>
                           <div className="text-xl font-mono font-bold text-slate-900">
                             {formatMoney(stage.total_amount)}
                           </div>
                           {stagePaid > 0 && (
                             <span className="text-xs text-teal-600 font-medium">
-                              Виконано на {formatMoney(stagePaid)}
+                              {msg.get('stage.executed_on')} {formatMoney(stagePaid)}
                             </span>
                           )}
                         </div>
@@ -992,9 +1013,9 @@ export default function Stages({
                           type="button"
                           onClick={() => toggleStageExpand(stage.id)}
                           className="h-8 px-2.5 bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 rounded-lg text-xs font-medium inline-flex items-center gap-1 transition-colors"
-                          title="Згорнути етап"
+                          title={msg.get('stage.untoggle')}
                         >
-                          <span>Згорнути</span>
+                          <span>{msg.get('stage.untoggle')}</span>
                           <ChevronUp className="w-4 h-4" />
                         </button>
                       </div>
@@ -1005,7 +1026,7 @@ export default function Stages({
                       <div className="mt-3 pt-3 border-t border-slate-200/60 flex items-center gap-2 flex-wrap">
                         <span className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold inline-flex items-center gap-1">
                           <Paperclip className="w-3.5 h-3.5" />
-                          Пов`язана діагностика:
+                          {msg.get('stage.connected_diagnostic')}:
                         </span>
 
                         {activePlan.source_formula_treatment_id && (
@@ -1046,7 +1067,7 @@ export default function Stages({
                     <div className="stage-title">
                       <span className="text-sm text-slate-900 font-bold flex items-center gap-2">
                         <CheckCircle2 className="w-4 h-4 text-teal-600" />
-                        Клінічні маніпуляції та послуги етапу ({stage.items?.length || 0})
+                        {msg.get('stage.stage_manipulation')} ({stage.items?.length || 0})
                       </span>
                     </div>
 
@@ -1054,14 +1075,26 @@ export default function Stages({
                       <table className="w-full text-left text-xs border-collapse">
                         <thead>
                           <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-semibold uppercase tracking-wider text-[11px]">
-                            <th className="py-3 px-4 w-24">Одиниця</th>
-                            <th className="py-3 px-4">Опис клінічної послуги</th>
-                            <th className="py-3 px-3 text-center w-24">К-сть</th>
-                            <th className="py-3 px-3 text-right w-28">Тариф</th>
-                            <th className="py-3 px-3 text-right w-20">Знижка</th>
-                            <th className="py-3 px-4 text-right w-28">Разом</th>
-                            <th className="py-3 px-3 text-center w-36">Статус</th>
-                            <th className="py-3 px-4 text-right w-44">Дії</th>
+                            <th className="py-3 px-4 w-24">{msg.get('stage.tbl_unit')}</th>
+                            <th className="py-3 px-4">{msg.get('stage.tbl_service')}</th>
+                            <th className="py-3 px-3 text-center w-24">
+                              {msg.get('stage.tbl_qty')}
+                            </th>
+                            <th className="py-3 px-3 text-right w-28">
+                              {msg.get('stage.tbl_discount')}
+                            </th>
+                            <th className="py-3 px-3 text-right w-20">
+                              {msg.get('stage.tbl_tarif')}
+                            </th>
+                            <th className="py-3 px-4 text-right w-28">
+                              {msg.get('stage.tbl_total')}
+                            </th>
+                            <th className="py-3 px-3 text-center w-36">
+                              {msg.get('stage.tbl_status')}
+                            </th>
+                            <th className="py-3 px-4 text-right w-44">
+                              {msg.get('stage.tbl_actions')}
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-100">
@@ -1076,7 +1109,7 @@ export default function Stages({
                                     </span>
                                   ) : (
                                     <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">
-                                      {msg.get('plan.summary_caption') || 'Загальне'}
+                                      {msg.get('stage.summary_caption') || 'Загальне'}
                                     </span>
                                   )}
                                 </td>
@@ -1088,7 +1121,7 @@ export default function Stages({
                                   <div className="flex items-center gap-2 mt-0.5 text-slate-500 text-[11px] flex-wrap">
                                     {item.service_id && (
                                       <span className="font-mono px-1.5 py-0.2 rounded bg-slate-100 text-slate-600 border border-slate-200">
-                                        Код: S-{item.service_id}
+                                        {msg.get('stage.code_caption')}: S-{item.service_id}
                                       </span>
                                     )}
                                     {item.diagnosis_label && <span>{item.diagnosis_label}</span>}
@@ -1116,7 +1149,7 @@ export default function Stages({
                                     type="button"
                                     disabled={isItemBusy}
                                     onClick={() => handleToggleItem(stage, item)}
-                                    title="Натисніть, щоб змінити статус виконання"
+                                    title={msg.get('stage.click_view_done')}
                                     className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-medium transition-colors ${
                                       item.is_completed
                                         ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100'
@@ -1130,8 +1163,8 @@ export default function Stages({
                                     />
                                     <span>
                                       {item.is_completed
-                                        ? msg.get('plan.done_caption') || 'Виконано'
-                                        : 'Заплановано'}
+                                        ? msg.get('stage.done_caption') || 'Виконано'
+                                        : msg.get('stage.planning_caption')}
                                     </span>
                                   </button>
                                 </td>
@@ -1143,7 +1176,7 @@ export default function Stages({
                                     className="h-7 px-2.5 bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 rounded-md text-xs font-medium inline-flex items-center gap-1 transition-colors"
                                   >
                                     <Calendar className="w-3.5 h-3.5" />
-                                    <span>Прив`язати візит</span>
+                                    <span>{msg.get('stage.attach_visit')}</span>
                                   </button>
                                 </td>
                               </tr>
@@ -1161,14 +1194,14 @@ export default function Stages({
                       >
                         <div className="md:col-span-3">
                           <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                            Послуга з прайсу
+                            {msg.get('stage.service_from_price')}
                           </label>
                           <select
                             value={quickServiceId}
                             onChange={(e) => handleQuickServiceSelect(e.target.value)}
                             className="w-full h-8 px-2 rounded-lg bg-white border border-slate-200 text-xs text-slate-800"
                           >
-                            <option value="">Обрати або ввести вручну...</option>
+                            <option value="">{msg.get('stage.select_service')}</option>
                             {(Array.isArray(services) ? services : []).map((srv: any) => (
                               <option key={srv.id} value={srv.id}>
                                 {srv.name || srv.title}
@@ -1179,21 +1212,21 @@ export default function Stages({
 
                         <div className="md:col-span-4">
                           <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                            Назва маніпуляції *
+                            {msg.get('stage.manipulation_name')} *
                           </label>
                           <input
                             type="text"
                             required
                             value={quickTitle}
                             onChange={(e) => setQuickTitle(e.target.value)}
-                            placeholder="Напр. Пломбування фотополімером"
+                            placeholder={msg.get('stage.manipulation_placeholder')}
                             className="w-full h-8 px-2.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-800"
                           />
                         </div>
 
                         <div className="md:col-span-1">
                           <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                            Зуб
+                            {msg.get('stage.tooth_caption')}
                           </label>
                           <input
                             type="text"
@@ -1206,10 +1239,10 @@ export default function Stages({
 
                         <div className="md:col-span-1">
                           <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                            К-сть
+                            {msg.get('stage.qty_caption')}
                           </label>
                           <input
-                            type="number"
+                            type="text"
                             min="1"
                             value={quickQty}
                             onChange={(e) => setQuickQty(e.target.value)}
@@ -1219,10 +1252,10 @@ export default function Stages({
 
                         <div className="md:col-span-1">
                           <label className="block text-[11px] font-semibold text-slate-600 mb-1">
-                            Ціна
+                            {msg.get('stage.price_caption')}
                           </label>
                           <input
-                            type="number"
+                            type="text"
                             min="0"
                             step="0.01"
                             value={quickPrice}
@@ -1237,7 +1270,7 @@ export default function Stages({
                             disabled={savingQuickItem}
                             className="h-8 px-3 bg-[#105752] hover:bg-teal-700 text-white rounded-lg text-xs font-semibold flex-1 transition-colors"
                           >
-                            {savingQuickItem ? '...' : 'Зберегти'}
+                            {savingQuickItem ? '...' : msg.get('stage.save')}
                           </button>
                           <button
                             type="button"
@@ -1259,7 +1292,7 @@ export default function Stages({
                       className="h-8 px-3.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 transition-colors shadow-2xs"
                     >
                       <Plus className="w-3.5 h-3.5 text-teal-600" />
-                      <span>Додати маніпуляцію</span>
+                      <span>{msg.get('stage.add_manipulation')}</span>
                     </button>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -1269,7 +1302,7 @@ export default function Stages({
                         className="h-8 px-3 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs"
                       >
                         <Calendar className="w-3.5 h-3.5 text-teal-600" />
-                        <span>Записати візит на етап</span>
+                        <span>{msg.get('stage.write_visit')}</span>
                       </button>
 
                       <button
@@ -1278,7 +1311,7 @@ export default function Stages({
                         className="h-8 px-3.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium inline-flex items-center gap-1.5 transition-colors shadow-2xs"
                       >
                         <Receipt className="w-3.5 h-3.5 text-slate-500" />
-                        <span>Сформувати акт</span>
+                        <span>{msg.get('stage.create_act')}</span>
                       </button>
 
                       {stage.status !== 'completed' && (
@@ -1289,7 +1322,7 @@ export default function Stages({
                           className="h-8 px-4 bg-[#105752] hover:bg-teal-700 text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 shadow-sm transition-all"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Зафіксувати виконання робіт</span>
+                          <span>{msg.get('stage.fix_work')}</span>
                         </button>
                       )}
                     </div>
@@ -1305,15 +1338,13 @@ export default function Stages({
               <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
                 <div>
                   <h4 className="text-sm text-slate-900 font-bold">
-                    Хронологічна послідовність виконання етапів
+                    {msg.get('stage.hronological_stage')}
                   </h4>
-                  <p className="text-xs text-slate-500">
-                    Поетапна маршрутизація реабілітації пацієнта
-                  </p>
+                  <p className="text-xs text-slate-500">{msg.get('stage.view_date_stage')}</p>
                 </div>
                 {activePlan.estimated_duration && (
                   <span className="font-mono text-xs text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1 rounded-md font-semibold">
-                    Термін: {activePlan.estimated_duration}
+                    {msg.get('stage.terms')}: {activePlan.estimated_duration}
                   </span>
                 )}
               </div>
@@ -1364,30 +1395,29 @@ export default function Stages({
           <div className="bg-gradient-to-br from-teal-800 to-teal-950 text-white rounded-2xl p-5 shadow-sm space-y-3">
             <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded bg-white/15 text-white">
               <Activity className="w-3.5 h-3.5" />
-              Планування часу
+              {msg.get('stage.planning_time')}
             </span>
             <h4 className="text-base font-bold text-white leading-snug">
-              Графік клінічних візитів до етапів
+              {msg.get('stage.graphic_stage')}
             </h4>
             <p className="text-xs text-teal-100/90 leading-relaxed">
-              Координуйте крісловий час пацієнта, прийоми спеціалістів та виконання маніпуляцій за
-              планом.
+              {msg.get('stage.stage_block_description')}
             </p>
-            <button
+            <Link
               type="button"
-              onClick={() => onNavigateTab?.('vizyty')}
+              href={`/patient/view/${patientData.id}?type=visits`}
               className="mt-2 w-full h-9 bg-white text-teal-800 hover:bg-teal-50 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
             >
-              <span>Перейти до графіка візитів</span>
+              <span>{msg.get('stage.go_to_visits')}</span>
               <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+            </Link>
           </div>
 
           {/* Curator Card */}
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
               <UserCheck className="w-4 h-4 text-teal-600" />
-              Куратор плану лікування
+              {msg.get('stage.plan_curator')}
             </h4>
             <div className="flex items-center gap-3 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
               <div className="w-9 h-9 rounded-full bg-teal-100 text-teal-800 flex items-center justify-center text-xs font-bold shrink-0">
@@ -1407,13 +1437,13 @@ export default function Stages({
             <div className="stage-title">
               <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
                 <FolderOpen className="w-4 h-4 text-teal-600" />
-                Діагностична основа плану
+                {msg.get('stage.dia_stage')}
               </h4>
               <span className="text-[11px] text-slate-400 font-medium">
                 {(activePlan.source_formula_treatment_id ? 1 : 0) +
                   attachedMedRecords.length +
                   attachedDocuments.length}{' '}
-                джерел
+                {msg.get('stage.docs')}
               </span>
             </div>
 
@@ -1429,14 +1459,12 @@ export default function Stages({
                   }
                   className="w-full py-2.5 stage-title text-xs text-slate-600 hover:text-teal-700 transition-colors text-left"
                 >
-                  <span className="flex items-center gap-2 truncate">
+                  <span className="flex items-center gap-2 ">
                     <FileText className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span className="truncate">
-                      {msg.get('plan.teeth_formula') || 'Зубна формула пацієнта'}
+                    <span>
+                      {msg.get('stage.teeth_formula') || 'Зубна формула пацієнта'} #
+                      {activePlan.source_formula_treatment_id}
                     </span>
-                  </span>
-                  <span className="font-mono text-slate-400 text-[11px] shrink-0">
-                    #{activePlan.source_formula_treatment_id}
                   </span>
                 </button>
               )}
@@ -1448,11 +1476,12 @@ export default function Stages({
                   onClick={() => onOpenDiagnosticRecord?.('treatment_data', rec.id)}
                   className="w-full py-2.5 stage-title text-xs text-slate-600 hover:text-teal-700 transition-colors text-left"
                 >
-                  <span className="flex items-center gap-2 truncate">
+                  <span className="flex items-center gap-2">
                     <FileText className="w-4 h-4 text-slate-400 shrink-0" />
-                    <span className="truncate">{rec.label}</span>
+                    <span>
+                      {rec.label} #{rec.id}
+                    </span>
                   </span>
-                  <span className="font-mono text-slate-400 text-[11px] shrink-0">#{rec.id}</span>
                 </button>
               ))}
             </div>
@@ -1463,7 +1492,7 @@ export default function Stages({
                 <div className="flex items-center justify-between text-[11px] font-semibold text-slate-500">
                   <span className="inline-flex items-center gap-1">
                     <Paperclip className="w-3.5 h-3.5 text-teal-600" />
-                    Знімки та файли плану
+                    {msg.get('stage.doc_plans')}
                   </span>
                   <span className="font-mono text-slate-400">{attachedDocuments.length}</span>
                 </div>
@@ -1524,7 +1553,7 @@ export default function Stages({
               attachedMedRecords.length === 0 &&
               attachedDocuments.length === 0 && (
                 <p className="py-1 text-xs text-slate-400">
-                  {msg.get('plan.no_attach_records') || 'Діагностичні записи не прикріплено'}
+                  {msg.get('stage.no_attach_records') || 'Діагностичні записи не прикріплено'}
                 </p>
               )}
           </div>
@@ -1533,24 +1562,26 @@ export default function Stages({
           <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
             <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wide flex items-center gap-1.5">
               <Wallet className="w-4 h-4 text-teal-600" />
-              Фінансування всіх етапів
+              {msg.get('stage.finances_all_stages')}
             </h4>
 
             <div className="space-y-2.5 text-xs">
               <div className="stage-title">
-                <span className="text-slate-500">Загальний кошторис плану:</span>
+                <span className="text-slate-500">{msg.get('stage.total_plan_cost')}:</span>
                 <span className="font-mono font-bold text-slate-900">
                   {formatMoney(activePlan.total_amount)}
                 </span>
               </div>
               <div className="stage-title">
-                <span className="text-slate-500">Виконано робіт:</span>
+                <span className="text-slate-500">{msg.get('stage.work_done')}:</span>
                 <span className="font-mono font-bold text-emerald-600">
                   {formatMoney(stageStats.completedAmount)}
                 </span>
               </div>
               <div className="stage-title pt-2 border-t border-slate-100">
-                <span className="text-slate-800 font-semibold">Залишок по плану:</span>
+                <span className="text-slate-800 font-semibold">
+                  {msg.get('stage.planned_balance')}:
+                </span>
                 <span className="font-mono font-bold text-teal-700">
                   {formatMoney(remainingTotal)}
                 </span>
@@ -1558,14 +1589,14 @@ export default function Stages({
             </div>
 
             <div className="pt-1">
-              <button
+              <Link
                 type="button"
-                onClick={() => onNavigateTab?.('finansy')}
+                href={`patient/view/${patientData.id}?type=finances`}
                 className="w-full h-8 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
               >
                 <Receipt className="w-3.5 h-3.5 text-slate-500" />
-                <span>Перейти у фінанси пацієнта</span>
-              </button>
+                <span>{msg.get('stage.go_to_finances')}</span>
+              </Link>
             </div>
           </div>
         </div>

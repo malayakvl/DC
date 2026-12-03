@@ -103,6 +103,7 @@ class SchedulerController extends Controller
                             'name' => $user->first_name . ' ' . $user->last_name,
                             'color' => $user->color,
                             'role_name' => $user->role_name,
+                            'avatar' => $user->avatar,
                         ];
                     })->values()->toArray()
                 ];
@@ -112,7 +113,8 @@ class SchedulerController extends Controller
                 ->select(
                     'cabinets.id',
                     'cabinets.name AS name',
-                    'cabinets.name AS cabinet_name'
+                    'cabinets.name AS cabinet_name',
+                    'cabinets.place_count'
                 )->get();
 
             $events = DB::table('schedulers')

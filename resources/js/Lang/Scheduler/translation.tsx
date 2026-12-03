@@ -65,6 +65,11 @@ const lngScheduler = {
     'tab.visits': 'Асистенти',
     'tab.plans': 'Адміністратори',
     'visit.date': 'Дата візиту',
+    cabinet: 'Кабінет',
+    doctor: 'Лікар',
+    assistant: 'Асистент',
+    start: 'Початок',
+    end: 'Кінець'
   },
 };
 export default lngScheduler;
