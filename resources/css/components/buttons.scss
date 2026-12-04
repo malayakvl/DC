@@ -166,13 +166,7 @@
 }
 
 .btn-submit {
-    display: inline-block;
-    color: white;
-    cursor: pointer;
-    //margin-left: 10px;
-    line-height: 1rem;
-    @apply relative inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-[8px] bg-[#0d9488] hover:bg-teal-700 text-white font-bold text-[13px];
-    font-family: "Plus Jakarta Sans", sans-serif;
+    @apply h-[32px] rounded-[8px] text-sm text-white inline-flex items-center justify-center gap-2 px-4 py-1.5 bg-teal-600 hover:bg-teal-700  transition-colors shrink-0;
 }
 .btn-new-back {
     @apply w-full sm:w-auto px-5 py-2.5 rounded-lg bg-slate-600 text-white hover:bg-slate-700 transition-all text-xs font-semibold  tracking-wider flex items-center justify-center gap-2 shadow-xs;

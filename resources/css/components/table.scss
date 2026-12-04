@@ -273,3 +273,28 @@
 .tbl-create-btn {
     @apply inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition-colors shrink-0;
 }
+.tbl-actions-block {
+    @apply flex items-center justify-end mr-4;
+}
+.tbl-actions-block .actn-icons {
+    @apply w-[14px] h-[14px];
+}
+.aside-block {
+    @apply lg:col-span-5 lg:sticky lg:top-20 ml-3 overflow-hidden;
+}
+.aside-form {
+    background: white;
+
+    form {
+        margin-top: 20px;
+    }
+
+    h3 {
+        @apply text-[16px] font-semibold text-slate-800 flex items-center gap-2 p-0;
+    }
+
+    label {
+        @apply block text-[14px]   mb-1;
+        color: #5f6b7d;
+    }
+}

@@ -37,7 +37,7 @@ const lngVisitScheduleStatus = {
     save: 'Зберегти',
     saved: 'Збережено.',
     back: 'Повернутись',
-    color: 'Колір',
+    color: 'Колір (натисніть аби обрати)',
     planned: 'Заплановано',
     confirm: 'Підтверджено',
     decline: 'Скасовано',
@@ -50,6 +50,7 @@ const lngVisitScheduleStatus = {
     noanswer: 'Не відповів',
     postponed: 'Перенесено',
     saving: 'Зберігається...',
+    name_tips: 'напр., Заплановано',
   },
 };
 export default lngVisitScheduleStatus;
