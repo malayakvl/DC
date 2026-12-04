@@ -27,10 +27,10 @@
     //padding: 8px;
     //background-size: 50%;
     background-position: center;
+    margin-left: 10px;
 
     &:hover {
-        border: solid 1px #ccfbf1;
-        background-color: #ccfbf1;
+        color: #105752 !important;
     }
 }
 .btn-edit {
@@ -134,15 +134,7 @@
 //    margin: 0 8px;
 //}
 
-.btn-submit {
-    display: inline-block;
-    color: white;
-    padding: 10px 25px;
-    border-radius: 5px;
-    cursor: pointer;
-    font-weight: bold;
-    margin: 5px;
-}
+
 .btn-prev, btn-next {
     background: #6d4961 !important;
 }
@@ -176,13 +168,10 @@
 .btn-submit {
     display: inline-block;
     color: white;
-    // padding: 7px 20px;
-    border-radius: 5px;
     cursor: pointer;
     //margin-left: 10px;
-    font-size: 0.75rem;
     line-height: 1rem;
-    @apply relative inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-md bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 text-white font-bold text-[13px];
+    @apply relative inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-[8px] bg-[#0d9488] hover:bg-teal-700 text-white font-bold text-[13px];
     font-family: "Plus Jakarta Sans", sans-serif;
 }
 .btn-new-back {

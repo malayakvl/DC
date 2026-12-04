@@ -52,14 +52,14 @@ export default function ListHeader({
             <div className="flex items-center shrink-0">
               {createHref ? (
                 <NavLink className="tbl-create-btn" href={createHref}>
-                  <PlusCircle className={`w-[16px] h-[16px]]`} />
+                  <PlusCircle className={`w-[22px] h-[22px]]`} />
                   <span className="text-[13px]">{createLabel}</span>
                 </NavLink>
               ) : (
                 <ActionButton
                   disabled={isCreateDisabled}
                   onClick={onCreateClick}
-                  icon={<PlusCircle className={`w-[16px h-[16px]]`} />}
+                  icon={<PlusCircle className={`w-[14px h-[14px]]`} />}
                 >
                   <span className="text-[13px]">{createLabel}</span>
                 </ActionButton>

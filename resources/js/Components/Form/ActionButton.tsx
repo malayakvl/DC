@@ -19,13 +19,13 @@ export default function ActionButton({
     <button
       {...props}
       disabled={disabled}
-      className={`inline-flex items-center justify-center px-2 py-2 h-[36px] rounded-lg font-bold text-sm text-white transition-all shadow-md ${
+      className={`inline-flex items-center justify-center h-[44px] rounded-[8px] text-sm text-white ${
         disabled
-          ? 'opacity-50 cursor-not-allowed bg-slate-400 shadow-none'
-          : 'bg-gradient-to-r from-orange-500 via-amber-500 to-orange-600 hover:from-orange-600 hover:to-orange-700 shadow-orange-500/20 active:scale-[0.98]'
+          ? 'inline-flex items-center justify-center h-[44px] gap-2 px-4 py-2.5 rounded-lg bg-gray-200 hover:bg-gray-200 text-white text-sm font-medium transition-colors shrink-0 '
+          : 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium transition-colors shrink-0'
       } ${className}`}
     >
-      {icon && <span className="pt-[5px] pr-[5px]">{icon}</span>}
+      {icon && <>{icon}</>}
       <span>{children}</span>
     </button>
   );

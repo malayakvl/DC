@@ -9,8 +9,9 @@ import PrimaryButton from '../../Components/Form/PrimaryButton';
 import DataTable from '../../Components/Table/DataTable';
 import { PaginationType } from '@/Constants';
 import ListHeader from '../../Components/Common/ListHeader';
+import { Edit3Icon, TrashOffIcon } from 'lucide-react';
 
-export default function List({ listData }: { listData: any; }) {
+export default function List({ listData }: { listData: any }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
     messages: lngCabinet,
@@ -79,7 +80,7 @@ export default function List({ listData }: { listData: any; }) {
   // Удаление кабинета
   return (
     <AuthenticatedLayout header={<Head title={msg.get('cabinet.title.list')} />}>
-      <Head title={'Cabinets'} />
+      <Head title={msg.get('cabinet.title.list')} />
       <div className="py-0">
         <div>
           <div className="p-4 sm:p-4 mb-8 content-data bg-content">
@@ -96,9 +97,9 @@ export default function List({ listData }: { listData: any; }) {
 
             {/* Инлайн-форма */}
             {isFormOpen && (
-              <section className="mb-6 p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-xs transition-all">
+              <section className="mb-6 px-4 pt-0 pb-4 bg-white border border-slate-200 rounded-xl shadow-xs transition-all">
                 <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                  <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2 pb-0">
                     <span className="w-2 h-2 rounded-full bg-teal-500"></span>
                     {!editingItem
                       ? msg.get('cabinet.title.create') || 'Створити кабінет'
@@ -151,7 +152,7 @@ export default function List({ listData }: { listData: any; }) {
                   </div>
 
                   {/* Кнопка збереження */}
-                  <div className="md:col-span-12 flex justify-end gap-2 mt-2">
+                  <div className="md:col-span-3 flex flex-col gap-1 mb-[0px]">
                     <PrimaryButton type="submit" disabled={processing}>
                       {processing
                         ? 'Збереження...'
@@ -165,11 +166,13 @@ export default function List({ listData }: { listData: any; }) {
             )}
 
             {/* Таблиця */}
-            <section className="table-card">
+            <section className="table-card max-w-[50%]">
               <DataTable paginationType={PaginationType.CABINETS}>
                 {listData?.map((item: any) => (
                   <tr className="hover:bg-slate-50/80 transition-colors" key={item.id}>
-                    <td className="py-3 pl-4 font-medium text-slate-900">{item.name}</td>
+                    <td className="py-3 font-medium text-slate-900">
+                      <span className={'pl-3'}>{item.name}</span>
+                    </td>
                     <td className="py-3">
                       <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-slate-100 text-slate-700">
                         {item.place_count}
@@ -183,7 +186,7 @@ export default function List({ listData }: { listData: any; }) {
                           title={msg.get('cabinet.edit')}
                           onClick={() => handleOpenEdit(item)}
                         >
-                          <span className="material-symbols-outlined text-[18px] block">edit</span>
+                          <Edit3Icon className="w-[14px] h-[14px]" />
                         </button>
                         <Link
                           className="actn-btns actn-delete"
@@ -193,9 +196,7 @@ export default function List({ listData }: { listData: any; }) {
                           as="button"
                           preserveScroll
                         >
-                          <span className="material-symbols-outlined text-[18px] block">
-                            delete
-                          </span>
+                          <TrashOffIcon className="w-[14px] h-[14px]" />
                         </Link>
                       </div>
                     </td>
