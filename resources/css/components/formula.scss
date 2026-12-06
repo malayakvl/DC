@@ -1,626 +1,633 @@
 .st0 {
-    opacity: 1;
-    fill: #FEF4D1;
+  opacity: 1;
+  fill: #fef4d1;
 }
 .st1 {
-    opacity: 0.33;
-    fill: none;
-    stroke: #7C7C7C;
-    stroke-width: 0.542;
+  opacity: 0.33;
+  fill: none;
+  stroke: #7c7c7c;
+  stroke-width: 0.542;
 }
 .st2 {
-    opacity: 0.5;
-    fill: none;
-    stroke: #7C7C7C;
-    stroke-width: 0.542;
+  opacity: 0.5;
+  fill: none;
+  stroke: #7c7c7c;
+  stroke-width: 0.542;
 }
 .st3 {
-    fill: #9b9b9b;
-    stroke-width: 5;
+  fill: #9b9b9b;
+  stroke-width: 5;
 }
 .st4 {
-    font-family: 'gsans', sans-serif;
-  }
+  font-family: 'gsans', sans-serif;
+}
 .st10 {
- fill: #10af38;
+  fill: #10af38;
 }
 .st5 {
-    font-size: 36.8738px;
+  font-size: 36.8738px;
 }
 .st6 {
-    fill: #F8DFA8;
+  fill: #f8dfa8;
 }
 .st7 {
-    opacity: 0.7;
-    fill: #FFFFFF;
+  opacity: 0.7;
+  fill: #ffffff;
 }
 .st8 {
-    fill: none;
-    stroke: #9C9C9C;
-    stroke-width: 0;
+  fill: none;
+  stroke: #9c9c9c;
+  stroke-width: 0;
 }
 .st9 {
-    opacity: 0.7;
-    fill: #fff;
+  opacity: 0.7;
+  fill: #fff;
 }
 .st10 {
-    opacity: 1;
-    fill: #FED36A;
+  opacity: 1;
+  fill: #fed36a;
 }
 .st11 {
-    opacity: 0.73;
-    fill: #FEF6F9;
+  opacity: 0.73;
+  fill: #fef6f9;
 }
 .st12 {
-    opacity: 0.73;
-    fill: #FEF6F9;
+  opacity: 0.73;
+  fill: #fef6f9;
 }
 .st13 {
-    fill: #FFFFFF;
-    stroke: #212121;
-    stroke-width: 1.5;
+  fill: #ffffff;
+  stroke: #212121;
+  stroke-width: 1.5;
 }
 .st14 {
-    fill: #EAE9E9;
-    stroke: #212121;
-    stroke-width: 1.5;
+  fill: #eae9e9;
+  stroke: #212121;
+  stroke-width: 1.5;
 }
 .st15 {
-    fill: #EAE9E9;
-    stroke: #212121;
-    stroke-width: 1.5;
+  fill: #eae9e9;
+  stroke: #212121;
+  stroke-width: 1.5;
 }
 .st16 {
-    fill: #D5D5D5;
-    stroke: #5E5E5E;
-    stroke-width: 1.5;
+  fill: #d5d5d5;
+  stroke: #5e5e5e;
+  stroke-width: 1.5;
 }
 .st17 {
-    fill: #E9E9E9;
-    stroke: #212121;
-    stroke-width: 1.5;
+  fill: #e9e9e9;
+  stroke: #212121;
+  stroke-width: 1.5;
 }
 .st18 {
-    fill: #D5D5D5;
-    stroke: #5E5E5E;
-    stroke-width: 2.1602;
+  fill: #d5d5d5;
+  stroke: #5e5e5e;
+  stroke-width: 2.1602;
 }
 .st19 {
-    fill: none;
-    stroke: #5E5E5E;
-    stroke-width: 2.1602;
+  fill: none;
+  stroke: #5e5e5e;
+  stroke-width: 2.1602;
 }
 .st20 {
-    display: none;
+  display: none;
 }
 .st21 {
-    display: inline;
-    opacity: 0.73;
-    fill: #FED36A;
+  display: inline;
+  opacity: 0.73;
+  fill: #fed36a;
 }
 .st22 {
-    display: inline;
-    opacity: 1;
-    fill: #FEF6F9;
+  display: inline;
+  opacity: 1;
+  // Базовый канал не должен окрашивать интактный зуб. Диагностические классы
+  // (.pulpit, .periodontit, channel-*) задают цвет только при их активации.
+  fill: transparent;
 }
 .st23 {
-    display: inline;
-    opacity: 1;
-    fill: #FF7D7D;
+  display: inline;
+  opacity: 1;
+  fill: #ff7d7d;
 }
 .st24 {
-    fill: #F9E2AB;
-    stroke: #D5D5D5;
-    stroke-width: 0.5423;
+  fill: #f9e2ab;
+  stroke: #d5d5d5;
+  stroke-width: 0.5423;
 }
 .st25 {
-    fill: #D5D5D5;
-    stroke: #5E5E5E;
-    stroke-width: 2;
+  fill: #d5d5d5;
+  stroke: #5e5e5e;
+  stroke-width: 2;
 }
 .st26 {
-    fill: #E9E9E9;
-    stroke: #5E5E5E;
-    stroke-width: 2;
+  fill: #e9e9e9;
+  stroke: #5e5e5e;
+  stroke-width: 2;
 }
 .st27 {
-    opacity: 0.73;
+  opacity: 0.73;
 }
 .st28 {
-    fill: #FED36A;
+  fill: #fed36a;
 }
 .st29 {
-    opacity: 0.75;
-    fill: #FEF6F9;
+  opacity: 0.75;
+  fill: #fef6f9;
 }
 .st30 {
-    fill: #D5D5D5;
-    stroke: #5E5E5E;
-    stroke-width: 1.085;
+  fill: #d5d5d5;
+  stroke: #5e5e5e;
+  stroke-width: 1.085;
 }
 .st31 {
-    fill: #FFFFFF;
-    stroke: #2B2B2B;
-    stroke-width: 1.0845;
+  fill: #ffffff;
+  stroke: #2b2b2b;
+  stroke-width: 1.0845;
 }
 .st32 {
-    fill: none;
-    stroke: #9E9E9E;
-    stroke-width: 1.0846;
+  fill: none;
+  stroke: #9e9e9e;
+  stroke-width: 1.0846;
 }
 .st33 {
-    fill: #E9E9E9;
-    stroke: #AEAEAE;
-    stroke-width: 1.085;
+  fill: #e9e9e9;
+  stroke: #aeaeae;
+  stroke-width: 1.085;
 }
 .st34 {
-    letter-spacing: -2;
+  letter-spacing: -2;
 }
 .st35 {
-    opacity: 0.65;
+  opacity: 0.65;
 }
 .st36 {
-    fill: #FFFFFF00;
-    stroke: #DDDDDD;
-    stroke-width: 0.32;
-    stroke-miterlimit: 10;
+  fill: #ffffff00;
+  stroke: #dddddd;
+  stroke-width: 0.32;
+  stroke-miterlimit: 10;
 }
 .axis {
-    fill: #D5D5D5;
+  fill: #d5d5d5;
 }
 .st38 {
-    opacity: 0.1;
-    fill: #FFFFFF05;
-    stroke: #9C9C9C;
-    stroke-width: 1.0846;
+  opacity: 0.1;
+  fill: #ffffff05;
+  stroke: #9c9c9c;
+  stroke-width: 1.0846;
 }
 .st39 {
-    opacity: 0;
-    fill: #FFFFFF05;
-    stroke: #9C9C9C;
-    stroke-width: 1.0846;
+  opacity: 0;
+  fill: #ffffff05;
+  stroke: #9c9c9c;
+  stroke-width: 1.0846;
 }
 .st41 {
-    fill: rgba(238, 238, 238, 0.5);
+  fill: rgba(238, 238, 238, 0.5);
 }
 .st42 {
-    fill: #FF0000;
+  fill: #ff0000;
 }
 .st43 {
-    fill: none;
-    stroke: #E30613;
-    stroke-width: 2;
-    stroke-miterlimit: 10;
+  fill: none;
+  stroke: #e30613;
+  stroke-width: 2;
+  stroke-miterlimit: 10;
 }
 .st44 {
-    fill: #D5D5D5;
-    stroke: #5E5E5E;
-    stroke-width: 2;
+  fill: #d5d5d5;
+  stroke: #5e5e5e;
+  stroke-width: 2;
 }
 .st45 {
-    fill: #5E5E5E;
+  fill: #5e5e5e;
 }
 .st46 {
-    fill: none;
-    stroke: #9C9C9C;
-    stroke-width: 2;
+  fill: none;
+  stroke: #9c9c9c;
+  stroke-width: 2;
 }
 .st47 {
-    fill: #E9E9E9;
-    stroke: #5E5E5E;
-    stroke-width: 2;
+  fill: #e9e9e9;
+  stroke: #5e5e5e;
+  stroke-width: 2;
 }
 .st48 {
-    fill: #C4C4C4;
-    stroke: #5E5E5E;
-    stroke-width: 2;
+  fill: #c4c4c4;
+  stroke: #5e5e5e;
+  stroke-width: 2;
 }
 .st49 {
-    fill: #ffffff;
+  fill: #ffffff;
 }
 .st50 {
-    fill-rule: evenodd;
-    clip-rule: evenodd;
+  fill-rule: evenodd;
+  clip-rule: evenodd;
 }
 .st51 {
-    fill: #3A3838;
+  fill: #3a3838;
 }
 .st52 {
-    fill: #C4C4C4;
+  fill: #c4c4c4;
 }
 .st53 {
-    fill: #F7D688;
+  fill: #f7d688;
 }
 .st54 {
-    stroke: #514f48;
-    fill: none;
-    stroke-width: 0;
-    stroke-linecap: round;
+  stroke: #514f48;
+  fill: none;
+  stroke-width: 0;
+  stroke-linecap: round;
 }
 .st55 {
-    fill: rgba(180, 241, 178, 0.95);
-    stroke: #9C9C9C;
-    stroke-width: 1;
+  fill: rgba(180, 241, 178, 0.95);
+  stroke: #9c9c9c;
+  stroke-width: 1;
 }
 .st56 {
-    stroke: #AEAEAE;
-    stroke-width: 2;
+  stroke: #aeaeae;
+  stroke-width: 2;
 }
 .st57 {
-    fill: #FFFFFF;
-    stroke: #514f48;
-    stroke-width: 2;
+  fill: #ffffff;
+  stroke: #514f48;
+  stroke-width: 2;
 }
 .st58 {
-    opacity: 0;
-    fill: #FFFFFF;
+  opacity: 0;
+  fill: #ffffff;
 }
 .st59 {
-    fill-rule: evenodd;
-    clip-rule: evenodd;
+  fill-rule: evenodd;
+  clip-rule: evenodd;
 }
 .st60 {
-    opacity: 0;
-    fill: none;
-    stroke: #9C9C9C;
-    stroke-width: 2;
+  opacity: 0;
+  fill: none;
+  stroke: #9c9c9c;
+  stroke-width: 2;
 }
 .st61 {
-    fill-rule: evenodd;
-    clip-rule: evenodd;
-    fill: #C0B08A;
-    stroke: #9E9E9E;
-    stroke-width: 1;
+  fill-rule: evenodd;
+  clip-rule: evenodd;
+  fill: #c0b08a;
+  stroke: #9e9e9e;
+  stroke-width: 1;
 }
 .st62 {
-    fill: #fff;
-    stroke: #9E9E9E;
+  fill: #fff;
+  stroke: #9e9e9e;
 }
 .pdtfill {
-    opacity: 1;
-    fill: #FEF4D1;
+  opacity: 1;
+  fill: #fef4d1;
 }
 .pdt {
-    fill: none;
-    stroke: #E30613;
-    stroke-width: 2;
-    stroke-miterlimit: 10;
+  fill: none;
+  stroke: #e30613;
+  stroke-width: 2;
+  stroke-miterlimit: 10;
 }
-.ye_pd-diff, .probing_depth, .yasen_edge {
-    stroke-linecap: round;
-    stroke-linejoin: round;
+.ye_pd-diff,
+.probing_depth,
+.yasen_edge {
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .formula-block-title {
-    text-transform: uppercase;
-    color: #41a0a2;
-    background: #eaf5f5;
-    //border-bottom: solid 1px;
-    //padding-bottom: 10px;
-    font-weight: bold;
-    padding: 3px 10px;
+  text-transform: uppercase;
+  color: #41a0a2;
+  background: #eaf5f5;
+  //border-bottom: solid 1px;
+  //padding-bottom: 10px;
+  font-weight: bold;
+  padding: 3px 10px;
 }
-.inline-list li{
-    display: inline-block;
-    margin-right: 10px;
-    cursor: pointer;
-    padding: 5px 0px;
-    font-size: 14px;
+.inline-list li {
+  display: inline-block;
+  margin-right: 10px;
+  cursor: pointer;
+  padding: 5px 0px;
+  font-size: 14px;
 }
-.block-list li{
-    display: block;
-    margin-right: 10px;
-    cursor: pointer;
-    font-size: 14px;
+.block-list li {
+  display: block;
+  margin-right: 10px;
+  cursor: pointer;
+  font-size: 14px;
 }
 .formula-action .active {
-    //background-color: #dff1f2;
-    //border-radius: 4px;
-    color: #389b9a;
-    font-weight: bold;
+  //background-color: #dff1f2;
+  //border-radius: 4px;
+  color: #389b9a;
+  font-weight: bold;
 }
 .action-block {
-    margin-bottom: 25px;
-    width: 100%;
-    ul {
-        padding: 0;
-        margin: 0;
+  margin-bottom: 25px;
+  width: 100%;
+  ul {
+    padding: 0;
+    margin: 0;
 
-        li {
-            display: block;
-        }
+    li {
+      display: block;
     }
+  }
 }
 .diagnoze-title {
-    padding: 5px 8px;
+  padding: 5px 8px;
 }
 
 .tooth-block {
-    opacity: 0;
+  opacity: 0;
 
-    &:hover {
-        transition: opacity 0.2s;
-        transform: matrix(1, 0, 0, 1, 0, 0);
-    }
-}
-.f-number-hover {
+  &:hover {
     transition: opacity 0.2s;
     transform: matrix(1, 0, 0, 1, 0, 0);
+  }
+}
+.f-number-hover {
+  transition: opacity 0.2s;
+  transform: matrix(1, 0, 0, 1, 0, 0);
 }
 .f-tooth {
-    opacity: 0;
+  opacity: 0;
 
-    &:hover {
-        opacity: 0.7 !important;
-        transition: opacity 0.2s;
-        transform: matrix(1, 0, 0, 1, 0, 0);
-
-    }
-}
-.df-tooth-perio {
-    opacity: 1;
-}
-.df-tooth {
-    opacity: 0;
-
-    &:hover {
-        opacity: 0.7 !important;
-        transition: opacity 0.2s;
-        transform: matrix(1, 0, 0, 1, 0, 0);
-
-    }
-}
-.tooth-number {
-    font-weight: bold;
-    opacity: 0;
-}
-.tooth-number-hover {
+  &:hover {
     opacity: 0.7 !important;
     transition: opacity 0.2s;
     transform: matrix(1, 0, 0, 1, 0, 0);
+  }
+}
+.df-tooth-perio {
+  opacity: 1;
+}
+.df-tooth {
+  opacity: 0;
+
+  &:hover {
+    opacity: 0.7 !important;
+    transition: opacity 0.2s;
+    transform: matrix(1, 0, 0, 1, 0, 0);
+  }
+}
+.tooth-number {
+  font-weight: bold;
+  opacity: 0;
+}
+.tooth-number-hover {
+  opacity: 0.7 !important;
+  transition: opacity 0.2s;
+  transform: matrix(1, 0, 0, 1, 0, 0);
 }
 .tooth-number-active {
-    opacity: 1;
+  opacity: 1;
 }
 .tooth-number-hide {
-    opacity: 0 !important;
+  opacity: 0 !important;
 }
 .tooth-part-hide {
-    visibility: hidden !important;
+  visibility: hidden !important;
 }
 .change-color {
-    fill: #fdde88;
+  fill: #fdde88;
 }
 .change-color.diagnoze {
-    fill: #6a4f04;
+  fill: #6a4f04;
 }
 .circle-blue,
 .circle-yellow,
 .circle-pink {
-    @apply w-6 h-6 rounded flex items-center justify-center bg-slate-100 hover:bg-emerald-500 hover:text-white transition-colors;
+  @apply w-6 h-6 rounded flex items-center justify-center bg-slate-100 hover:bg-emerald-500 hover:text-white transition-colors;
 
-    span {
-        @apply w-2.5 h-2.5 rounded-xl bg-emerald-500;
-    }
+  span {
+    @apply w-2.5 h-2.5 rounded-xl bg-emerald-500;
+  }
 }
 
 .circle-blue {
-    background-color: rgb(170, 250, 169);
+  background-color: rgb(170, 250, 169);
 }
 .circle-blue:hover {
-    @apply opacity-100 ring-2 ring-emerald-300;
+  @apply opacity-100 ring-2 ring-emerald-300;
 }
 .circle-blue.active {
-    @apply opacity-100 ring-2 ring-emerald-500 ring-offset-1 text-white;
-    background-color: rgb(16, 187, 76);
+  @apply opacity-100 ring-2 ring-emerald-500 ring-offset-1 text-white;
+  background-color: rgb(16, 187, 76);
 }
 
 .circle-yellow {
-    background-color: rgba(241, 237, 22, 0.5);
+  background-color: rgba(241, 237, 22, 0.5);
 }
 .circle-yellow:hover {
-    @apply opacity-100 ring-2 ring-amber-200;
+  @apply opacity-100 ring-2 ring-amber-200;
 }
 .circle-yellow.active {
-    @apply opacity-100 ring-2 ring-amber-400 ring-offset-1 text-white;
-    background-color: #fbbf24;
+  @apply opacity-100 ring-2 ring-amber-400 ring-offset-1 text-white;
+  background-color: #fbbf24;
 }
 
 .circle-pink {
-    background-color: rgba(241, 22, 22, 0.5);
+  background-color: rgba(241, 22, 22, 0.5);
 }
 .circle-pink:hover {
-    @apply opacity-100 ring-2 ring-rose-300;
+  @apply opacity-100 ring-2 ring-rose-300;
 }
 .circle-pink.active {
-    @apply opacity-100 ring-2 ring-rose-500 ring-offset-1 text-white;
-    background-color: rgb(241, 22, 22);
+  @apply opacity-100 ring-2 ring-rose-500 ring-offset-1 text-white;
+  background-color: rgb(241, 22, 22);
 }
 .st_pointers {
-    opacity: 0;
-    fill: #29425e;
+  opacity: 0;
+  fill: #29425e;
 }
 .f-tooth-active {
-    opacity: 1 !important;
+  opacity: 1 !important;
 }
 .active-milk {
-    opacity: 1 !important;
+  opacity: 1 !important;
 }
-.f-tooth-init, .f-tooth-init-milk {
-    opacity: 0;
+.f-tooth-init,
+.f-tooth-init-milk {
+  opacity: 0;
 }
 .hide-number {
-    display: none;
+  display: none;
 }
 .dis-milk:hover {
-    opacity: 0;
+  opacity: 0;
 }
 .dis-hover:hover {
-    opacity: 0;
+  opacity: 0;
 }
 .hover-hide {
-    opacity: 0 !important;
+  opacity: 0 !important;
 }
 .hover-show {
-    opacity: 1 !important;
-    visibility: inherit !important;
+  opacity: 1 !important;
+  visibility: inherit !important;
 }
 .f-tooth-active {
-    visibility: inherit !important;
+  visibility: inherit !important;
 }
 .underlay {
-    fill: transparent;
+  fill: transparent;
 }
 .underlay.selected .st40 {
-    fill: rgba(187, 243, 237, 0.5);
+  fill: rgba(187, 243, 237, 0.5);
 }
 .underlay-child .st40 {
-    stroke: rgba(22, 5, 70, 1);
-    stroke-width:   1;
+  stroke: rgba(22, 5, 70, 1);
+  stroke-width: 1;
 }
 .adult-underlay {
-    z-index: 999999;
+  z-index: 999999;
 }
 .v-hidden {
-    visibility: hidden !important;
+  visibility: hidden !important;
 }
 .f-tooth-init-milk.adult {
-    visibility: hidden !important;
+  visibility: hidden !important;
 }
 .f-tooth-init-milk.adult.f-tooth-active {
-    visibility: inherit !important;
+  visibility: inherit !important;
 }
 .num-active {
-    fill: #29425e !important;
+  fill: #29425e !important;
 }
 .ot {
-    opacity: 0.1 !important;
+  opacity: 0.1 !important;
 }
 .oh {
-    opacity: 0.9 !important;
+  opacity: 0.9 !important;
 }
 .d-circle-blue {
-    background-color: rgb(170, 250, 169);
-    width: 8px;
-    height: 8px;
-    border-color: rgb(71, 103, 70);
-    border:solid 1px;
-    position: absolute;
-    right: 10px;
-    top: 14px;
+  background-color: rgb(170, 250, 169);
+  width: 8px;
+  height: 8px;
+  border-color: rgb(71, 103, 70);
+  border: solid 1px;
+  position: absolute;
+  right: 10px;
+  top: 14px;
 }
 .d-badge.blue {
-    background-color: #e7f4f6;
+  background-color: #e7f4f6;
 }
 .d-badge.pink {
-    background-color: #f69d9d;
+  background-color: #f69d9d;
 }
 .d-badge.yellow {
-    background-color: #f1edea;
+  background-color: #f1edea;
 }
 
-.pv-tabs-teeth button{
-    display: block;
+.pv-tabs-teeth button {
+  display: block;
 }
 
 //
 .diagnosis-tabs {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 .diagnosis-tab-new {
-    @apply flex-1 py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium text-xs text-center transition-all truncate min-h-[30px];
+  @apply flex-1 py-1.5 px-2 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-white/80 font-medium text-xs text-center transition-all truncate min-h-[30px];
 }
 .diagnosis-tab-new.active {
-    @apply bg-white font-bold text-[#115e59];
+  @apply bg-white font-bold text-[#115e59];
 }
 .fin-tab {
-    min-width: 150px;
+  min-width: 150px;
 }
 .diagnosis-tab {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    //min-width: 200px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  //min-width: 200px;
 
-    padding: 10px 18px;
-    border: none;
-    border-radius: 12px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 12px;
 
-    background: #f8fafc;
-    cursor: pointer;
+  background: #f8fafc;
+  cursor: pointer;
 
-    font-size: 14px;
-    font-weight: 500;
+  font-size: 14px;
+  font-weight: 500;
 
-    transition: all .2s ease;
+  transition: all 0.2s ease;
 }
 
 .diagnosis-tab svg {
-    font-size: 15px;
+  font-size: 15px;
 }
 
 /* individual colors */
 
 .diagnosis-tab.all svg {
-    color: #14b8b8;
+  color: #14b8b8;
 }
 
-.diagnosis-tab.injuries svg, .diagnosis-group.injuries svg  {
-    color: #f59e0b;
+.diagnosis-tab.injuries svg,
+.diagnosis-group.injuries svg {
+  color: #f59e0b;
 }
 
-.diagnosis-tab.endo svg, .diagnosis-group.endo svg {
-    color: #8b5cf6;
+.diagnosis-tab.endo svg,
+.diagnosis-group.endo svg {
+  color: #8b5cf6;
 }
 
-.diagnosis-tab.constructs svg, .diagnosis-group.constructs svg {
-    color: #3b82f6;
+.diagnosis-tab.constructs svg,
+.diagnosis-group.constructs svg {
+  color: #3b82f6;
 }
 
-.diagnosis-tab.parodont svg, .diagnosis-group.parodont svg {
-    color: #ef4444;
+.diagnosis-tab.parodont svg,
+.diagnosis-group.parodont svg {
+  color: #ef4444;
 }
 
 /* hover */
 
 .diagnosis-tab:hover {
-    background: #eef8f9;
-    transform: translateY(-1px);
+  background: #eef8f9;
+  transform: translateY(-1px);
 }
 
 /* active */
 
 .diagnosis-tab.active {
-    background: #14b8b8;
-    color: white;
+  background: #14b8b8;
+  color: white;
 }
 
 .diagnosis-tab.active svg {
-    color: white !important;
+  color: white !important;
 }
 .diagnosis-block {
-    display: flex;
-    flex-direction: row;
-    gap: 16px;
+  display: flex;
+  flex-direction: row;
+  gap: 16px;
 }
 .diagnosis-filter {
-    flex: 0 0 20%;
-    max-width: 20%;
+  flex: 0 0 20%;
+  max-width: 20%;
 }
 .diagnosis-groups {
-    flex: 1 1 0;
-    display: flex;
-    flex-direction: column;
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
 }
 .diagnosis-group {
-    display: flex;
-    flex-direction: column;
-    background: #fff;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
 }
 
 .diagnosis-group {
-    margin-bottom: 14px;
+  margin-bottom: 14px;
 }
 
 //.diagnosis-group-header {
@@ -641,154 +648,155 @@
 //    transition: all 0.2s ease;
 //}
 .diagnosis-group-header {
-    @apply border border-teal-500/40 rounded-lg p-3 mb-3 bg-teal-50/30 flex items-center justify-between cursor-pointer shadow-xs transition-colors hover:bg-teal-50/50;
+  @apply border border-teal-500/40 rounded-lg p-3 mb-3 bg-teal-50/30 flex items-center justify-between cursor-pointer shadow-xs transition-colors hover:bg-teal-50/50;
 }
-.activeAdult, .activeChild {
-    @apply bg-amber-100 text-amber-800;
+.activeAdult,
+.activeChild {
+  @apply bg-amber-100 text-amber-800;
 }
 .activeApex {
-    background: #dd841d !important;
-    color: #fff !important;
-    border-color: #653b0b;
+  background: #dd841d !important;
+  color: #fff !important;
+  border-color: #653b0b;
 }
 .dia-row {
-    @apply w-full flex items-center justify-between py-2 px-2.5 rounded-xl  text-black font-semibold cursor-pointer;
+  @apply w-full flex items-center justify-between py-2 px-2.5 rounded-xl  text-black font-semibold cursor-pointer;
 }
 .dia-row.active {
-    @apply bg-teal-50 border border-teal-200 text-teal-900;
+  @apply bg-teal-50 border border-teal-200 text-teal-900;
 }
 
 .diagnosis-group-header:hover {
-    border-color: #14b8b8;
-    background: #f8fcfc;
+  border-color: #14b8b8;
+  background: #f8fcfc;
 }
 
 .diagnosis-group-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 
-    font-size: 14px;
-    font-weight: 600;
-    color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  color: #334155;
 }
 
 .diagnosis-group-left svg {
-    color: #14b8b8;
-    font-size: 15px;
+  color: #14b8b8;
+  font-size: 15px;
 }
 
 .accordion-arrow {
-    color: #94a3b8;
-    font-size: 13px;
-    transition: transform 0.2s ease;
+  color: #94a3b8;
+  font-size: 13px;
+  transition: transform 0.2s ease;
 }
 
 /* when open */
 
 .diagnosis-group.open .diagnosis-group-header {
-    border-color: #14b8b8;
-    background: #f0fdfd;
+  border-color: #14b8b8;
+  background: #f0fdfd;
 }
 
 .diagnosis-group.open .accordion-arrow {
-    transform: rotate(180deg);
+  transform: rotate(180deg);
 }
 
 .diagnosis-group-content {
-    background: #fff;
+  background: #fff;
 }
 
 .green-tab.active {
-    //padding: 8px 14px;
-    border-radius: 12px;
-    background: rgba(14, 165, 164, 0.08);
-    color: #0ea5a4;
-    box-shadow: inset 0 0 0 1px rgba(14, 165, 164, 0.14);
-    font-size: 14px;
+  //padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(14, 165, 164, 0.08);
+  color: #0ea5a4;
+  box-shadow: inset 0 0 0 1px rgba(14, 165, 164, 0.14);
+  font-size: 14px;
 }
 .green-tab {
-    padding: 8px 14px;
-    border-radius: 12px;
-    background: rgba(197, 199, 199, 0.08);
-    color: #202121;
-    box-shadow: inset 0 0 0 1px rgba(177, 183, 183, 0.14);
-    font-size: 14px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: rgba(197, 199, 199, 0.08);
+  color: #202121;
+  box-shadow: inset 0 0 0 1px rgba(177, 183, 183, 0.14);
+  font-size: 14px;
 }
 .construct-dia {
-    @apply py-1 px-2.5 rounded-lg bg-white border border-slate-200 hover:border-teal-500 text-xs font-medium text-slate-700 transition-all;
+  @apply py-1 px-2.5 rounded-lg bg-white border border-slate-200 hover:border-teal-500 text-xs font-medium text-slate-700 transition-all;
 }
 .tartar-stage-block {
-    @apply bg-slate-100 p-0.5 rounded-lg flex items-center gap-0.5 border border-slate-200;
-    max-width: 100px;
-    float:right;
-    margin-right: 5px;
+  @apply bg-slate-100 p-0.5 rounded-lg flex items-center gap-0.5 border border-slate-200;
+  max-width: 100px;
+  float: right;
+  margin-right: 5px;
 }
 .tartar-stage-value {
-    @apply mr-1 cursor-pointer py-0.5 px-2 rounded-md text-slate-600 hover:text-slate-900 hover:bg-white font-medium text-[11px] transition-all;
-    white-space: nowrap;
+  @apply mr-1 cursor-pointer py-0.5 px-2 rounded-md text-slate-600 hover:text-slate-900 hover:bg-white font-medium text-[11px] transition-all;
+  white-space: nowrap;
 }
 .tartar-stage-value.active {
-    background: white !important;
+  background: white !important;
 }
 .paradont-title {
-    @apply w-[50%] flex-initial cursor-pointer whitespace-nowrap flex-1 py-1.5 px-3 rounded-lg bg-white text-teal-800 font-bold text-xs shadow-xs border border-slate-200 text-center transition-all;
+  @apply w-[50%] flex-initial cursor-pointer whitespace-nowrap flex-1 py-1.5 px-3 rounded-lg bg-white text-teal-800 font-bold text-xs shadow-xs border border-slate-200 text-center transition-all;
 }
 .parodontit-stage-block {
-    max-width: 150px;
+  max-width: 150px;
 }
 .parodontit-stage-block-2 {
-    max-width: 220px;
-    margin-right: -10px;
+  max-width: 220px;
+  margin-right: -10px;
 }
 .dia-right-block {
-    height: 750px;
-    background: #0F8C8B;
-    min-height: 750px;
-    overflow-y: scroll !important;
+  height: 750px;
+  background: #0f8c8b;
+  min-height: 750px;
+  overflow-y: scroll !important;
 }
 .selected-diagnozis {
-    @apply gap-3 max-h-[185px] overflow-y-auto pr-1 py-0.5;
+  @apply gap-3 max-h-[185px] overflow-y-auto pr-1 py-0.5;
 }
 .diagnosis-group-header.teeth_type {
-    background: #F1F5F9;
-    border-color: #CBD5E1;
+  background: #f1f5f9;
+  border-color: #cbd5e1;
 }
 .diagnosis-group-header.injuries {
-    background: #FFFBEB;
-    border-color: #FDE68A;
+  background: #fffbeb;
+  border-color: #fde68a;
 }
 .diagnosis-group-header.endo {
-    background: #F5F3FF;
-    border-color: #DDD6FE;
+  background: #f5f3ff;
+  border-color: #ddd6fe;
 }
 .diagnosis-group-header.constructs {
-    background: #EFF6FF;
-    border-color: #BFDBFE;
+  background: #eff6ff;
+  border-color: #bfdbfe;
 }
 .diagnosis-group-header.paradont {
-    background: #F0FDFA;
-    border-color: #99F6E4;
+  background: #f0fdfa;
+  border-color: #99f6e4;
 }
 .formula-gray-tabs {
-    @apply inline-block items-center space-x-1.5 bg-slate-200/60 p-1 rounded-lg text-xs font-medium;
-    padding: 10px;
-    margin-bottom: 10px
+  @apply inline-block items-center space-x-1.5 bg-slate-200/60 p-1 rounded-lg text-xs font-medium;
+  padding: 10px;
+  margin-bottom: 10px;
 }
 .formula-gray-tabs .gray-tab {
-    @apply cursor-pointer px-2.5 py-1 rounded text-slate-600 hover:text-slate-900 transition-colors shadow-xs font-semibold;
+  @apply cursor-pointer px-2.5 py-1 rounded text-slate-600 hover:text-slate-900 transition-colors shadow-xs font-semibold;
 }
 .formula-gray-tabs .gray-tab.active {
-    @apply bg-white text-teal-800;
+  @apply bg-white text-teal-800;
 }
 .tab-view-dia {
-    max-height: 500px;
-    overflow-y: scroll;
+  max-height: 500px;
+  overflow-y: scroll;
 }
 .stage-formula-view {
-    background: #fff;
+  background: #fff;
 }
 .view-formula-white {
-    background: #fff;
-    @apply lg:col-span-7 xl:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden;
+  background: #fff;
+  @apply lg:col-span-7 xl:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col overflow-hidden;
 }

@@ -44,7 +44,6 @@ const TOP_OFFSET_X = 0;
 const TOP_OFFSET_Y = 0;
 
 const CROWN_BASE_FILL = '#ffffff';
-const CHAMBER_SOFT_PINK_FILL = '#fdf2f4';
 const TOP_INNER_FILL = '#fdf6e2';
 const CROWN_OUTLINE_STROKE = '#8f8f8f';
 
@@ -75,96 +74,95 @@ function buildSmoothClosedPath(points: Pt[], tension = 0.22): string {
   return `${d} Z`;
 }
 
-// Верхний вид: широкий лопатообразный центральный резец
+// Верхний вид: широкий лопатообразный центральный резец. Мезиальный угол
+// сохраняет более собранную форму, а дистальный плавнее и округлее.
 const TOP_OUTLINE_PTS: Pt[] = [
-  [0, -28],
-  [25, -26],
-  [44, -14],
-  [41, 2],
-  [24, 14],
-  [14, 28],
-  [0, 34],
-  [-14, 28],
-  [-24, 13],
-  [-38, 2],
-  [-43, -14],
-  [-25, -26],
+  [0, -30],
+  [27, -28],
+  [44, -16],
+  [42, 1],
+  [27, 16],
+  [15, 30],
+  [0, 35],
+  [-15, 29],
+  [-27, 14],
+  [-41, 0],
+  [-42, -15],
+  [-27, -27],
 ];
 
 const TOP_DENTIN_PTS: Pt[] = [
-  [0, -20],
-  [19, -18],
-  [33, -9],
-  [30, 3],
-  [18, 11],
-  [10, 21],
-  [0, 26],
-  [-10, 21],
-  [-17, 10],
-  [-29, 2],
-  [-33, -9],
-  [-19, -18],
+  [0, -22],
+  [20, -20],
+  [34, -10],
+  [31, 3],
+  [19, 12],
+  [10, 22],
+  [0, 27],
+  [-10, 22],
+  [-19, 11],
+  [-30, 1],
+  [-32, -10],
+  [-20, -19],
 ];
 
 const TOP_VINIR_PTS: Pt[] = [
-  [0, -29],
-  [26, -27],
-  [45, -15],
-  [44, -8],
-  [22, -17],
-  [0, -18],
-  [-22, -17],
-  [-44, -8],
-  [-45, -15],
-  [-26, -27],
+  [0, -31],
+  [28, -29],
+  [45, -17],
+  [44, -9],
+  [23, -18],
+  [0, -19],
+  [-23, -18],
+  [-43, -9],
+  [-44, -16],
+  [-28, -28],
 ];
 
-// Боковой вид: вытянутый корень + широкая коронка с более ровным режущим краем
+// Боковой вид: широкая трапециевидная коронка и один длинный, сужающийся
+// конусный корень с мягко закруглённой верхушкой.
 const COMMON_FULL_PTS: Pt[] = [
-  [-24, -184],
-  [-8, -186],
-  [5, -126],
-  [17, -64],
-  [30, -5],
+  [-24, -187],
+  [-8, -189],
+  [5, -129],
+  [17, -66],
+  [30, -6],
   [43, 42],
-  [46, 82],
-  [40, 96],
-  [1, 99],
-  [-35, 96],
-  [-44, 78],
+  [46, 80],
+  [40, 94],
+  [3, 98],
+  [-32, 94],
+  [-43, 77],
   [-46, 22],
-  [-44, -42],
-  [-38, -116],
+  [-43, -43],
+  [-37, -118],
 ];
 
 const COMMON_CROWN_PTS: Pt[] = [
-  [-40, -7],
-  [-11, -13],
-  [14, -10],
-  [29, -4],
+  [-40, -8],
+  [-13, -14],
+  [13, -11],
+  [29, -5],
   [41, 41],
-  [44, 79],
-  [38, 92],
-  [1, 95],
-  [-32, 92],
-  [-41, 75],
+  [44, 78],
+  [38, 90],
+  [3, 94],
+  [-30, 90],
+  [-40, 74],
   [-43, 22],
 ];
 
-// Светло-розовая заливка в центре коронки вокруг канала
-const COMMON_CHAMBER_PINK_D = 'M-14 -5C-6 -9 6 -9 12 -3L9 31C4 35 -5 35 -10 31Z';
-
 const COMMON_ROOT_PTS: Pt[] = [
-  [-24, -184],
-  [-8, -186],
-  [5, -126],
-  [17, -64],
-  [30, -5],
-  [14, -10],
-  [-11, -13],
-  [-40, -7],
-  [-44, -42],
-  [-38, -116],
+  [-24, -187],
+  [-8, -189],
+  [5, -129],
+  [17, -66],
+  [30, -6],
+  [13, -11],
+  [-13, -14],
+  [-40, -8],
+  [-43, -43],
+  [-37, -118],
 ];
 
 const COMMON_CERVICAL_PTS: Pt[] = [
@@ -184,6 +182,14 @@ const COMMON_FULL_D = buildSmoothClosedPath(COMMON_FULL_PTS, 0.21);
 const COMMON_CROWN_D = buildSmoothClosedPath(COMMON_CROWN_PTS, 0.2);
 const COMMON_ROOT_D = buildSmoothClosedPath(COMMON_ROOT_PTS, 0.21);
 const COMMON_CERVICAL_D = buildSmoothClosedPath(COMMON_CERVICAL_PTS, 0.2);
+
+// Едва заметные вертикальные валики сохраняют гладкую лабиальную поверхность,
+// но убирают ощущение плоской пиктограммы.
+const LABIAL_RIDGE_PATHS = [
+  'M-24 -2C-27 24 -27 54 -23 77',
+  'M6 -6C3 26 3 58 5 91',
+  'M27 -1C31 24 32 51 28 75',
+];
 
 type ToothZone = 'center' | 'top' | 'bottom' | 'left' | 'right';
 
@@ -600,7 +606,6 @@ export default function Tooth11() {
             {!tooth11Diagnozis.implant && !tooth11Diagnozis.apex && !tooth11Diagnozis.shaper && (
               <>
                 <path d={COMMON_CROWN_D} fill={CROWN_BASE_FILL} stroke="none" />
-                <path d={COMMON_CHAMBER_PINK_D} fill={CHAMBER_SOFT_PINK_FILL} stroke="none" />
               </>
             )}
             {!isImplantLike && !tooth11Diagnozis.abutment && (
@@ -677,6 +682,19 @@ export default function Tooth11() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+              <g className="labial-ridges" pointerEvents="none">
+                {LABIAL_RIDGE_PATHS.map((d) => (
+                  <path
+                    key={d}
+                    d={d}
+                    fill="none"
+                    stroke="#cbd5e1"
+                    strokeWidth="0.65"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </g>
             </g>
           )}
 

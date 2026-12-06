@@ -4,6 +4,7 @@ import {
   setAllTeeth,
   setDataDiagnozes,
   setToothDiagnoze,
+  setToothDiagnozeNew,
   setPerioDiagnoze,
   setPerioDeepZond,
   setSelectedTooth,
@@ -10891,6 +10892,12 @@ const ACTION_HANDLERS = {
       changeDia: action.payload,
     }),
   },
+  [setToothDiagnozeNew.toString()]: {
+    next: (state: any, action: any) => ({
+      ...state,
+      teethDiagnozes: action.payload,
+    }),
+  },
   [setDataDiagnozes.toString()]: {
     next: (state: any, action: any) => ({
       ...state,
@@ -15723,6 +15730,7 @@ export {
   setAllTeeth,
   setDataDiagnozes,
   setToothDiagnoze,
+  setToothDiagnozeNew,
   setPerioDiagnoze,
   setPerioDeepZond,
   setDiagnosis,

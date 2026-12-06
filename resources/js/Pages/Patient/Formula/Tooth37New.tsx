@@ -216,7 +216,7 @@ export default function Tooth37({ className = '', tDia = {} }: Tooth37Props) {
             <path
               className="st22 target"
               d="M 40,52 C 49,46 71,46 80,52 L 77,86 L 68,86 L 75,162 L 70,163 L 59,98 L 48,163 L 43,162 L 51,86 L 42,86 Z"
-              fill="#fff1f2"
+              fill="transparent"
             />
 
             <g

@@ -60,12 +60,13 @@ interface ZoneConfig {
   d: string;
 }
 
-// Округлый силуэт верхнего вида с плавным нижним контуром как на эталоне
+// Верхний первый премоляр: более угловатая, слегка шестигранная площадка, чем
+// у 15, с выраженной щёчной половиной.
 const TOP_OUTER_D =
-  'M-34 -37C-15 -49 16 -49 35 -37C48 -22 48 12 35 28C22 44 9 48 0 48C-9 48 -22 44 -35 28C-48 12 -48 -22 -34 -37Z';
+  'M-37 -31C-25 -45 -9 -49 1 -42C11 -49 28 -45 38 -31C47 -17 45 9 34 25C22 40 8 45 0 45C-9 45 -23 40 -35 25C-45 9 -47 -17 -37 -31Z';
 
 const TOP_INNER_FIELD_D =
-  'M-26 -29C-11 -38 12 -38 27 -29C37 -17 37 9 27 22C17 34 7 37 0 37C-7 37 -17 34 -27 22C-37 9 -37 -17 -26 -29Z';
+  'M-28 -23C-19 -35 -7 -38 1 -32C9 -38 20 -35 29 -23C37 -12 35 7 26 19C17 31 6 35 0 35C-7 35 -18 31 -27 19C-36 7 -38 -12 -28 -23Z';
 
 const TOP_ZONES_NEW: ZoneConfig[] = [
   {
@@ -95,16 +96,26 @@ const TOP_ZONES_NEW: ZoneConfig[] = [
   },
 ];
 
-// Мягкая дуговая фиссура по центру
-const FISSURE_PATHS_NEW = ['M-21 1C-7 -3 7 -3 21 1'];
+// Центральная борозда соединяет две ямки, а короткие ветви подчёркивают более
+// угловатые треугольные гребни первого премоляра.
+const FISSURE_PATHS_NEW = [
+  'M-22 1C-13 -4 -5 -3 0 1C6 -3 14 -4 22 1',
+  'M0 1C-3 -7 0 -14 6 -21',
+  'M0 1C3 8 0 16 -5 22',
+];
 
-// Боковой вид: куполообразный верх и мягкое сужение к нижнему краю как на эталоне
+// Боковой вид: щёчный бугорок немного выше, нёбный короче; коронка менее
+// округлая, чем у второго премоляра.
 const COMMON_CROWN_D =
-  'M-43 16C-40 -2 -18 -7 0 -7C18 -7 40 -2 43 16C48 39 45 69 32 87C20 102 9 107 0 107C-9 107 -20 102 -32 87C-45 69 -48 39 -43 16Z';
+  'M-44 17C-42 0 -28 -11 -13 -10C-4 -13 3 -6 8 -5C20 -10 36 -3 43 17C48 39 45 68 32 87C20 102 9 106 0 106C-9 106 -21 102 -33 87C-46 68 -49 39 -44 17Z';
 
-// Корень с разделением к апексам (без обводки по корню)
+// Частая двухкорневая форма: корни разделяются рано и расходятся умеренно.
 const COMMON_ROOT_D =
-  'M-41 12C-38 -40 -27 -96 -14 -128C-9 -138 -3 -137 -1 -125C-1 -102 -1 -80 -1 -60H1C1 -80 1 -102 1 -125C3 -137 9 -138 14 -128C27 -96 38 -40 42 12C19 -3 -18 -3 -41 12Z';
+  'M-42 13C-40 -27 -32 -83 -18 -121C-12 -134 -5 -133 -2 -120C0 -96 -1 -72 -2 -50H2C1 -72 0 -96 2 -120C5 -133 12 -134 18 -121C32 -83 40 -27 43 13C19 -2 -18 -2 -42 13Z';
+
+const ROOT_SEPARATION_RIDGE = 'M0 11C0 -28 -1 -70 0 -109';
+
+const CUSP_RIDGE_PATHS = ['M-29 20C-18 12 -7 12 1 18', 'M1 18C10 11 20 13 30 21'];
 
 const COMMON_ZONES_NEW: ZoneConfig[] = [
   {
@@ -455,6 +466,19 @@ export default function Tooth14() {
             )}
           </g>
 
+          {!isImplantLike && !tooth.abutment && (
+            <path
+              className="root-separation-ridge"
+              d={ROOT_SEPARATION_RIDGE}
+              fill="none"
+              stroke="#f4c95d"
+              strokeWidth="0.7"
+              strokeLinecap="round"
+              pointerEvents="none"
+              vectorEffect="non-scaling-stroke"
+            />
+          )}
+
           {!isProstheticOrApex && (
             <g style={{ pointerEvents: 'none' }}>
               <path d={COMMON_CROWN_D} fill={ENAMEL_OUTER_FILL} stroke="none" />
@@ -536,6 +560,19 @@ export default function Tooth14() {
                 stroke={CROWN_OUTLINE_STROKE}
                 strokeWidth="1.45"
               />
+              <g className="cusp-ridges" pointerEvents="none">
+                {CUSP_RIDGE_PATHS.map((d) => (
+                  <path
+                    key={d}
+                    d={d}
+                    fill="none"
+                    stroke="#cbd5e1"
+                    strokeWidth="0.7"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </g>
             </g>
           )}
 

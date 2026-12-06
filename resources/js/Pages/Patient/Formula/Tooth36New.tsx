@@ -191,7 +191,7 @@ export default function Tooth36({ className = '', tDia = {} }: Tooth36Props) {
               <path
                 className="target"
                 d="M 40,56 C 50,50 70,50 80,56 L 77,86 L 69,86 L 78,163 L 73,164 L 60,114 L 47,164 L 42,163 L 51,86 L 43,86 Z"
-                fill="#fff1f2"
+                fill="transparent"
               />
             )}
 

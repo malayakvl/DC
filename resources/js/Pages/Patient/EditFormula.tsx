@@ -49,6 +49,7 @@ import DetailsNew from './Partials/DetailsNew';
 import { emptyFormula } from '@/Constants';
 import { faChevronDown, faPrint } from '@fortawesome/free-solid-svg-icons';
 import { format } from 'date-fns';
+import ToothSurfaceBar from './ToothSurfaceBar';
 
 export default function EditFormula({
   patientData,
@@ -548,6 +549,7 @@ export default function EditFormula({
                                   >
                                     {msgFormula.get('formula.caries')}
                                   </span>
+                                  <ToothSurfaceBar />
                                 </li>
                                 <li
                                   className={`dia-row ${diagnozis === 'cervical_caries' ? 'active' : ''}`}

@@ -45,7 +45,6 @@ const TOP_OFFSET_Y = 0;
 
 // Цвета заливки и контуров в стиле нижнего референса
 const CROWN_BASE_FILL = '#ffffff';
-const CHAMBER_SOFT_PINK_FILL = '#fdf2f4';
 const TOP_INNER_FILL = '#fdf6e2';
 const TOP_OUTER_STROKE = '#8f8f8f';
 const CROWN_OUTLINE_STROKE = '#8f8f8f';
@@ -74,31 +73,32 @@ function buildSmoothClosedPath(points: Pt[], tension = 0.22): string {
   return `${d} Z`;
 }
 
-// Верхний вид (окклюзионный): мягкий овал клыка
+// Верхний вид клыка: слегка ромбовидный профиль с более выраженной средней
+// лабиальной долей, а не симметричный овал резца.
 const TOP_OUTLINE_POINTS: Pt[] = [
-  [0, -35],
-  [23, -30],
-  [38, -12],
-  [37, 13],
-  [20, 31],
-  [0, 37],
-  [-21, 31],
-  [-38, 12],
-  [-38, -13],
-  [-22, -30],
+  [0, -37],
+  [24, -31],
+  [40, -11],
+  [38, 14],
+  [21, 33],
+  [0, 40],
+  [-22, 32],
+  [-40, 12],
+  [-39, -14],
+  [-23, -32],
 ];
 
 const TOP_DENTIN_POINTS: Pt[] = [
-  [0, -27],
-  [18, -23],
-  [30, -9],
-  [29, 10],
-  [15, 24],
-  [0, 29],
-  [-16, 24],
-  [-29, 9],
-  [-29, -10],
-  [-17, -23],
+  [0, -29],
+  [18, -24],
+  [31, -9],
+  [30, 10],
+  [16, 25],
+  [0, 31],
+  [-17, 25],
+  [-30, 9],
+  [-30, -11],
+  [-18, -24],
 ];
 
 const TOP_VINIR_POINTS: Pt[] = [
@@ -114,52 +114,51 @@ const TOP_VINIR_POINTS: Pt[] = [
   [-28, -39],
 ];
 
-// Боковой вид: высокий корень клыка + коронка с клыковым выступом снизу
+// Боковой вид: массивная, выпуклая коронка и самая длинная одиночная корневая
+// часть во фронтальной группе. Вершина смещена, чтобы скаты бугорка не были
+// одинаковыми по длине.
 const COMMON_FULL_POINTS: Pt[] = [
-  [-35, -214],
-  [-15, -212],
-  [3, -158],
+  [-37, -218],
+  [-17, -216],
+  [3, -160],
   [16, -92],
   [31, -24],
   [44, 22],
   [43, 56],
-  [24, 77],
-  [1, 93],
+  [26, 76],
+  [5, 96],
   [-19, 82],
   [-37, 58],
   [-44, 24],
-  [-46, -38],
-  [-44, -126],
+  [-46, -40],
+  [-44, -128],
 ];
 
 const COMMON_CROWN_POINTS: Pt[] = [
-  [-33, -24],
-  [-7, -33],
+  [-34, -25],
+  [-8, -34],
   [17, -28],
-  [33, -14],
+  [34, -13],
   [42, 18],
   [41, 53],
-  [23, 74],
-  [1, 89],
+  [24, 75],
+  [5, 92],
   [-18, 79],
   [-35, 55],
   [-41, 21],
 ];
 
-// Светло-розовая заливка в центре коронки вокруг канала (как на нижнем ряду)
-const COMMON_CHAMBER_PINK_D = 'M-14 -12C-6 -16 6 -16 12 -10L9 26C4 30 -5 30 -10 26Z';
-
 const COMMON_ROOT_POINTS: Pt[] = [
-  [-35, -214],
-  [-15, -212],
-  [3, -158],
+  [-37, -218],
+  [-17, -216],
+  [3, -160],
   [16, -92],
   [31, -24],
   [16, -29],
   [-8, -34],
   [-34, -25],
-  [-43, -38],
-  [-44, -126],
+  [-43, -40],
+  [-44, -128],
 ];
 
 const COMMON_CERVICAL_POINTS: Pt[] = [
@@ -179,6 +178,8 @@ const COMMON_FULL_D = buildSmoothClosedPath(COMMON_FULL_POINTS, 0.21);
 const COMMON_CROWN_D = buildSmoothClosedPath(COMMON_CROWN_POINTS, 0.22);
 const COMMON_ROOT_D = buildSmoothClosedPath(COMMON_ROOT_POINTS, 0.21);
 const COMMON_CERVICAL_D = buildSmoothClosedPath(COMMON_CERVICAL_POINTS, 0.2);
+
+const LABIAL_RIDGE_PATH = 'M1 -26C5 5 6 42 5 75';
 
 type ToothZone = 'center' | 'top' | 'bottom' | 'left' | 'right';
 
@@ -521,7 +522,6 @@ export default function Tooth13() {
             {!tooth13Diagnozis.implant && !tooth13Diagnozis.apex && !tooth13Diagnozis.shaper && (
               <>
                 <path d={COMMON_CROWN_D} fill={CROWN_BASE_FILL} stroke="none" />
-                <path d={COMMON_CHAMBER_PINK_D} fill={CHAMBER_SOFT_PINK_FILL} stroke="none" />
               </>
             )}
             {!isImplantLike && !tooth13Diagnozis.abutment && (
@@ -544,7 +544,7 @@ export default function Tooth13() {
             />
             <path
               className={`st22 target part ${tooth13Diagnozis.channel_class || ''} ${tooth13Diagnozis.pulpit ? 'pulpit' : ''} ${tooth13Diagnozis.periodontit ? 'periodontit' : ''} top-sealed-part`}
-              d="M-33 -204 L-24 -122 L-16 -122 L-30 -204 Z"
+              d="M-36 -212 L-24 -122 L-16 -122 L-30 -212 Z"
             />
             <PeriodontitStage13 />
           </g>
@@ -585,6 +585,16 @@ export default function Tooth13() {
           {!isProstheticOrApex && (
             <g className="toutline">
               <path className="st46" d={COMMON_CROWN_D} fill="none" stroke={CROWN_OUTLINE_STROKE} />
+              <path
+                className="labial-ridge"
+                d={LABIAL_RIDGE_PATH}
+                fill="none"
+                stroke="#cbd5e1"
+                strokeWidth="0.85"
+                strokeLinecap="round"
+                pointerEvents="none"
+                vectorEffect="non-scaling-stroke"
+              />
             </g>
           )}
 

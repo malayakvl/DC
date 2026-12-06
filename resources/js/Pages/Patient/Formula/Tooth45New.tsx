@@ -1,6 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { setToothDiagnoze, setSelectedToothNumber, setChangeDia } from '../../../Redux/Formula';
+import {
+  setToothDiagnoze,
+  setToothDiagnozeNew,
+  setSelectedToothNumber,
+  setChangeDia,
+} from '../../../Redux/Formula';
 import {
   getDiagnosisSelector,
   getSealColor1Selector,
@@ -22,6 +27,8 @@ import setupDiagnoze from '../../../lib/tFunctions';
 import PeriodontitStage45 from './periodontit45';
 import { excludeToothEffect } from '../../../Constants';
 
+type ToothZone = 'top' | 'right' | 'bottom' | 'left' | 'center';
+
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (45-й зуб)
 // ============================================================================
@@ -32,80 +39,93 @@ const TOP_Y = 915;
 const COMMON_Y = 1114;
 const ARC_ANGLE = 7;
 
-const COMMON_SCALE_X = 1.29; // ширина бокового вида (1 = базовый размер)
-const COMMON_SCALE_Y = 1.3; // высота бокового вида
-const COMMON_OFFSET_X = -10; // горизонтальный сдвиг бокового вида (px)
-const COMMON_OFFSET_Y = 0; // вертикальный сдвиг бокового вида (px)
+const COMMON_SCALE_X = 1.29;
+const COMMON_SCALE_Y = 1.3;
+const COMMON_OFFSET_X = -18;
+const COMMON_OFFSET_Y = 10;
 
-const TOP_SCALE = 1.0; // масштаб верхнего вида
-const TOP_OFFSET_X = 10; // горизонтальный сдвиг верхнего вида (px)
-const TOP_OFFSET_Y = 0; // вертикальный сдвиг верхнего вида (px)
+const TOP_SCALE = 1.1;
+const TOP_OFFSET_X = 20;
+const TOP_OFFSET_Y = 0;
 
-// Верхний окклюзионный вид премоляра (сетка 120x120)
 const PREMOLAR_OCCLUSAL_CONTOUR =
-  'M 28,22 C 41,11 53,13 60,13 C 67,13 79,11 92,22 C 103,34 102,50 100,64 C 98,81 87,98 70,104 C 63,106 57,106 50,104 C 33,98 22,81 20,64 C 18,50 17,34 28,22 Z';
+  'M 28,24 C 37,15 50,15 58,20 C 63,22 67,21 72,18 C 82,16 93,24 97,35 C 101,46 97,58 93,67 C 91,79 84,90 74,97 C 65,103 55,104 46,99 C 35,95 27,86 23,76 C 19,66 20,54 21,44 C 21,35 23,28 28,24 Z';
 
 const PREMOLAR_OCCLUSAL_INNER =
-  'M 36,30 C 46,22 54,23 60,23 C 66,23 74,22 84,30 C 92,39 91,51 90,62 C 88,75 79,88 66,93 C 62,94 58,94 54,93 C 41,88 32,75 30,62 C 29,51 28,39 36,30 Z';
+  'M 34,31 C 42,25 51,26 57,30 C 62,32 66,31 71,29 C 79,28 87,34 89,42 C 92,50 88,59 85,66 C 83,75 77,82 69,87 C 62,92 55,92 49,88 C 41,85 34,78 31,70 C 28,62 29,52 30,44 C 30,38 31,34 34,31 Z';
 
 const PREMOLAR_FISSURES = [
-  'M 33,60 C 45,56 52,63 60,60 C 68,57 75,63 87,60',
-  'M 60,34 C 57,46 63,52 60,60',
-  'M 46,59 C 42,52 39,48 36,45',
-  'M 74,60 C 78,53 81,49 84,46',
+  'M 60,34 C 57,42 60,51 60,59',
+  'M 60,59 C 53,65 48,70 45,77',
+  'M 60,59 C 67,64 73,69 76,76',
 ];
 
-const OCCLUSAL_ZONES: { key: string; d: string }[] = [
+const OCCLUSAL_ZONES: { key: ToothZone; d: string; className: string }[] = [
   {
     key: 'top',
-    d: 'M 36,30 C 46,22 54,23 60,23 C 66,23 74,22 84,30 L 73,42 C 65,39 55,39 47,42 Z',
+    className: 'caries-top',
+    d: 'M 35,31 C 46,23 54,24 60,24 C 66,24 74,23 85,31 L 73,43 C 65,40 55,40 47,43 Z',
   },
   {
     key: 'right',
-    d: 'M 84,30 C 92,39 91,51 90,62 L 75,58 C 76,51 76,46 73,42 Z',
+    className: 'caries-right',
+    d: 'M 85,31 C 92,40 91,52 89,64 L 74,59 C 76,52 76,47 73,43 Z',
   },
   {
     key: 'bottom',
-    d: 'M 90,62 C 88,75 79,88 66,93 C 62,94 58,94 54,93 L 56,76 C 63,77 69,75 75,58 Z',
+    className: 'caries-bottom',
+    d: 'M 89,64 C 86,77 78,88 66,92 C 62,93 58,93 54,92 L 56,75 C 63,76 69,74 74,59 Z',
   },
   {
     key: 'left',
-    d: 'M 36,30 L 47,42 C 44,46 44,51 45,58 L 30,62 C 29,51 28,39 36,30 Z',
+    className: 'caries-left',
+    d: 'M 54,92 C 42,88 34,77 31,64 C 29,52 28,40 35,31 L 47,43 C 44,47 44,52 46,59 L 56,75 Z',
   },
   {
     key: 'center',
-    d: 'M 47,42 C 55,39 65,39 73,42 C 76,46 76,51 75,58 C 69,75 63,77 56,76 L 45,58 C 44,51 44,46 47,42 Z',
+    className: 'caries-center',
+    d: 'M 47,43 C 55,40 65,40 73,43 C 76,47 76,52 74,59 C 69,74 63,76 56,75 L 46,59 C 44,52 44,47 47,43 Z',
   },
 ];
 
-// Боковой вид премоляра (сетка 120x210): более узкая коронка и один длинный корень
 const PREMOLAR_CROWN_CONTOUR =
-  'M 23,22 C 33,10 49,11 57,17 C 59,19 61,19 63,17 C 71,11 87,10 97,22 C 104,34 103,52 99,67 L 94,82 C 74,90 46,90 26,82 L 21,67 C 17,52 16,34 23,22 Z';
+  'M 24,25 C 30,15 42,11 53,17 C 57,20 61,22 65,19 C 73,14 85,15 94,23 C 101,33 102,48 98,63 L 94,80 C 74,89 47,89 27,80 L 22,65 C 18,51 18,35 24,25 Z';
 
 const PREMOLAR_ROOT_CONTOUR =
-  'M 26,80 L 31,172 C 33,195 45,204 56,202 C 66,200 72,186 76,158 L 94,80 Z';
+  'M 27,79 C 28,103 30,130 34,155 C 37,179 43,196 50,203 C 55,208 61,207 66,201 C 74,190 77,174 80,153 C 84,125 88,100 93,79 Z';
 
-const PERIO_ZONES: { key: string; d: string }[] = [
+const ROOT_PULP_CONTOUR =
+  'M 45,52 C 52,47 68,47 75,53 L 71,86 C 68,117 65,151 61,178 C 60,185 57,189 54,188 C 51,187 50,183 50,177 L 49,86 Z';
+
+const PREMOLAR_RIDGE_PATHS = ['M 43,18 C 46,31 48,43 49,57', 'M 70,20 C 68,34 68,46 67,59'];
+
+const PERIO_ZONES: { key: Exclude<ToothZone, 'top'>; d: string; className: string }[] = [
   {
     key: 'left',
+    className: 'caries-left',
     d: 'M 23,22 C 17,34 17,52 21,67 L 36,61 C 34,48 34,35 37,25 Z',
   },
   {
     key: 'right',
+    className: 'caries-right',
     d: 'M 97,22 C 103,34 103,52 99,67 L 84,61 C 86,48 86,35 83,25 Z',
   },
   {
     key: 'center',
+    className: 'caries-center',
     d: 'M 37,25 C 50,20 70,20 83,25 L 84,61 C 68,66 52,66 36,61 Z',
   },
   {
     key: 'bottom',
+    className: 'caries-bottom',
     d: 'M 21,67 C 41,78 79,78 99,67 L 94,82 C 74,90 46,90 26,82 Z',
   },
 ];
 
-export default function Tooth45() {
+export default function Tooth45New() {
   const dispatch = useDispatch<any>();
+  const [isHovered, setIsHovered] = useState(false);
+
   const diagnozis = useSelector(getDiagnosisSelector);
   const subDiagnozis = useSelector(getSubDiagnosisSelector);
   const teethDiagnozis = useSelector(getTeethDiagnozisSelector);
@@ -123,42 +143,68 @@ export default function Tooth45() {
   const selectedTooth = useSelector(getActiveToothNumberSelector);
   const allTeeth = useSelector(allTeethAdultSelector);
 
-  const cycleSealColor = (part: 'top' | 'right' | 'bottom' | 'left' | 'center') => {
-    const activeKey = `seal_${part}` as const;
-    const colorKey = `seal_${part}_color` as const;
-    const palette = [sealColor1, sealColor2, sealColor3].filter(Boolean);
-    const currentColor = tooth45Diagnozis[colorKey];
-
-    const nextColor = palette.find((c) => c !== currentColor);
-    if (nextColor) {
-      tooth45Diagnozis[colorKey] = nextColor;
-      tooth45Diagnozis[activeKey] = true;
-    } else {
-      tooth45Diagnozis[activeKey] = !tooth45Diagnozis[activeKey];
-    }
+  const commitTooth45 = (nextTooth45: Record<string, any>) => {
+    dispatch(
+      setToothDiagnozeNew({
+        ...teethDiagnozis,
+        tooth45: nextTooth45,
+      })
+    );
   };
 
-  const setColordedPart = (diag: string, toothPart = '') => {
-    if (!toothPart || !teethDiagnozis?.tooth45) return;
+  const setColordedPart = (e: React.MouseEvent, diag: string, toothPart: ToothZone) => {
+    e.stopPropagation();
+    dispatch(setSelectedToothNumber(45));
 
     if (diag === 'caries') {
       const cariesKey = `caries_${toothPart}`;
-      tooth45Diagnozis[cariesKey] = !tooth45Diagnozis[cariesKey];
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      commitTooth45({
+        ...tooth45Diagnozis,
+        show: true,
+        active: true,
+        [cariesKey]: !tooth45Diagnozis[cariesKey],
+      });
+      return;
     }
 
     if (diag === 'seal') {
-      cycleSealColor(toothPart as 'top' | 'right' | 'bottom' | 'left' | 'center');
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      const activeKey = `seal_${toothPart}`;
+      const colorKey = `seal_${toothPart}_color`;
+      const palette = [sealColor1, sealColor2, sealColor3].filter(Boolean);
+      const currentColor = tooth45Diagnozis[colorKey];
+      const nextColor = palette.find((c) => c !== currentColor);
+
+      if (nextColor) {
+        commitTooth45({
+          ...tooth45Diagnozis,
+          show: true,
+          active: true,
+          [colorKey]: nextColor,
+          [activeKey]: true,
+        });
+      } else {
+        commitTooth45({
+          ...tooth45Diagnozis,
+          show: true,
+          active: true,
+          [activeKey]: !tooth45Diagnozis[activeKey],
+        });
+      }
+      return;
     }
 
     if (diag === 'wedge_shaped_defect') {
-      if (wsDefectColor && tooth45Diagnozis.wedge_shaped_defect_color !== wsDefectColor) {
-        tooth45Diagnozis.wedge_shaped_defect_color = wsDefectColor;
-      } else {
-        tooth45Diagnozis.wedge_shaped_defect_color = !tooth45Diagnozis.wedge_shaped_defect_color;
-      }
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      const nextColor =
+        wsDefectColor && tooth45Diagnozis.wedge_shaped_defect_color !== wsDefectColor
+          ? wsDefectColor
+          : !tooth45Diagnozis.wedge_shaped_defect_color;
+
+      commitTooth45({
+        ...tooth45Diagnozis,
+        show: true,
+        active: true,
+        wedge_shaped_defect_color: nextColor,
+      });
     }
   };
 
@@ -195,10 +241,16 @@ export default function Tooth45() {
   };
 
   const handleToothClick = () => {
+    const nextTeeth = {
+      ...teethDiagnozis,
+      tooth45: { ...tooth45Diagnozis },
+      ...(teethDiagnozis?.tooth85 ? { tooth85: { ...teethDiagnozis.tooth85 } } : {}),
+    };
+
     if (excludeToothEffect.indexOf(diagnozis) < 0) {
-      tooth45Diagnozis.show = !tooth45Diagnozis.show;
-      if (teethDiagnozis?.tooth85) {
-        teethDiagnozis.tooth85.show = false;
+      nextTeeth.tooth45.show = !nextTeeth.tooth45.show;
+      if (nextTeeth.tooth85) {
+        nextTeeth.tooth85.show = false;
       }
     }
 
@@ -210,7 +262,7 @@ export default function Tooth45() {
         45,
         diagnozis,
         subDiagnozis,
-        teethDiagnozis,
+        nextTeeth,
         dispatch,
         vinirColor,
         ceramicCrownColor,
@@ -223,7 +275,17 @@ export default function Tooth45() {
       return;
     }
 
-    dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+    dispatch(setToothDiagnoze(nextTeeth));
+  };
+
+  const handleHover = (hover: boolean) => {
+    if (
+      !excludeToothEffect.includes(diagnozis) &&
+      teethType === 'adult' &&
+      !tooth45Diagnozis.show
+    ) {
+      setIsHovered(hover);
+    }
   };
 
   const isAbsent = Boolean(tooth45Diagnozis.absent);
@@ -245,13 +307,15 @@ export default function Tooth45() {
     tooth45Diagnozis.zirconia_crown_color ||
     '';
 
-  const getZoneClass = (key: string) => {
-    const hasCaries = Boolean(tooth45Diagnozis[`caries_${key}`]);
-    const hasSeal = Boolean(tooth45Diagnozis[`seal_${key}`]);
-    const sealColor = tooth45Diagnozis[`seal_${key}_color`] || '';
+  const isActive = ((tooth45Diagnozis.show || allTeeth) && !isAbsent) || isHovered;
+
+  const getZoneClassName = (zone: ToothZone, baseClass: string) => {
+    const hasCaries = Boolean(tooth45Diagnozis[`caries_${zone}`]);
+    const hasSeal = Boolean(tooth45Diagnozis[`seal_${zone}`]);
+    const sealColor = tooth45Diagnozis[`seal_${zone}_color`] || '';
     return [
-      'target',
-      `caries-${key}`,
+      'st8',
+      baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       hasCaries ? 'caries-fill' : '',
       hasSeal ? `seal-fill ${sealColor}` : '',
@@ -276,8 +340,10 @@ export default function Tooth45() {
 
       <g
         id="TH-45"
-        className={`f-tooth-init ${(tooth45Diagnozis.show || allTeeth) && !isAbsent ? 'f-tooth-active' : ''} ${teethType}`}
+        className={`f-tooth-init ${isActive ? 'f-tooth-active' : ''} ${teethType}`}
         onClick={handleToothClick}
+        onMouseEnter={() => handleHover(true)}
+        onMouseLeave={() => handleHover(false)}
       >
         <g
           className={`underlay ${selectedTooth === 45 ? 'selected' : ''}`}
@@ -291,7 +357,6 @@ export default function Tooth45() {
           />
         </g>
 
-        {/* ВЕРХНИЙ ОККЛЮЗИОННЫЙ ВИД */}
         <g
           className="top-view"
           transform={topTransform}
@@ -302,13 +367,19 @@ export default function Tooth45() {
           {!isImplant && !isShaper && !isStump && (
             <>
               <path
-                className={`change-color1 ${tooth45Diagnozis.change_color ? 'diagnoze' : ''}`}
+                className={`stroke-t-color ${tooth45Diagnozis.change_color ? 'diagnoze-opacity' : ''}`}
                 d={PREMOLAR_OCCLUSAL_CONTOUR}
                 fill="#ffffff"
-                stroke="#8c939d"
+                stroke="#c3cad5"
                 strokeWidth="1.4"
               />
-              <path d={PREMOLAR_OCCLUSAL_INNER} fill="#fffbeb" stroke="#e5e7eb" strokeWidth="0.8" />
+              <path
+                d={PREMOLAR_OCCLUSAL_INNER}
+                fill="#fffbeb"
+                stroke="#e5e7eb"
+                strokeWidth="0.8"
+                className={tooth45Diagnozis.change_color ? 'change-color-dia' : ''}
+              />
             </>
           )}
 
@@ -355,15 +426,13 @@ export default function Tooth45() {
 
           {!isImplant && !isShaper && !isStump && !isAbutment && (
             <g className="header caries-filling">
-              {OCCLUSAL_ZONES.map(({ key, d }) => (
-                <g
+              {OCCLUSAL_ZONES.map(({ key, d, className }) => (
+                <path
                   key={key}
-                  className="caries-filling"
-                  onClick={() => setColordedPart(diagnozis, key)}
-                >
-                  <path d={d} fill="transparent" />
-                  <path className={getZoneClass(key)} d={d} fill="transparent" />
-                </g>
+                  className={getZoneClassName(key, className)}
+                  d={d}
+                  onClick={(e) => setColordedPart(e, diagnozis, key)}
+                />
               ))}
             </g>
           )}
@@ -412,9 +481,7 @@ export default function Tooth45() {
           )}
         </g>
 
-        {/* БОКОВОЙ ВИД (КОРОНКА + ОДИН ДЛИННЫЙ КОРЕНЬ) */}
         <g
-          id="TH_45"
           className="common-view"
           transform={commonTransform}
           style={{ visibility: isAbsent ? 'hidden' : 'inherit' }}
@@ -424,14 +491,16 @@ export default function Tooth45() {
           <g className="dentin">
             {!isImplant && !isShaper && (
               <path
-                className={` ${tooth45Diagnozis.change_color ? 'diagnoze' : ''}`}
+                className={`stroke-t-color ${tooth45Diagnozis.change_color ? 'diagnoze' : ''}`}
                 d={PREMOLAR_CROWN_CONTOUR}
                 fill="#ffffff"
+                fillOpacity={tooth45Diagnozis.change_color ? 0.5 : 1}
+                stroke="#c3cad5"
               />
             )}
             {!isImplant && !isAbutment && !isShaper && (
               <path
-                className={`change-color ${tooth45Diagnozis.change_color ? 'diagnoze' : ''}`}
+                className={`change-color ${tooth45Diagnozis.change_color ? 'change-color-dia' : ''}`}
                 d={PREMOLAR_ROOT_CONTOUR}
                 fill="#fde68a"
               />
@@ -444,8 +513,8 @@ export default function Tooth45() {
                 className={`target top ${tooth45Diagnozis.channel_class || ''} ${
                   tooth45Diagnozis.pulpit ? 'pulpit' : ''
                 } ${tooth45Diagnozis.periodontit ? 'periodontit' : ''}`}
-                d="M 46,52 C 53,47 67,47 74,52 L 71,86 L 63,174 L 57,174 L 49,86 Z"
-                fill="#fff1f2"
+                d={ROOT_PULP_CONTOUR}
+                fill="white"
               />
             )}
             <PeriodontitStage45 />
@@ -530,7 +599,20 @@ export default function Tooth45() {
 
           {!isStump && !isAbutment && !isImplant && !isShaper && (
             <g className="toutline">
-              <path d={PREMOLAR_CROWN_CONTOUR} fill="none" stroke="#8c939d" strokeWidth="1.4" />
+              <path d={PREMOLAR_CROWN_CONTOUR} fill="none" stroke="#c3cad5" strokeWidth="1.4" />
+              <g className="cusp-ridges" pointerEvents="none">
+                {PREMOLAR_RIDGE_PATHS.map((d) => (
+                  <path
+                    key={d}
+                    d={d}
+                    fill="none"
+                    stroke="#cbd5e1"
+                    strokeWidth="0.75"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </g>
             </g>
           )}
 
@@ -575,15 +657,13 @@ export default function Tooth45() {
 
           {!isStump && !isAbutment && !isImplant && !isShaper && (
             <g className="header caries-filling">
-              {PERIO_ZONES.map(({ key, d }) => (
-                <g
+              {PERIO_ZONES.map(({ key, d, className }) => (
+                <path
                   key={key}
-                  className={`caries-filling ${key === 'bottom' ? 'bottom' : ''}`}
-                  onClick={() => setColordedPart(diagnozis, key)}
-                >
-                  <path d={d} fill="transparent" />
-                  <path className={getZoneClass(key)} d={d} fill="transparent" />
-                </g>
+                  className={getZoneClassName(key, className)}
+                  d={d}
+                  onClick={(e) => setColordedPart(e, diagnozis, key)}
+                />
               ))}
             </g>
           )}

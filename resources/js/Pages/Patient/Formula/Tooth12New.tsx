@@ -44,7 +44,6 @@ const TOP_OFFSET_X = 0;
 const TOP_OFFSET_Y = 0;
 
 const CROWN_BASE_FILL = '#ffffff';
-const CHAMBER_SOFT_PINK_FILL = '#fdf2f4';
 const TOP_INNER_FILL = '#fdf6e2';
 const CROWN_OUTLINE_STROKE = '#8f8f8f';
 
@@ -75,95 +74,95 @@ function buildSmoothClosedPath(points: Pt[], tension = 0.22): string {
   return `${d} Z`;
 }
 
-// Верхний вид: компактный боковой резец с плавным сужением к нёбному краю
+// Верхний вид: боковой резец уже 11, но с более округлым периметром и мягко
+// сглаженным дистальным участком.
 const TOP_OUTLINE_PTS: Pt[] = [
-  [0, -24],
-  [20, -22],
+  [0, -25],
+  [20, -23],
   [33, -12],
-  [30, 1],
-  [17, 12],
-  [10, 23],
-  [0, 28],
-  [-10, 23],
-  [-17, 11],
-  [-27, 1],
+  [31, 2],
+  [18, 13],
+  [10, 24],
+  [0, 29],
+  [-10, 24],
+  [-18, 12],
+  [-28, 1],
   [-32, -12],
-  [-20, -22],
+  [-20, -23],
 ];
 
 const TOP_DENTIN_PTS: Pt[] = [
-  [0, -17],
-  [15, -16],
-  [25, -8],
-  [23, 2],
-  [13, 10],
-  [8, 18],
-  [0, 22],
-  [-8, 18],
-  [-13, 9],
-  [-21, 1],
-  [-25, -8],
-  [-15, -16],
+  [0, -18],
+  [15, -17],
+  [26, -8],
+  [24, 2],
+  [14, 11],
+  [8, 19],
+  [0, 23],
+  [-8, 19],
+  [-14, 10],
+  [-22, 1],
+  [-26, -8],
+  [-15, -17],
 ];
 
 const TOP_VINIR_PTS: Pt[] = [
-  [0, -25],
-  [21, -23],
+  [0, -26],
+  [21, -24],
   [34, -13],
   [33, -7],
-  [17, -15],
-  [0, -16],
-  [-17, -15],
+  [18, -15],
+  [0, -17],
+  [-18, -15],
   [-33, -7],
   [-34, -13],
-  [-21, -23],
+  [-21, -24],
 ];
 
-// Боковой вид: корень + коронка бокового резца с чётким верхним контуром
+// Боковой вид: коронка меньше и круглее 11, а один корень относительно длинный
+// и тонкий, с едва заметным смещением у верхушки.
 const COMMON_FULL_PTS: Pt[] = [
-  [-22, -152],
-  [-8, -154],
-  [3, -104],
-  [12, -52],
+  [-23, -158],
+  [-10, -160],
+  [1, -110],
+  [11, -55],
   [21, -4],
   [29, 36],
-  [31, 68],
-  [23, 81],
-  [1, 85],
-  [-21, 80],
-  [-30, 62],
-  [-32, 18],
-  [-34, -36],
-  [-31, -98],
+  [31, 67],
+  [23, 80],
+  [1, 84],
+  [-20, 79],
+  [-29, 60],
+  [-31, 18],
+  [-33, -37],
+  [-30, -101],
 ];
 
 const COMMON_CROWN_PTS: Pt[] = [
-  [-27, -7],
-  [-8, -12],
-  [10, -10],
+  [-28, -8],
+  [-10, -13],
+  [9, -11],
   [21, -4],
   [28, 35],
   [30, 66],
-  [22, 78],
-  [1, 82],
-  [-19, 77],
+  [22, 79],
+  [1, 83],
+  [-19, 78],
   [-28, 59],
   [-30, 18],
 ];
 
-const COMMON_CHAMBER_PINK_D = 'M-11 -4C-5 -7 4 -7 9 -2L7 26C3 29 -4 29 -8 26Z';
-
 const COMMON_ROOT_PTS: Pt[] = [
-  [-22, -152],
-  [-8, -154],
-  [3, -104],
-  [12, -52],
+  [-23, -158],
+  [-10, -160],
+  [1, -110],
+  [11, -55],
   [21, -4],
-  [10, -9],
-  [-8, -12],
-  [-27, -6],
-  [-34, -36],
-  [-31, -98],
+  [9, -11],
+  [-10, -13],
+  [-28, -8],
+  [-33, -37],
+  [-30, -101],
 ];
 
 const COMMON_CERVICAL_PTS: Pt[] = [
@@ -183,6 +182,8 @@ const COMMON_FULL_D = buildSmoothClosedPath(COMMON_FULL_PTS, 0.21);
 const COMMON_CROWN_D = buildSmoothClosedPath(COMMON_CROWN_PTS, 0.23);
 const COMMON_ROOT_D = buildSmoothClosedPath(COMMON_ROOT_PTS, 0.21);
 const COMMON_CERVICAL_D = buildSmoothClosedPath(COMMON_CERVICAL_PTS, 0.2);
+
+const LABIAL_RIDGE_PATHS = ['M-16 -2C-19 19 -19 45 -16 66', 'M15 -2C19 18 20 45 17 66'];
 
 type ToothZone = 'center' | 'top' | 'bottom' | 'left' | 'right';
 
@@ -599,7 +600,6 @@ export default function Tooth12() {
             {!tooth12Diagnozis.implant && !tooth12Diagnozis.apex && !tooth12Diagnozis.shaper && (
               <>
                 <path d={COMMON_CROWN_D} fill={CROWN_BASE_FILL} stroke="none" />
-                <path d={COMMON_CHAMBER_PINK_D} fill={CHAMBER_SOFT_PINK_FILL} stroke="none" />
               </>
             )}
             {!isImplantLike && !tooth12Diagnozis.abutment && (
@@ -676,6 +676,19 @@ export default function Tooth12() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
               />
+              <g className="labial-ridges" pointerEvents="none">
+                {LABIAL_RIDGE_PATHS.map((d) => (
+                  <path
+                    key={d}
+                    d={d}
+                    fill="none"
+                    stroke="#cbd5e1"
+                    strokeWidth="0.6"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
+              </g>
             </g>
           )}
 

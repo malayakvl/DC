@@ -47,13 +47,11 @@ const TOP_OFFSET_Y = -10; // вертикальный сдвиг верхнег�
 
 // Правая половина верхнего вида клыка (сетка 120x120, ось симметрии x = 60):
 // каплевидный силуэт как на референсе (более узкий верхний полюс, плавно расширяющийся к центру и округлый снизу)
-const HALF_CONTOUR_RIGHT =
-  'M 60,14 C 69,14 78,24 85,38 C 92,52 94,68 88,82 C 82,95 72,103 60,103';
+const HALF_CONTOUR_RIGHT = 'M 60,14 C 69,14 78,24 85,38 C 92,52 94,68 88,82 C 82,95 72,103 60,103';
 
 const HALF_CONTOUR_CLOSED = `${HALF_CONTOUR_RIGHT} L 60,14 Z`;
 
-const HALF_INNER_RIGHT =
-  'M 60,24 C 67,24 74,32 79,44 C 84,55 85,68 80,79 C 75,89 68,94 60,94';
+const HALF_INNER_RIGHT = 'M 60,24 C 67,24 74,32 79,44 C 84,55 85,68 80,79 C 75,89 68,94 60,94';
 
 const HALF_INNER_CLOSED = `${HALF_INNER_RIGHT} L 60,24 Z`;
 
@@ -84,8 +82,7 @@ const RIGHT_ZONES: { key: 'top' | 'right' | 'bottom' | 'center'; d: string }[] =
 const CANINE_CROWN =
   'M 21,42 C 26,27 38,16 52,11 C 57,9.5 62,10 67,13 C 79,20 92,31 98,44 C 103,55 102,68 97,79 L 92,87 C 72,94 48,94 28,87 L 23,79 C 18,67 17,54 21,42 Z';
 
-const CANINE_ROOT =
-  'M 28,85 L 32,185 C 34,210 45,222 57,221 C 68,220 75,205 79,173 L 92,85 Z';
+const CANINE_ROOT = 'M 28,85 L 32,185 C 34,210 45,222 57,221 C 68,220 75,205 79,173 L 92,85 Z';
 
 const PERIO_ZONES: { key: 'left' | 'right' | 'center' | 'bottom'; d: string }[] = [
   {
@@ -462,7 +459,7 @@ export default function Tooth33() {
                   tooth33Diagnozis.pulpit ? 'pulpit' : ''
                 } ${tooth33Diagnozis.periodontit ? 'periodontit' : ''}`}
                 d="M 52,46 C 56,42 64,42 68,46 L 66,87 L 62,199 L 57,199 L 53,87 Z"
-                fill="#fff1f2"
+                fill="transparent"
               />
             )}
             <PeriodontitStage34 />

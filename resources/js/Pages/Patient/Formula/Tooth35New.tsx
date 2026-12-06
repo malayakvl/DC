@@ -449,7 +449,7 @@ export default function Tooth35() {
                   tooth35Diagnozis.pulpit ? 'pulpit' : ''
                 } ${tooth35Diagnozis.periodontit ? 'periodontit' : ''}`}
                 d="M 46,52 C 53,47 67,47 74,52 L 71,86 L 63,174 L 57,174 L 49,86 Z"
-                fill="#fff1f2"
+                fill="transparent"
               />
             )}
             <PeriodontitStage35 />

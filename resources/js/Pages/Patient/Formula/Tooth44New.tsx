@@ -41,19 +41,22 @@ const TOP_SCALE = 1.1; // масштаб верхнего вида
 const TOP_OFFSET_X = 19; // горизонтальный сдвиг верхнего вида (px)
 const TOP_OFFSET_Y = 0; // вертикальный сдвиг верхнего вида (px)
 
-// Верхний окклюзионный вид 44-го премоляра (сетка 120x120)
+// Нижний первый премоляр: компактная ромбовидная жевательная поверхность,
+// крупный щёчный бугорок и небольшой нефункциональный язычный бугорок.
 const PREMOLAR_OCCLUSAL_CONTOUR =
-  'M 29,24 C 41,13 53,15 60,15 C 67,15 79,13 91,24 C 101,35 100,50 98,64 C 96,80 86,96 69,102 C 63,104 57,104 51,102 C 34,96 24,80 22,64 C 20,50 19,35 29,24 Z';
+  'M 23,57 C 30,43 41,28 55,14 C 59,10 63,11 67,17 C 76,31 89,44 96,56 C 86,68 75,79 65,90 C 61,94 58,94 55,90 C 44,78 32,67 23,57 Z';
 
 const PREMOLAR_OCCLUSAL_INNER =
-  'M 37,31 C 46,24 54,25 60,25 C 66,25 74,24 83,31 C 90,39 90,51 88,61 C 86,74 78,86 66,91 C 62,92 58,92 54,91 C 42,86 34,74 32,61 C 30,51 30,39 37,31 Z';
+  'M 31,57 C 37,45 46,34 56,23 C 59,20 61,20 64,24 C 72,35 81,45 88,56 C 79,65 70,74 63,82 C 61,85 59,85 57,82 C 48,73 39,65 31,57 Z';
 
+// Центральная борозда обходит поперечный гребень, который соединяет оба бугорка.
 const PREMOLAR_FISSURES = [
-  'M 35,59 C 46,56 53,62 60,59 C 67,56 74,62 85,59',
-  'M 60,35 C 57,46 62,52 60,59',
-  'M 47,58 C 43,52 40,48 37,46',
-  'M 73,59 C 77,52 80,49 83,46',
+  'M 33,59 C 41,55 49,55 56,59',
+  'M 64,59 C 71,59 78,57 86,54',
+  'M 35,60 C 39,64 43,67 47,71',
 ];
+
+const TRANSVERSE_RIDGE_PATH = 'M 60,29 C 58,40 59,50 60,59 C 61,67 61,73 60,79';
 
 const OCCLUSAL_ZONES: { key: string; d: string }[] = [
   {
@@ -78,12 +81,17 @@ const OCCLUSAL_ZONES: { key: string; d: string }[] = [
   },
 ];
 
-// Боковой вид 44-го премоляра (сетка 120x215): компактная коронка и один длинный корень
+// Щечный силуэт: высокий щёчный бугорок над длинным единым корнем.
 const PREMOLAR_CROWN_CONTOUR =
-  'M 25,23 C 35,12 49,13 57,18 C 59,20 61,20 63,18 C 71,13 85,12 95,23 C 102,34 101,51 97,66 L 92,80 C 73,88 47,88 28,80 L 23,66 C 19,51 18,34 25,23 Z';
+  'M 23,33 C 29,24 39,18 50,14 C 55,9 60,8 65,15 C 72,23 84,24 94,31 C 101,42 101,53 97,65 L 92,79 C 73,88 48,88 29,79 L 23,65 C 18,53 17,42 23,33 Z';
 
 const PREMOLAR_ROOT_CONTOUR =
-  'M 28,78 L 33,174 C 35,197 46,207 57,205 C 67,203 73,189 77,160 L 92,78 Z';
+  'M 29,78 C 30,104 32,132 36,158 C 40,185 46,204 53,213 C 56,217 60,217 64,212 C 71,200 75,181 78,158 C 82,130 87,102 92,78 Z';
+
+const ROOT_PULP_CONTOUR =
+  'M 47,51 C 53,45 66,45 72,52 L 69,84 C 66,118 63,153 60,182 C 59,191 57,196 55,196 C 52,195 51,190 51,181 L 50,84 Z';
+
+const BUCCAL_RIDGE_PATH = 'M 58,16 C 56,31 57,45 58,60';
 
 const PERIO_ZONES: { key: string; d: string }[] = [
   {
@@ -309,7 +317,7 @@ export default function Tooth44() {
                 className={`${tooth44Diagnozis.change_color ? 'diagnoze' : ''}`}
                 d={PREMOLAR_OCCLUSAL_CONTOUR}
                 fill="#ffffff"
-                stroke="#8c939d"
+                stroke="#c5c8cd"
                 strokeWidth="1.4"
               />
               <path d={PREMOLAR_OCCLUSAL_INNER} fill="#fffbeb" stroke="#e5e7eb" strokeWidth="0.8" />
@@ -351,7 +359,7 @@ export default function Tooth44() {
             <path
               d={PREMOLAR_OCCLUSAL_CONTOUR}
               fill="none"
-              stroke="#eab308"
+              stroke="#c3cad5"
               strokeWidth="4"
               strokeOpacity="0.6"
             />
@@ -399,6 +407,14 @@ export default function Tooth44() {
 
           {!isImplant && !isShaper && !isStump && !isAbutment && (
             <g className="fissures" style={{ pointerEvents: 'none' }}>
+              <path
+                d={TRANSVERSE_RIDGE_PATH}
+                fill="none"
+                stroke="#e5e7eb"
+                strokeWidth="1.1"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
               {PREMOLAR_FISSURES.map((d, idx) => (
                 <path
                   key={idx}
@@ -448,8 +464,8 @@ export default function Tooth44() {
                 className={`target top ${tooth44Diagnozis.channel_class || ''} ${
                   tooth44Diagnozis.pulpit ? 'pulpit' : ''
                 } ${tooth44Diagnozis.periodontit ? 'periodontit' : ''}`}
-                d="M 47,52 C 54,47 66,47 73,52 L 70,84 L 63,178 L 57,178 L 50,84 Z"
-                fill="#fff1f2"
+                d={ROOT_PULP_CONTOUR}
+                fill="#fff"
               />
             )}
             <PeriodontitStage44 />
@@ -534,7 +550,16 @@ export default function Tooth44() {
 
           {!isStump && !isAbutment && !isImplant && !isShaper && (
             <g className="toutline">
-              <path d={PREMOLAR_CROWN_CONTOUR} fill="none" stroke="#8c939d" strokeWidth="1.4" />
+              <path d={PREMOLAR_CROWN_CONTOUR} fill="none" stroke="#c3cad5" strokeWidth="1.4" />
+              <path
+                className="cusp-ridge"
+                d={BUCCAL_RIDGE_PATH}
+                fill="none"
+                stroke="#cbd5e1"
+                strokeWidth="0.75"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
             </g>
           )}
 

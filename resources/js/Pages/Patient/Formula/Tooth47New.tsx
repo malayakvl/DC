@@ -1,48 +1,64 @@
-import React from 'react';
+import React, { useState } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { setToothDiagnoze, setSelectedToothNumber, setChangeDia } from '../../../Redux/Formula';
+import {
+  getDiagnosisSelector,
+  getSealColor1Selector,
+  getSealColor2Selector,
+  getSealColor3Selector,
+  getSubDiagnosisSelector,
+  getTeethDiagnozisSelector,
+  getSealServicalColorSelector,
+  getVinirColorSelector,
+  getCeramicCrownColorSelector,
+  getCeramicMCrownColorSelector,
+  getMetalicCrownColorSelector,
+  getZirconiaCrownColorSelector,
+  teethTypeSelector,
+  allTeethAdultSelector,
+  getActiveToothNumberSelector,
+} from '../../../Redux/Formula/selectors';
+import { applyToothDiagnoze } from '../../../lib/toothDiagnosisHelper';
+import { excludeToothEffect } from '../../../Constants';
 
-interface Tooth47Props {
-  className?: string | null;
-  tDia?: Record<string, any>;
-}
+type ToothZone = 'center' | 'top' | 'bottom' | 'left' | 'right';
 
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (47-й зуб)
 // ============================================================================
-const TOOTH_X = 300;
+const TOOTH_NUMBER = 47;
+const TOOTH_KEY = 'tooth47';
+
+const TOOTH_X = 307;
 const LABEL_X = 442;
 const LABEL_Y = 847;
 const TOP_Y = 880;
 const COMMON_Y = 1079;
 const UNDERLAY_Y = 1015;
 
-const TOOTH_TILT_DEG = 11; // разворот под изгиб дуги (град.)
+const TOOTH_TILT_DEG = 11;
 
-const COMMON_SCALE_X = 1.5; // ширина бокового вида
-const COMMON_SCALE_Y = 1.5; // высота бокового вида
-const COMMON_OFFSET_X = 47; // горизонтальный сдвиг бокового вида (px)
-const COMMON_OFFSET_Y = 20; // вертикальный сдвиг бокового вида (px)
+const COMMON_SCALE_X = 1.5;
+const COMMON_SCALE_Y = 1.5;
+const COMMON_OFFSET_X = 47;
+const COMMON_OFFSET_Y = 20;
 
-const TOP_SCALE = 1.5; // масштаб верхнего вида
-const TOP_OFFSET_X = 100; // горизонтальный сдвиг верхнего вида (px)
-const TOP_OFFSET_Y = 30; // вертикальный сдвиг верхнего вида (px)
+const TOP_SCALE = 1.58;
+const TOP_OFFSET_X = 105;
+const TOP_OFFSET_Y = 30;
 
-// Верхній оклюзійний вигляд (120x120)
 const OCCLUSAL_CONTOUR =
-  'M 26,18 C 38,9 51,14 60,12 C 69,14 82,9 94,18 C 106,29 104,47 108,60 C 104,73 106,91 94,102 C 82,111 69,106 60,108 C 51,106 38,111 26,102 C 14,91 16,73 12,60 C 16,47 14,29 26,18 Z';
+  'M 24,24 C 32,18 43,18 51,20 C 57,22 63,22 69,20 C 78,18 88,20 95,27 L 98,53 C 100,61 99,73 94,82 C 89,90 81,95 71,96 C 65,98 59,98 53,96 C 43,98 33,95 26,88 L 20,67 C 18,58 19,43 20,34 C 20,30 21,27 24,24 Z';
 
 const OCCLUSAL_INNER_FIELD =
-  'M 34,28 C 44,21 53,24 60,23 C 67,24 76,21 86,28 C 95,38 93,50 96,60 C 93,70 95,82 86,92 C 76,99 67,96 60,97 C 53,96 44,99 34,92 C 25,82 27,70 24,60 C 27,50 25,38 34,28 Z';
+  'M 31,31 C 38,27 46,27 52,29 C 57,31 63,31 68,29 C 76,27 84,29 89,35 L 91,54 C 93,61 91,70 87,77 C 82,83 75,87 68,87 C 63,89 57,89 52,87 C 44,89 36,86 31,81 L 27,64 C 26,57 27,45 27,38 C 27,35 29,33 31,31 Z';
 
 const FISSURE_PATHS = [
-  'M 29,60 C 40,56 49,64 60,60 C 71,56 80,64 91,60',
-  'M 60,28 C 56,40 64,49 60,60 C 56,71 64,80 60,92',
-  'M 45,59 C 42,52 39,48 36,46',
-  'M 75,61 C 78,67 81,71 85,74',
-  'M 60,71 C 65,73 69,77 72,82',
-  'M 60,44 C 55,41 51,38 48,35',
+  'M 31,59 C 40,57 49,60 60,60 C 71,60 80,57 89,59',
+  'M 60,31 C 58,41 61,50 60,60 C 59,70 62,79 60,89',
 ];
 
-const OCCLUSAL_ZONES: { key: string; d: string; className: string }[] = [
+const OCCLUSAL_ZONES: { key: ToothZone; d: string; className: string }[] = [
   {
     key: 'top',
     className: 'caries-top',
@@ -70,14 +86,22 @@ const OCCLUSAL_ZONES: { key: string; d: string; className: string }[] = [
   },
 ];
 
-// Боковий вигляд (коронка + корені)
-const PERIO_CROWN_CONTOUR =
-  'M 19,20 C 28,9 45,10 55,16 C 58,21 62,21 65,16 C 75,10 92,9 101,20 C 110,33 108,52 103,67 L 97,82 C 76,91 44,91 23,82 L 17,67 C 12,52 10,33 19,20 Z';
+const LATERAL_CROWN_CONTOUR =
+  'M 18,26 C 24,16 38,13 50,17 C 56,21 63,21 69,17 C 81,13 95,16 101,26 C 106,38 105,53 101,66 L 96,80 C 75,89 45,89 24,80 L 19,67 C 15,53 13,38 18,26 Z';
 
-const PERIO_ROOTS_CONTOUR =
-  'M 23,80 L 28,162 C 30,178 39,184 45,178 C 50,172 53,142 59,110 C 65,142 69,172 75,177 C 81,182 89,176 92,158 L 97,80 Z';
+const LATERAL_ROOTS_CONTOUR =
+  'M 24,79 C 25,99 27,120 29,140 C 31,159 34,175 40,182 C 45,188 50,185 54,177 C 58,164 59,143 60,119 C 62,143 64,165 68,177 C 72,187 78,190 83,184 C 90,176 92,160 93,141 C 95,119 96,98 96,79 Z';
 
-const PERIO_ZONES: { key: string; d: string; className: string }[] = [
+const ROOT_PULP_CONTOUR =
+  'M 40,53 C 49,48 71,48 80,53 L 77,80 C 73,84 68,85 63,82 L 66,153 L 62,161 L 59,111 L 55,161 L 51,153 L 54,82 C 49,85 44,84 40,80 Z';
+
+const LATERAL_RIDGE_PATHS = [
+  'M 41,18 C 43,31 43,43 45,57',
+  'M 77,18 C 75,31 75,43 74,57',
+  'M 23,67 C 45,77 75,77 97,67',
+];
+
+const LATERAL_ZONES: { key: Exclude<ToothZone, 'top'>; d: string; className: string }[] = [
   {
     key: 'left',
     className: 'caries-left',
@@ -100,13 +124,165 @@ const PERIO_ZONES: { key: string; d: string; className: string }[] = [
   },
 ];
 
-export default function Tooth47({ className = '', tDia = {} }: Tooth47Props) {
-  const tooth = tDia || {};
-  const isAbsent = tooth.status === 'absent';
-  const isImplant = tooth.status === 'implant';
-  const isMiddlePart = tooth.status === 'middlepart';
-  const hasCrown = Boolean(tooth.status && tooth.status !== 'exist' && !isAbsent);
-  const perioLevel = Number(tooth.periodontitisLevel || 0);
+export default function Tooth47Clean() {
+  const dispatch = useDispatch<any>();
+  const [isHovered, setIsHovered] = useState(false);
+
+  const diagnozis = useSelector(getDiagnosisSelector);
+  const subDiagnozis = useSelector(getSubDiagnosisSelector);
+  const teethDiagnozis = useSelector(getTeethDiagnozisSelector);
+  const tooth = teethDiagnozis?.[TOOTH_KEY] || {};
+
+  const sealColor1 = useSelector(getSealColor1Selector);
+  const sealColor2 = useSelector(getSealColor2Selector);
+  const sealColor3 = useSelector(getSealColor3Selector);
+  const wsDefectColor = useSelector(getSealServicalColorSelector);
+  const vinirColor = useSelector(getVinirColorSelector);
+  const ceramicCrownColor = useSelector(getCeramicCrownColorSelector);
+  const mceramicCrownColor = useSelector(getCeramicMCrownColorSelector);
+  const metalicCrownColor = useSelector(getMetalicCrownColorSelector);
+  const zirconiaCrownColor = useSelector(getZirconiaCrownColorSelector);
+  const teethType = useSelector(teethTypeSelector);
+  const selectedTooth = useSelector(getActiveToothNumberSelector);
+  const allTeeth = useSelector(allTeethAdultSelector);
+
+  const commitToothPatch = (patch: Record<string, any>) => {
+    dispatch(
+      setToothDiagnoze({
+        ...teethDiagnozis,
+        [TOOTH_KEY]: {
+          ...tooth,
+          ...patch,
+        },
+      })
+    );
+    dispatch(setChangeDia(Math.random()));
+  };
+
+  const handleZoneClick = (e: React.MouseEvent, zone: ToothZone) => {
+    e.stopPropagation();
+    dispatch(setSelectedToothNumber(TOOTH_NUMBER));
+
+    if (diagnozis === 'caries') {
+      const key = `caries_${zone}`;
+      commitToothPatch({
+        show: true,
+        active: true,
+        [key]: !tooth[key],
+      });
+      return;
+    }
+
+    if (diagnozis === 'seal') {
+      const activeKey = `seal_${zone}`;
+      const colorKey = `seal_${zone}_color`;
+      const currentColor = tooth[colorKey];
+      const palette = [sealColor1, sealColor2, sealColor3].filter(Boolean);
+      const nextColor = palette.find((c) => c !== currentColor);
+
+      if (nextColor) {
+        commitToothPatch({
+          show: true,
+          active: true,
+          [colorKey]: nextColor,
+          [activeKey]: true,
+        });
+      } else {
+        commitToothPatch({
+          show: true,
+          active: true,
+          [activeKey]: !tooth[activeKey],
+        });
+      }
+      return;
+    }
+
+    if (diagnozis === 'wedge_shaped_defect') {
+      const nextColor =
+        tooth.wedge_shaped_defect_color !== wsDefectColor && wsDefectColor !== ''
+          ? wsDefectColor
+          : !tooth.wedge_shaped_defect_color;
+
+      commitToothPatch({
+        show: true,
+        active: true,
+        wedge_shaped_defect_color: nextColor,
+      });
+    }
+  };
+
+  const handleToothClick = () => {
+    dispatch(setSelectedToothNumber(TOOTH_NUMBER));
+
+    if (!diagnozis) {
+      const nextShow = !excludeToothEffect.includes(diagnozis) ? !tooth.show : tooth.show;
+      commitToothPatch({ show: nextShow });
+      return;
+    }
+
+    const updatedTooth = applyToothDiagnoze({
+      tooth,
+      diagnoze: diagnozis,
+      subdiagnoze: subDiagnozis,
+      dispatch,
+      vinirColor,
+      ceramicCrownColor,
+      mceramicCrownColor,
+      metalicCrownColor,
+      zirconiaCrownColor,
+      wsDefectColor,
+    });
+
+    dispatch(
+      setToothDiagnoze({
+        ...teethDiagnozis,
+        [TOOTH_KEY]: updatedTooth,
+      })
+    );
+    dispatch(setChangeDia(Math.random()));
+  };
+
+  const handleHover = (hover: boolean) => {
+    if (!excludeToothEffect.includes(diagnozis) && teethType === 'adult' && !tooth.show) {
+      setIsHovered(hover);
+    }
+  };
+
+  const hasCrown =
+    tooth.temporary_crown ||
+    tooth.ceramic_crown ||
+    tooth.mceramic_crown ||
+    tooth.metalic_crown ||
+    tooth.zirconia_crown;
+
+  const isImplantLike = tooth.implant || tooth.shaper;
+  const isProstheticOrApex =
+    tooth.culttab || tooth.abutment || tooth.implant || tooth.shaper || tooth.apex;
+
+  const isActive = ((tooth.show || allTeeth) && !tooth.absent) || isHovered;
+
+  const crownClasses = [
+    'temporary-crown',
+    'crown-fill',
+    diagnozis,
+    tooth.ceramic_crown_color,
+    tooth.mceramic_crown_color,
+    tooth.metalic_crown_color,
+    tooth.zirconia_crown_color,
+  ]
+    .filter(Boolean)
+    .join(' ');
+
+  const getZoneClassName = (zone: ToothZone, baseClass: string) =>
+    [
+      'st8',
+      baseClass,
+      ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
+      tooth[`caries_${zone}`] ? 'caries-fill' : '',
+      tooth[`seal_${zone}`] ? `seal-fill ${tooth[`seal_${zone}_color`] || ''}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
 
   const underlayTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${UNDERLAY_Y + COMMON_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 98) translate(60, 98) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, -98)`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 98) translate(60, 98) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, -98)`;
@@ -114,33 +290,69 @@ export default function Tooth47({ className = '', tDia = {} }: Tooth47Props) {
 
   return (
     <>
-      <g id="47" className="df-tooth-text" data-number="47">
-        <text transform={`matrix(1 0 0 1 ${LABEL_X} ${LABEL_Y})`} className="st3 st4 st5">
-          47
+      <g
+        id={String(TOOTH_NUMBER)}
+        className={`tooth-number-active ${teethType === 'child' ? 'hide-number' : ''}`}
+      >
+        <text
+          transform={`matrix(1 0 0 1 ${LABEL_X} ${LABEL_Y})`}
+          className={`st3 st4 st5 ${selectedTooth === TOOTH_NUMBER ? 'num-active' : ''}`}
+        >
+          {TOOTH_NUMBER}
         </text>
       </g>
 
-      <g className={`df-tooth-perio ${className || ''}`.trim()} data-number="47">
-        {/* ВЕРХІВКА (ОКЛЮЗІЙНИЙ ВИГЛЯД) */}
+      <g
+        id={`TH-${TOOTH_NUMBER}`}
+        className={`f-tooth-init ${isActive ? 'f-tooth-active' : ''} ${teethType}`}
+        onClick={handleToothClick}
+        onMouseEnter={() => handleHover(true)}
+        onMouseLeave={() => handleHover(false)}
+      >
+        <g
+          transform={underlayTransform}
+          className={`underlay ${selectedTooth === TOOTH_NUMBER ? 'selected' : ''}`}
+        >
+          <path
+            className="st40"
+            d="M 18,12 C 42,-2 78,-2 102,12 C 116,24 118,52 112,80 C 107,104 114,132 115,158 C 116,184 96,196 60,196 C 24,196 6,184 8,156 C 10,128 13,104 8,80 C 2,52 4,24 18,12 Z"
+          />
+        </g>
+
+        {/* ВЕРХНИЙ (ОККЛЮЗИОННЫЙ) ВИД */}
         <g
           className="top-view"
           transform={topTransform}
-          style={{ visibility: isAbsent ? 'hidden' : 'inherit' }}
+          style={{ visibility: tooth.absent ? 'hidden' : 'inherit' }}
         >
-          {!isImplant && !isMiddlePart && (
+          {!isProstheticOrApex && (
             <>
               <path
-                className="st46"
+                className={`stroke-t-color ${tooth.change_color ? 'diagnoze-opacity' : ''}`}
                 d={OCCLUSAL_CONTOUR}
                 fill="#ffffff"
-                stroke="#8c939d"
                 strokeWidth="1.4"
               />
-              <path d={OCCLUSAL_INNER_FIELD} fill="#fffbeb" stroke="#e5e7eb" strokeWidth="0.8" />
+              <path
+                d={OCCLUSAL_INNER_FIELD}
+                fill="#fffbeb"
+                stroke="#e5e7eb"
+                strokeWidth="0.8"
+                className={tooth.change_color ? 'change-color' : ''}
+              />
             </>
           )}
 
-          {isImplant && (
+          {tooth.apex && (
+            <g className="pulp">
+              <path className="st24 change-color apex" d={OCCLUSAL_CONTOUR} fill="#ffffff" />
+              <circle cx="45" cy="46" r="7.5" fill="#e80808" />
+              <circle cx="75" cy="46" r="7.5" fill="#e80808" />
+              <circle cx="60" cy="74" r="8" fill="#e80808" />
+            </g>
+          )}
+
+          {isImplantLike && (
             <g className="implant">
               <circle className="st48" cx="60" cy="60" r="28" />
               <circle className="st50 st51" cx="60" cy="60" r="18" />
@@ -151,25 +363,59 @@ export default function Tooth47({ className = '', tDia = {} }: Tooth47Props) {
             </g>
           )}
 
-          <g className="header caries-filling">
-            {OCCLUSAL_ZONES.map(({ key, d, className: zoneClass }) => (
-              <g key={key} className="caries-filling" data-position={`47_${key}`}>
-                <path className="st58" d={d} />
-                <path className={`st8 target ${zoneClass}`} d={d} />
-              </g>
-            ))}
-          </g>
+          {(tooth.abutment || tooth.culttab) && (
+            <g className={tooth.abutment ? 'abutment' : 'stump'}>
+              <path className="st47" d={OCCLUSAL_CONTOUR} />
+              <path className="st47" d={OCCLUSAL_INNER_FIELD} />
+              {tooth.abutment && <circle className="st45" cx="60" cy="60" r="12" />}
+            </g>
+          )}
 
-          {hasCrown && (
-            <g className="crown">
+          {tooth.pin && (
+            <g className="pin">
+              <circle cx="60" cy="60" r="10.5" fill="#1f2937" />
+            </g>
+          )}
+
+          {tooth.tartar && (
+            <g className="tartar">
               <path
-                className={`st46 target temporary-crown crown-fill ${tooth.color || 'blue'}`}
-                d={OCCLUSAL_CONTOUR}
+                className="st61 level1"
+                fillRule="evenodd"
+                d="M 18,12 C 40,2 80,2 102,12 C 115,32 114,50 116,60 C 114,70 115,88 102,108 C 80,118 40,118 18,108 C 5,88 6,70 4,60 C 6,50 5,32 18,12 Z M 26,18 C 14,29 16,47 12,60 C 16,73 14,91 26,102 C 38,111 51,106 60,108 C 69,106 82,111 94,102 C 106,91 104,73 108,60 C 104,47 106,29 94,18 C 82,9 69,14 60,12 C 51,14 38,9 26,18 Z"
               />
             </g>
           )}
 
-          {!isImplant && !isMiddlePart && (
+          {!isProstheticOrApex && (
+            <g className="header caries-filling">
+              {OCCLUSAL_ZONES.map(({ key, d, className }) => (
+                <path
+                  key={key}
+                  className={getZoneClassName(key, className)}
+                  d={d}
+                  onClick={(e) => handleZoneClick(e, key)}
+                />
+              ))}
+            </g>
+          )}
+
+          {tooth.vinir && (
+            <g className="vinir">
+              <path
+                className={`vinir-fill ${tooth.vinir_color || ''}`}
+                d="M 15,86 C 36,112 84,112 105,86 L 97,79 C 78,100 42,100 23,79 Z"
+              />
+            </g>
+          )}
+
+          {hasCrown && (
+            <g className="crown">
+              <path className={`st46 target ${crownClasses}`} d={OCCLUSAL_CONTOUR} />
+            </g>
+          )}
+
+          {!isProstheticOrApex && (
             <g className="fissures" style={{ pointerEvents: 'none' }}>
               {FISSURE_PATHS.map((d, idx) => (
                 <path
@@ -188,150 +434,133 @@ export default function Tooth47({ className = '', tDia = {} }: Tooth47Props) {
           )}
         </g>
 
-        {/* БОКОВИЙ ВИД (КОРОНКА + КОРЕНІ) */}
+        {/* БОКОВОЙ ВИД (КОРОНКА + КОРНИ) */}
         <g
-          id="TH_47"
           className="common-view"
           transform={commonTransform}
-          style={{ visibility: isAbsent ? 'hidden' : 'inherit' }}
+          style={{ visibility: tooth.absent ? 'hidden' : 'inherit' }}
         >
-          <g className="underlay" transform={underlayTransform}>
-            <path
-              className="st40"
-              d="M 18,12 C 42,-2 78,-2 102,12 C 116,24 118,52 112,80 C 107,104 114,132 115,158 C 116,184 96,196 60,196 C 24,196 6,184 8,156 C 10,128 13,104 8,80 C 2,52 4,24 18,12 Z"
-            />
-          </g>
-
-          <g className="dentin">
-            <path className="st9" d={PERIO_CROWN_CONTOUR} fill="#ffffff" />
-            {!isImplant && !isMiddlePart && (
-              <path className="st10" d={PERIO_ROOTS_CONTOUR} fill="#fde68a" />
-            )}
-          </g>
+          {!isImplantLike && !tooth.abutment && (
+            <g className="dentin">
+              <path
+                className={`st10 ${tooth.change_color ? 'diagnoze' : ''}`}
+                d={LATERAL_ROOTS_CONTOUR}
+                fill={tooth.change_color ? 'red' : '#fdde88'}
+              />
+            </g>
+          )}
 
           <g className="pulp">
             <path
-              className="st22 target"
-              d="M 40,52 C 49,46 71,46 80,52 L 77,86 L 68,86 L 75,162 L 70,163 L 59,98 L 48,163 L 43,162 L 51,86 L 42,86 Z"
-              fill="#fff1f2"
+              className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+              d={ROOT_PULP_CONTOUR}
             />
+          </g>
 
-            <g
-              className="level periodontitis"
-              data-level="1"
-              data-position="47"
-              style={{ visibility: perioLevel === 1 ? 'inherit' : 'hidden' }}
-            >
-              <circle className="st42" cx="44" cy="175" r="7" />
-              <circle className="st42" cx="76" cy="175" r="7" />
+          {tooth.pin && (
+            <g className="pin">
+              <path
+                className="st57"
+                d="M 47,64 L 53,65 L 46,146 L 41,145 Z"
+                style={{ fill: '#dbd9d3' }}
+              />
             </g>
-            <g
-              className="level periodontitis"
-              data-level="2"
-              data-position="47"
-              style={{ visibility: perioLevel === 2 ? 'inherit' : 'hidden' }}
-            >
-              <circle className="st42" cx="44" cy="176" r="13" />
-              <circle className="st42" cx="76" cy="176" r="13" />
+          )}
+
+          {tooth.culttab && (
+            <g className="stump">
+              <path className="st14" d="M 47,76 L 55,76 L 46,146 L 41,145 Z" />
+              <path className="st15" d={LATERAL_CROWN_CONTOUR} />
             </g>
-            <g
-              className="level periodontitis"
-              data-level="3"
-              data-position="47"
-              style={{ visibility: perioLevel === 3 ? 'inherit' : 'hidden' }}
-            >
-              <circle className="st42" cx="44" cy="177" r="20" />
-              <circle className="st42" cx="76" cy="177" r="20" />
+          )}
+
+          {tooth.abutment && (
+            <g className="abutment">
+              <path className="st17" d={LATERAL_CROWN_CONTOUR} />
+              <path className="st16" d="M 24,78 L 96,78 L 80,96 L 40,96 Z" />
             </g>
-          </g>
+          )}
 
-          <g className="pin" style={{ visibility: tooth.pin ? 'inherit' : 'hidden' }}>
-            <path className="st57" d="M 47,64 L 53,65 L 46,146 L 41,145 Z" fill="#dbd9d3" />
-          </g>
+          {(tooth.abutment || isImplantLike) && (
+            <g className="implant">
+              <path className="st18" d="M 42,92 L 78,92 L 72,168 C 70,176 50,176 48,168 Z" />
+              <line className="st19" x1="41" y1="106" x2="79" y2="112" />
+              <line className="st19" x1="42" y1="122" x2="78" y2="128" />
+              <line className="st19" x1="44" y1="138" x2="76" y2="144" />
+              <line className="st19" x1="46" y1="154" x2="74" y2="160" />
+            </g>
+          )}
 
-          <g className="stump" style={{ visibility: tooth.stump ? 'inherit' : 'hidden' }}>
-            <path className="st14" d="M 47,76 L 55,76 L 46,146 L 41,145 Z" />
-            <path className="st15" d={PERIO_CROWN_CONTOUR} />
-          </g>
-
-          <g className="abutment" style={{ visibility: tooth.abutment ? 'inherit' : 'hidden' }}>
-            <path className="st17" d={PERIO_CROWN_CONTOUR} />
-            <path className="st16" d="M 24,78 L 96,78 L 80,96 L 40,96 Z" />
-          </g>
-
-          <g className="shaper" style={{ visibility: tooth.shaper ? 'inherit' : 'hidden' }}>
-            <path className="st44" d="M 38,54 C 48,48 72,48 82,54 L 78,84 L 42,84 Z" />
-          </g>
-
-          <g className="implant" style={{ visibility: isImplant ? 'inherit' : 'hidden' }}>
-            <path className="st18" d="M 42,92 L 78,92 L 72,168 C 70,176 50,176 48,168 Z" />
-            <line className="st19" x1="41" y1="106" x2="79" y2="112" />
-            <line className="st19" x1="42" y1="122" x2="78" y2="128" />
-            <line className="st19" x1="44" y1="138" x2="76" y2="144" />
-            <line className="st19" x1="46" y1="154" x2="74" y2="160" />
-          </g>
-
-          <g className="toutline">
-            <path
-              className="st46"
-              d={PERIO_CROWN_CONTOUR}
-              fill="#ffffff"
-              stroke="#8c939d"
-              strokeWidth="1.4"
-            />
-          </g>
-
-          <g className="wedge-shaped">
-            <path
-              className="st7 st59"
-              d="M 23,72 C 44,82 76,82 97,72 L 94,82 C 75,91 45,91 26,82 Z"
-            />
-            <path
-              className="st7 target"
-              d="M 23,72 C 44,82 76,82 97,72 L 94,82 C 75,91 45,91 26,82 Z"
-            />
-            <path
-              className="st60 target stroke"
-              d="M 23,72 C 44,82 76,82 97,72 L 94,82 C 75,91 45,91 26,82 Z"
-            />
-          </g>
-
-          <g className="tartar" style={{ visibility: tooth.tartar ? 'inherit' : 'hidden' }}>
-            <path
-              className="st61 level2"
-              d="M 17,70 C 42,82 78,82 103,70 L 100,90 C 76,100 44,100 20,90 Z"
-            />
-            <path
-              className="st61 level1"
-              d="M 19,73 C 43,84 77,84 101,73 L 98,87 C 75,96 45,96 22,87 Z"
-            />
-          </g>
-
-          <g className="header caries-filling">
-            {PERIO_ZONES.map(({ key, d, className: zoneClass }) => (
-              <g key={key} className="caries-filling" data-position={`47_${key}`}>
-                <path className="st58" d={d} />
-                <path className={`st8 target ${zoneClass}`} d={d} />
+          {!isProstheticOrApex && (
+            <g className="toutline">
+              <path
+                className={`stroke-t-color ${tooth.change_color ? 'diagnoze' : ''}`}
+                d={LATERAL_CROWN_CONTOUR}
+                fill="#ffffff"
+                strokeWidth="1.4"
+              />
+              <g className="cusp-ridges" pointerEvents="none">
+                {LATERAL_RIDGE_PATHS.map((d) => (
+                  <path
+                    key={d}
+                    d={d}
+                    fill="none"
+                    stroke="#cbd5e1"
+                    strokeWidth="0.75"
+                    strokeLinecap="round"
+                    vectorEffect="non-scaling-stroke"
+                  />
+                ))}
               </g>
-            ))}
-          </g>
+            </g>
+          )}
 
-          <g className="vinir" style={{ visibility: tooth.vinir ? 'inherit' : 'hidden' }}>
-            <path className="st55" d={PERIO_CROWN_CONTOUR} />
-          </g>
+          {!tooth.culttab && !tooth.abutment && (
+            <g className="wedge-shaped">
+              <path
+                className={`st7 ${tooth.cervical_caries ? 'cervical-caries' : ''} st60 ${
+                  tooth.wedge_shaped_defect ? 'shaped-defect-stroke' : ''
+                } ${tooth.seal_cervical ? 'seal-cervical-stroke' : ''} ${
+                  tooth.seal_cervical_color || ''
+                }`}
+                d="M 23,72 C 44,82 76,82 97,72 L 94,82 C 75,91 45,91 26,82 Z"
+              />
+            </g>
+          )}
 
-          <g
-            className="crown"
-            style={{
-              visibility: hasCrown ? 'inherit' : 'hidden',
-              opacity: hasCrown ? 1 : 0,
-            }}
-          >
-            <path
-              className={`st46 target temporary-crown crown-fill ${tooth.color || 'blue'}`}
-              d={PERIO_CROWN_CONTOUR}
-            />
-          </g>
+          {tooth.tartar && (
+            <g className="tartar">
+              <path
+                className="st61 level1"
+                d="M 17,70 C 42,82 78,82 103,70 L 100,90 C 76,100 44,100 20,90 Z"
+              />
+            </g>
+          )}
+
+          {!isProstheticOrApex && (
+            <g className="header caries-filling">
+              {LATERAL_ZONES.map(({ key, d, className }) => (
+                <path
+                  key={key}
+                  className={getZoneClassName(key, className)}
+                  d={d}
+                  onClick={(e) => handleZoneClick(e, key)}
+                />
+              ))}
+            </g>
+          )}
+
+          {tooth.vinir && (
+            <g className="vinir">
+              <path className={`vinir-fill ${tooth.vinir_color || ''}`} d={LATERAL_CROWN_CONTOUR} />
+            </g>
+          )}
+
+          {hasCrown && (
+            <g className="crown">
+              <path className={crownClasses} d={LATERAL_CROWN_CONTOUR} />
+            </g>
+          )}
         </g>
       </g>
     </>

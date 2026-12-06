@@ -433,7 +433,7 @@ export default function Tooth31() {
                   tooth31Diagnozis.pulpit ? 'pulpit' : ''
                 } ${tooth31Diagnozis.periodontit ? 'periodontit' : ''}`}
                 d="M 55,58 C 58,56 64,56 67,58 L 64,98 L 58,220 L 54,220 L 56,98 Z"
-                fill="#fff1f2"
+                fill="transparent"
               />
             )}
             <PeriodontitStage31 />

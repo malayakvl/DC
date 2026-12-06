@@ -429,7 +429,7 @@ export default function Tooth32() {
                   tooth32Diagnozis.pulpit ? 'pulpit' : ''
                 } ${tooth32Diagnozis.periodontit ? 'periodontit' : ''}`}
                 d="M 54,58 C 57,56 63,56 66,58 L 63,98 L 57,224 L 53,224 L 55,98 Z"
-                fill="#fff1f2"
+                fill="transparent"
               />
             )}
             <PeriodontitStage32 />

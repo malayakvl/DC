@@ -41,20 +41,18 @@ const TOP_SCALE = 1.178; // масштаб верхнего вида
 const TOP_OFFSET_X = 14; // горизонтальный сдвиг верхнего вида (px)
 const TOP_OFFSET_Y = -10; // вертикальный сдвиг верхнего вида (px)
 
-// Правая половина верхнего вида клыка (сетка 120x120, ось симметрии x = 60):
-// каплевидный силуэт как на референсе (более узкий верхний полюс, плавно расширяющийся к центру и округлый снизу)
-const HALF_CONTOUR_RIGHT =
-  'M 60,14 C 69,14 78,24 85,38 C 92,52 94,68 88,82 C 82,95 72,103 60,103';
+// Нижний клык уже и менее рельефен, чем верхний: в поперечном виде коронка
+// округлая, с плавным переходом от вершины к шейке.
+const HALF_CONTOUR_RIGHT = 'M 60,17 C 69,18 78,29 84,43 C 90,57 89,72 82,85 C 76,95 68,100 60,101';
 
-const HALF_CONTOUR_CLOSED = `${HALF_CONTOUR_RIGHT} L 60,14 Z`;
+const HALF_CONTOUR_CLOSED = `${HALF_CONTOUR_RIGHT} L 60,17 Z`;
 
-const HALF_INNER_RIGHT =
-  'M 60,24 C 67,24 74,32 79,44 C 84,55 85,68 80,79 C 75,89 68,94 60,94';
+const HALF_INNER_RIGHT = 'M 60,27 C 67,28 74,36 78,47 C 82,57 81,69 76,78 C 72,86 66,91 60,92';
 
-const HALF_INNER_CLOSED = `${HALF_INNER_RIGHT} L 60,24 Z`;
+const HALF_INNER_CLOSED = `${HALF_INNER_RIGHT} L 60,27 Z`;
 
-// Деликатная дуга гребня клыка по центру (вместо крестовины/фиссур)
-const RIGHT_RIDGE_PATH = 'M 60,60 C 66,59 72,58 77,57';
+// Мягкая линия центрального гребня вместо молярных фиссур.
+const RIGHT_RIDGE_PATH = 'M 60,38 C 65,48 67,58 65,68';
 
 // Интерактивные зоны правой половины
 const RIGHT_ZONES: { key: 'top' | 'right' | 'bottom' | 'center'; d: string }[] = [
@@ -76,12 +74,18 @@ const RIGHT_ZONES: { key: 'top' | 'right' | 'bottom' | 'center'; d: string }[] =
   },
 ];
 
-// Боковой вид клыка (сетка 120x225): выраженный бугорок со смещённым пиком и плавной линией к шейке
+// Боковой вид нижнего клыка: узкая длинная коронка, умеренная вершина и
+// тонкий единый корень с лёгким дистальным изгибом в апикальной трети.
 const CANINE_CROWN =
-  'M 21,42 C 26,27 38,16 52,11 C 57,9.5 62,10 67,13 C 79,20 92,31 98,44 C 103,55 102,68 97,79 L 92,87 C 72,94 48,94 28,87 L 23,79 C 18,67 17,54 21,42 Z';
+  'M 27,45 C 31,31 40,20 52,13 C 57,10 61,11 65,16 C 75,26 87,34 93,47 C 97,58 96,69 92,79 L 88,86 C 71,92 49,92 32,86 L 27,79 C 22,68 21,56 27,45 Z';
 
 const CANINE_ROOT =
-  'M 28,85 L 32,185 C 34,210 45,222 57,221 C 68,220 75,205 79,173 L 92,85 Z';
+  'M 32,84 C 32,106 33,129 35,152 C 37,179 40,204 48,220 C 51,226 55,230 59,229 C 64,228 67,222 69,213 C 74,190 76,164 78,139 C 80,116 84,99 88,84 Z';
+
+const ROOT_PULP_CONTOUR =
+  'M 52,47 C 56,43 64,43 68,47 L 66,85 C 64,119 63,159 61,196 C 60,211 59,216 57,216 C 55,215 54,210 54,197 L 53,85 Z';
+
+const LABIAL_RIDGE_PATH = 'M 58,16 C 57,31 59,48 59,71';
 
 const PERIO_ZONES: { key: 'left' | 'right' | 'center' | 'bottom'; d: string }[] = [
   {
@@ -457,8 +461,8 @@ export default function Tooth43() {
                 className={`target top ${tooth43Diagnozis.channel_class || ''} ${
                   tooth43Diagnozis.pulpit ? 'pulpit' : ''
                 } ${tooth43Diagnozis.periodontit ? 'periodontit' : ''}`}
-                d="M 52,46 C 56,42 64,42 68,46 L 66,87 L 62,199 L 57,199 L 53,87 Z"
-                fill="#fff1f2"
+                d={ROOT_PULP_CONTOUR}
+                fill="#fff"
               />
             )}
             <PeriodontitStage44 />
@@ -543,7 +547,16 @@ export default function Tooth43() {
 
           {!isStump && !isAbutment && !isImplant && !isShaper && (
             <g className="toutline">
-              <path d={CANINE_CROWN} fill="none" stroke="#8c939d" strokeWidth="1.4" />
+              <path d={CANINE_CROWN} fill="none" stroke="#c3cad5" strokeWidth="1.4" />
+              <path
+                className="labial-ridge"
+                d={LABIAL_RIDGE_PATH}
+                fill="none"
+                stroke="#cbd5e1"
+                strokeWidth="0.75"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
             </g>
           )}
 
