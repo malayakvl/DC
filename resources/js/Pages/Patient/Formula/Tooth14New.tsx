@@ -25,21 +25,37 @@ import { excludeToothEffect } from '../../../Constants';
 // ============================================================================
 // НАСТРОЙКИ ПОЗИЦИИ И РАЗМЕРА ЗУБА 14
 // ============================================================================
-const TOOTH_X = 738.5;
+// const TOOTH_X = 738;
+// const LABEL_X = 717.8535;
+// const LABEL_Y = 720;
+// const TOP_Y = 594;
+// const COMMON_Y = 435;
+// const UNDERLAY_Y = 430;
+//
+// const TOOTH_TILT_DEG = 0;
+//
+// const COMMON_SCALE_X = 0.96;
+// const COMMON_SCALE_Y = 1.02;
+// const COMMON_OFFSET_X = 0;
+// const COMMON_OFFSET_Y = -50;
+//
+// const TOP_SCALE = 0.94;
+// const TOP_OFFSET_X = 0;
+// const TOP_OFFSET_Y = 0; // позиция вид сверху
+const TOOTH_X = 738;
 const LABEL_X = 717.8535;
-const LABEL_Y = 716.1968;
-const TOP_Y = 595.5;
-const COMMON_Y = 350;
-const UNDERLAY_Y = 430;
+const LABEL_Y = 720;
+const TOP_Y = 596;
+const COMMON_Y = 385;
 
 const TOOTH_TILT_DEG = 0;
 
-const COMMON_SCALE_X = 0.9;
-const COMMON_SCALE_Y = 1;
+const COMMON_SCALE_X = 0.98;
+const COMMON_SCALE_Y = 1.02;
 const COMMON_OFFSET_X = 0;
 const COMMON_OFFSET_Y = 0;
 
-const TOP_SCALE = 0.92;
+const TOP_SCALE = 1.0;
 const TOP_OFFSET_X = 0;
 const TOP_OFFSET_Y = 0;
 
@@ -287,7 +303,7 @@ export default function Tooth14() {
 
   const getZoneClassName = (zone: ToothZone, baseClass: string) =>
     [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       tooth[`caries_${zone}`] ? 'caries-fill' : '',
@@ -298,7 +314,6 @@ export default function Tooth14() {
 
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) scale(${TOP_SCALE}) rotate(${TOOTH_TILT_DEG})`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) rotate(${TOOTH_TILT_DEG})`;
-  const underlayTransform = `translate(${TOOTH_X}, ${UNDERLAY_Y}) rotate(${TOOTH_TILT_DEG})`;
 
   return (
     <>
@@ -318,15 +333,41 @@ export default function Tooth14() {
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        <g
-          className={`underlay ${selectedTooth === 14 ? 'selected' : ''}`}
-          transform={underlayTransform}
-          style={{ visibility: 'inherit' }}
-        >
-          <path
-            className="st40"
-            d="M-50 -216C-40 -230 -15 -232 0 -226C15 -232 42 -230 52 -216C63 -170 66 -98 58 -66C69 -37 69 4 55 27C65 58 65 105 53 117C66 142 66 189 53 216C28 234 -25 234 -50 216C-63 189 -63 142 -50 117C-60 105 -60 58 -51 27C-66 4 -66 -37 -56 -66C-63 -98 -60 -170 -50 -216Z"
-          />
+        <g className={`underlay ${selectedTooth === 14 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-14"
+              maskUnits="userSpaceOnUse"
+              x="-100"
+              y="-100"
+              width="200"
+              height="200"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-100" y="-100" width="200" height="200" fill="white" />
+              <path d={TOP_OUTER_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-14"
+              maskUnits="userSpaceOnUse"
+              x="-100"
+              y="-200"
+              width="200"
+              height="360"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-100" y="-200" width="200" height="360" fill="white" />
+              <path d={COMMON_CROWN_D} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={COMMON_ROOT_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-14)">
+            <path d={TOP_OUTER_D} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-14)">
+            <path d={COMMON_CROWN_D} />
+            <path d={COMMON_ROOT_D} />
+          </g>
         </g>
 
         <g
@@ -355,7 +396,7 @@ export default function Tooth14() {
 
           {tooth.apex && (
             <g className="pulp">
-              <path className="st24 change-color apex" d={TOP_OUTER_D} fill="#ffffff" />
+              <path className="change-color apex" d={TOP_OUTER_D} fill="#ffffff" />
               <ellipse cx="0" cy="0" rx="9" ry="12.5" fill="#e80808" />
             </g>
           )}
@@ -492,21 +533,21 @@ export default function Tooth14() {
           )}
 
           <g className="pulp">
-            <g className="hEmpty hRoot hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 target ${tooth.channel_class || ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''}`}
                 d="M-11 12H15L10 42H-6L-11 12Z"
               />
             </g>
-            <g className="hEmpty hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
                 d="M-13 -121C-10.5 -86 -9 -40 -7.5 12H-4C-5.5 -40 -7 -86 -9.5 -121H-13ZM10 -121C7.5 -86 5.5 -40 4 12H7.5C9 -40 11 -86 13.5 -121H10Z"
               />
             </g>
-            <g className="hEmpty hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 part ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''} top-sealed-part`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''} top-sealed-part`}
                 d="M-12.5 -132L-13 -121H-9.5L-9 -132H-12.5ZM9.5 -132L10 -121H13.5L13 -132H9.5Z"
               />
             </g>

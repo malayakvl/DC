@@ -32,21 +32,36 @@ type ToothZone = 'top' | 'right' | 'bottom' | 'left' | 'center';
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (45-й зуб)
 // ============================================================================
-const TOOTH_X = 625;
-const LABEL_X = 687;
-const LABEL_Y = 847;
-const TOP_Y = 915;
-const COMMON_Y = 1114;
+// const TOOTH_X = 625;
+// const LABEL_X = 665;
+// const LABEL_Y = 817;
+// const TOP_Y = 915;
+// const COMMON_Y = 1154;
+// const ARC_ANGLE = 7;
+//
+// const COMMON_SCALE_X = 1.5;
+// const COMMON_SCALE_Y = 1.7;
+// const COMMON_OFFSET_X = -40;
+// const COMMON_OFFSET_Y = 10;
+//
+// const TOP_SCALE = 1.45;
+// const TOP_OFFSET_X = 0;
+// const TOP_OFFSET_Y = 10;
+const TOOTH_X = 585; // нормальный шаг после 432 (+153)
+const LABEL_X = 665;
+const LABEL_Y = 817;
+const TOP_Y = 912;
+const COMMON_Y = 1138;
 const ARC_ANGLE = 7;
 
-const COMMON_SCALE_X = 1.29;
-const COMMON_SCALE_Y = 1.3;
-const COMMON_OFFSET_X = -18;
+const COMMON_SCALE_X = 1.48;
+const COMMON_SCALE_Y = 1.65;
+const COMMON_OFFSET_X = 0; // убираем искусственный сдвиг -40
 const COMMON_OFFSET_Y = 10;
 
-const TOP_SCALE = 1.1;
-const TOP_OFFSET_X = 20;
-const TOP_OFFSET_Y = 0;
+const TOP_SCALE = 1.45;
+const TOP_OFFSET_X = 28; // плавный переход между 46 (+58) и 44 (+19)
+const TOP_OFFSET_Y = 8;
 
 const PREMOLAR_OCCLUSAL_CONTOUR =
   'M 28,24 C 37,15 50,15 58,20 C 63,22 67,21 72,18 C 82,16 93,24 97,35 C 101,46 97,58 93,67 C 91,79 84,90 74,97 C 65,103 55,104 46,99 C 35,95 27,86 23,76 C 19,66 20,54 21,44 C 21,35 23,28 28,24 Z';
@@ -314,7 +329,7 @@ export default function Tooth45New() {
     const hasSeal = Boolean(tooth45Diagnozis[`seal_${zone}`]);
     const sealColor = tooth45Diagnozis[`seal_${zone}_color`] || '';
     return [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       hasCaries ? 'caries-fill' : '',
@@ -345,16 +360,41 @@ export default function Tooth45New() {
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        <g
-          className={`underlay ${selectedTooth === 45 ? 'selected' : ''}`}
-          transform={commonTransform}
-          onMouseOver={() => showHideTopCommonView('over')}
-          onMouseLeave={() => showHideTopCommonView('leave')}
-        >
-          <path
-            d="M 22,16 C 35,4 52,5 60,11 C 68,5 85,4 98,16 C 108,30 107,54 102,72 L 82,166 C 77,194 67,207 55,207 C 41,207 28,196 26,170 L 18,72 C 14,54 13,30 22,16 Z"
-            fill="transparent"
-          />
+        <g className={`underlay ${selectedTooth === 45 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-45"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={PREMOLAR_OCCLUSAL_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-45"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={PREMOLAR_CROWN_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={PREMOLAR_ROOT_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-45)">
+            <path d={PREMOLAR_OCCLUSAL_CONTOUR} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-45)">
+            <path d={PREMOLAR_CROWN_CONTOUR} />
+            <path d={PREMOLAR_ROOT_CONTOUR} />
+          </g>
         </g>
 
         <g

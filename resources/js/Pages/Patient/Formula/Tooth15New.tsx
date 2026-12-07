@@ -25,21 +25,37 @@ import { excludeToothEffect } from '../../../Constants';
 // ============================================================================
 // НАСТРОЙКИ ПОЗИЦИИ И РАЗМЕРА ЗУБА 15
 // ============================================================================
+// const TOOTH_X = 651.5;
+// const LABEL_X = 631.1;
+// const LABEL_Y = 720;
+// const TOP_Y = 595.5;
+// const COMMON_Y = 350;
+// const UNDERLAY_Y = 430;
+//
+// const TOOTH_TILT_DEG = 0;
+//
+// const COMMON_SCALE_X = 0.88;
+// const COMMON_SCALE_Y = 1;
+// const COMMON_OFFSET_X = 0;
+// const COMMON_OFFSET_Y = 30;
+//
+// const TOP_SCALE = 0.9;
+// const TOP_OFFSET_X = 0;
+// const TOP_OFFSET_Y = 0;
 const TOOTH_X = 651.5;
 const LABEL_X = 631.1;
-const LABEL_Y = 716.2;
-const TOP_Y = 595.5;
-const COMMON_Y = 350;
-const UNDERLAY_Y = 430;
+const LABEL_Y = 720;
+const TOP_Y = 595;
+const COMMON_Y = 365;
 
 const TOOTH_TILT_DEG = 0;
 
-const COMMON_SCALE_X = 0.88;
-const COMMON_SCALE_Y = 1;
+const COMMON_SCALE_X = 0.94;
+const COMMON_SCALE_Y = 1.02;
 const COMMON_OFFSET_X = 0;
-const COMMON_OFFSET_Y = 0;
+const COMMON_OFFSET_Y = 10;
 
-const TOP_SCALE = 0.9;
+const TOP_SCALE = 0.98; // убираем излишнее уменьшение 0.90
 const TOP_OFFSET_X = 0;
 const TOP_OFFSET_Y = 0;
 
@@ -288,7 +304,7 @@ export default function Tooth15() {
 
   const getZoneClassName = (zone: ToothZone, baseClass: string) =>
     [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       tooth[`caries_${zone}`] ? 'caries-fill' : '',
@@ -299,7 +315,6 @@ export default function Tooth15() {
 
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) scale(${TOP_SCALE}) rotate(${TOOTH_TILT_DEG})`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) rotate(${TOOTH_TILT_DEG})`;
-  const underlayTransform = `translate(${TOOTH_X}, ${UNDERLAY_Y}) rotate(${TOOTH_TILT_DEG})`;
 
   return (
     <>
@@ -319,15 +334,41 @@ export default function Tooth15() {
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        <g
-          className={`underlay ${selectedTooth === 15 ? 'selected' : ''}`}
-          transform={underlayTransform}
-          style={{ visibility: 'inherit' }}
-        >
-          <path
-            className="st40"
-            d="M-48 -214C-38 -228 -14 -230 1 -224C16 -230 42 -228 52 -214C62 -168 65 -98 57 -66C68 -37 68 4 54 27C63 58 63 105 52 117C65 142 65 189 52 216C28 234 -24 234 -48 216C-61 189 -61 142 -48 117C-58 105 -58 58 -49 27C-64 4 -64 -37 -54 -66C-61 -98 -58 -168 -48 -214Z"
-          />
+        <g className={`underlay ${selectedTooth === 15 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-15"
+              maskUnits="userSpaceOnUse"
+              x="-80"
+              y="-80"
+              width="160"
+              height="160"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-80" y="-80" width="160" height="160" fill="white" />
+              <path d={TOP_OUTER_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-15"
+              maskUnits="userSpaceOnUse"
+              x="-80"
+              y="-170"
+              width="160"
+              height="310"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-80" y="-170" width="160" height="310" fill="white" />
+              <path d={COMMON_CROWN_D} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={COMMON_ROOT_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-15)">
+            <path d={TOP_OUTER_D} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-15)">
+            <path d={COMMON_CROWN_D} />
+            <path d={COMMON_ROOT_D} />
+          </g>
         </g>
 
         <g
@@ -356,7 +397,7 @@ export default function Tooth15() {
 
           {tooth.apex && (
             <g className="pulp">
-              <path className="st24 change-color apex" d={TOP_OUTER_D} fill="#ffffff" />
+              <path className="change-color apex" d={TOP_OUTER_D} fill="#ffffff" />
               <ellipse cx="0" cy="0" rx="8.5" ry="12" fill="#e80808" />
             </g>
           )}
@@ -493,21 +534,21 @@ export default function Tooth15() {
           )}
 
           <g className="pulp">
-            <g className="hEmpty hRoot hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 target ${tooth.channel_class || ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''}`}
                 d="M-10 12H14L9 42H-6L-10 12Z"
               />
             </g>
-            <g className="hEmpty hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
                 d="M-2.5 -120C-1 -88 -1 -40 -2 12H2C2.5 -40 2.5 -88 1 -120H-2.5Z"
               />
             </g>
-            <g className="hEmpty hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 part ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''} top-sealed-part`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''} top-sealed-part`}
                 d="M-2 -132L-2.5 -120H1L1.5 -132H-2Z"
               />
             </g>

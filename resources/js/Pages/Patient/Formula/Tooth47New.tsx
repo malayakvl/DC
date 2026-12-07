@@ -29,23 +29,23 @@ type ToothZone = 'center' | 'top' | 'bottom' | 'left' | 'right';
 const TOOTH_NUMBER = 47;
 const TOOTH_KEY = 'tooth47';
 
-const TOOTH_X = 307;
-const LABEL_X = 442;
-const LABEL_Y = 847;
-const TOP_Y = 880;
-const COMMON_Y = 1079;
-const UNDERLAY_Y = 1015;
+const TOOTH_X = 285;
+const LABEL_X = 389;
+const LABEL_Y = 817;
+const TOP_Y = 890;
+const COMMON_Y = 1099;
 
 const TOOTH_TILT_DEG = 11;
 
-const COMMON_SCALE_X = 1.5;
-const COMMON_SCALE_Y = 1.5;
-const COMMON_OFFSET_X = 47;
-const COMMON_OFFSET_Y = 20;
+const COMMON_SCALE_X = 1.6;
+const COMMON_SCALE_Y = 1.6;
+const COMMON_OFFSET_X = 8;
+const COMMON_OFFSET_Y = 10;
 
-const TOP_SCALE = 1.58;
-const TOP_OFFSET_X = 105;
-const TOP_OFFSET_Y = 30;
+// виравнивание и масштаб вид сверху
+const TOP_SCALE = 1.7;
+const TOP_OFFSET_X = 60;
+const TOP_OFFSET_Y = 20;
 
 const OCCLUSAL_CONTOUR =
   'M 24,24 C 32,18 43,18 51,20 C 57,22 63,22 69,20 C 78,18 88,20 95,27 L 98,53 C 100,61 99,73 94,82 C 89,90 81,95 71,96 C 65,98 59,98 53,96 C 43,98 33,95 26,88 L 20,67 C 18,58 19,43 20,34 C 20,30 21,27 24,24 Z';
@@ -275,7 +275,7 @@ export default function Tooth47Clean() {
 
   const getZoneClassName = (zone: ToothZone, baseClass: string) =>
     [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       tooth[`caries_${zone}`] ? 'caries-fill' : '',
@@ -284,7 +284,6 @@ export default function Tooth47Clean() {
       .filter(Boolean)
       .join(' ');
 
-  const underlayTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${UNDERLAY_Y + COMMON_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 98) translate(60, 98) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, -98)`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 98) translate(60, 98) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, -98)`;
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 60) translate(60, 60) scale(${TOP_SCALE}) translate(-60, -60)`;
 
@@ -309,14 +308,41 @@ export default function Tooth47Clean() {
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        <g
-          transform={underlayTransform}
-          className={`underlay ${selectedTooth === TOOTH_NUMBER ? 'selected' : ''}`}
-        >
-          <path
-            className="st40"
-            d="M 18,12 C 42,-2 78,-2 102,12 C 116,24 118,52 112,80 C 107,104 114,132 115,158 C 116,184 96,196 60,196 C 24,196 6,184 8,156 C 10,128 13,104 8,80 C 2,52 4,24 18,12 Z"
-          />
+        <g className={`underlay ${selectedTooth === 47 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-47"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={OCCLUSAL_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-47"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={LATERAL_CROWN_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={LATERAL_ROOTS_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-47)">
+            <path d={OCCLUSAL_CONTOUR} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-47)">
+            <path d={LATERAL_CROWN_CONTOUR} />
+            <path d={LATERAL_ROOTS_CONTOUR} />
+          </g>
         </g>
 
         {/* ВЕРХНИЙ (ОККЛЮЗИОННЫЙ) ВИД */}
@@ -388,7 +414,7 @@ export default function Tooth47Clean() {
           )}
 
           {!isProstheticOrApex && (
-            <g className="header caries-filling">
+            <g className="header caries-filling check-click">
               {OCCLUSAL_ZONES.map(({ key, d, className }) => (
                 <path
                   key={key}
@@ -443,7 +469,7 @@ export default function Tooth47Clean() {
           {!isImplantLike && !tooth.abutment && (
             <g className="dentin">
               <path
-                className={`st10 ${tooth.change_color ? 'diagnoze' : ''}`}
+                className={` ${tooth.change_color ? 'diagnoze' : ''}`}
                 d={LATERAL_ROOTS_CONTOUR}
                 fill={tooth.change_color ? 'red' : '#fdde88'}
               />
@@ -452,7 +478,7 @@ export default function Tooth47Clean() {
 
           <g className="pulp">
             <path
-              className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+              className={`apex-pulpit  ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
               d={ROOT_PULP_CONTOUR}
             />
           </g>

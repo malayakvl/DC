@@ -1097,7 +1097,7 @@ export default function Tooth28() {
             />
           </g>
           <g
-            className="toutline hRoot hImplant hEmpty"
+            className="toutline"
             style={{
               visibility:
                 !tooth28Diagnozis.culttab &&

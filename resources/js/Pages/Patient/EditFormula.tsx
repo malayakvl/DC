@@ -549,7 +549,7 @@ export default function EditFormula({
                                   >
                                     {msgFormula.get('formula.caries')}
                                   </span>
-                                  <ToothSurfaceBar />
+                                  <ToothSurfaceBar msg={msgFormula} />
                                 </li>
                                 <li
                                   className={`dia-row ${diagnozis === 'cervical_caries' ? 'active' : ''}`}

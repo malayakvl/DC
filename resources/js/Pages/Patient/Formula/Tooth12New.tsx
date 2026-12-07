@@ -25,21 +25,37 @@ import { excludeToothEffect } from '../../../Constants';
 // ============================================================================
 // ПЕРЕМЕННЫЕ ПОЗИЦИОНИРОВАНИЯ И МАСШТАБА (ЗУБ 12)
 // ============================================================================
+// const TOOTH_X = 912.5;
+// const LABEL_X = 889.209;
+// const LABEL_Y = 720;
+// const TOP_Y = 601.5;
+// const COMMON_Y = 426;
+// const UNDERLAY_Y = 431;
+//
+// const TOOTH_TILT_DEG = 0;
+//
+// const COMMON_SCALE_X = 1;
+// const COMMON_SCALE_Y = 1;
+// const COMMON_OFFSET_X = 0;
+// const COMMON_OFFSET_Y = 0;
+//
+// const TOP_SCALE = 1;
+// const TOP_OFFSET_X = 0;
+// const TOP_OFFSET_Y = 0;
 const TOOTH_X = 912.5;
 const LABEL_X = 889.209;
-const LABEL_Y = 716.1968;
+const LABEL_Y = 720;
 const TOP_Y = 601.5;
 const COMMON_Y = 426;
-const UNDERLAY_Y = 431;
 
 const TOOTH_TILT_DEG = 0;
 
-const COMMON_SCALE_X = 1;
-const COMMON_SCALE_Y = 1;
+const COMMON_SCALE_X = 1.02;
+const COMMON_SCALE_Y = 1.0;
 const COMMON_OFFSET_X = 0;
 const COMMON_OFFSET_Y = 0;
 
-const TOP_SCALE = 1;
+const TOP_SCALE = 1.02;
 const TOP_OFFSET_X = 0;
 const TOP_OFFSET_Y = 0;
 
@@ -121,23 +137,6 @@ const TOP_VINIR_PTS: Pt[] = [
 
 // Боковой вид: коронка меньше и круглее 11, а один корень относительно длинный
 // и тонкий, с едва заметным смещением у верхушки.
-const COMMON_FULL_PTS: Pt[] = [
-  [-23, -158],
-  [-10, -160],
-  [1, -110],
-  [11, -55],
-  [21, -4],
-  [29, 36],
-  [31, 67],
-  [23, 80],
-  [1, 84],
-  [-20, 79],
-  [-29, 60],
-  [-31, 18],
-  [-33, -37],
-  [-30, -101],
-];
-
 const COMMON_CROWN_PTS: Pt[] = [
   [-28, -8],
   [-10, -13],
@@ -178,7 +177,6 @@ const TOP_OUTLINE_D = buildSmoothClosedPath(TOP_OUTLINE_PTS, 0.22);
 const TOP_DENTIN_D = buildSmoothClosedPath(TOP_DENTIN_PTS, 0.22);
 const TOP_VINIR_D = buildSmoothClosedPath(TOP_VINIR_PTS, 0.22);
 
-const COMMON_FULL_D = buildSmoothClosedPath(COMMON_FULL_PTS, 0.21);
 const COMMON_CROWN_D = buildSmoothClosedPath(COMMON_CROWN_PTS, 0.23);
 const COMMON_ROOT_D = buildSmoothClosedPath(COMMON_ROOT_PTS, 0.21);
 const COMMON_CERVICAL_D = buildSmoothClosedPath(COMMON_CERVICAL_PTS, 0.2);
@@ -194,6 +192,7 @@ export default function Tooth12() {
   const diagnozis = useSelector(getDiagnosisSelector);
   const subDiagnozis = useSelector(getSubDiagnosisSelector);
   const teethDiagnozis = useSelector(getTeethDiagnozisSelector);
+  const tooth = teethDiagnozis.tooth12;
   const tooth12Diagnozis = teethDiagnozis.tooth12;
   const sealColor1 = useSelector(getSealColor1Selector);
   const sealColor2 = useSelector(getSealColor2Selector);
@@ -294,6 +293,17 @@ export default function Tooth12() {
     .filter(Boolean)
     .join(' ');
 
+  const getZoneClassName = (zone: ToothZone, baseClass: string) =>
+    [
+      'caries-shape',
+      baseClass,
+      ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
+      tooth[`caries_${zone}`] ? 'caries-fill' : '',
+      tooth[`seal_${zone}`] ? `seal-fill ${tooth[`seal_${zone}_color`] || ''}` : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
+
   const hasCervicalDiag =
     Boolean(tooth12Diagnozis?.cervical_caries) ||
     Boolean(tooth12Diagnozis?.wedge_shaped_defect) ||
@@ -301,7 +311,6 @@ export default function Tooth12() {
 
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) scale(${TOP_SCALE}) rotate(${TOOTH_TILT_DEG})`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) rotate(${TOOTH_TILT_DEG})`;
-  const underlayTransform = `translate(${TOOTH_X}, ${UNDERLAY_Y}) rotate(${TOOTH_TILT_DEG})`;
 
   return (
     <>
@@ -354,12 +363,41 @@ export default function Tooth12() {
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        <g
-          className={`underlay ${selectedTooth === 12 ? 'selected' : ''}`}
-          transform={underlayTransform}
-          style={{ visibility: 'inherit' }}
-        >
-          <path className="st40" d={COMMON_FULL_D} />
+        <g className={`underlay ${selectedTooth === 12 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-12"
+              maskUnits="userSpaceOnUse"
+              x="-60"
+              y="-60"
+              width="120"
+              height="120"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-60" y="-60" width="120" height="120" fill="white" />
+              <path d={TOP_OUTLINE_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-12"
+              maskUnits="userSpaceOnUse"
+              x="-70"
+              y="-200"
+              width="140"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-70" y="-200" width="140" height="320" fill="white" />
+              <path d={COMMON_CROWN_D} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={COMMON_ROOT_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-12)">
+            <path d={TOP_OUTLINE_D} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-12)">
+            <path d={COMMON_CROWN_D} />
+            <path d={COMMON_ROOT_D} />
+          </g>
         </g>
 
         {/* ВЕРХНИЙ ВИД */}
@@ -391,9 +429,8 @@ export default function Tooth12() {
             <g className="pulp">
               <g className="pulpitis-pfilling">
                 <path
-                  className="st22 target"
+                  className="pulp-channel"
                   d="M-5.5 0 C-5.5 2 -2 5 0 6.5 C2.5 5 6 2 6 0 C6 -2.2 3.5 -2.5 0 -2.5 C-3.5 -2.5 -5.5 -1.5 -5.5 0 Z"
-                  style={{ fill: '#e80808' }}
                 />
               </g>
             </g>
@@ -613,15 +650,15 @@ export default function Tooth12() {
 
           <g className="pulp">
             <path
-              className={`st22 target top ${tooth12Diagnozis.channel_class || ''} ${tooth12Diagnozis.pulpit ? 'pulpit' : ''} ${tooth12Diagnozis.periodontit ? 'periodontit' : ''}`}
+              className={`pulp-channel ${tooth12Diagnozis.channel_class || ''} ${tooth12Diagnozis.pulpit ? 'pulpit' : ''} ${tooth12Diagnozis.periodontit ? 'periodontit' : ''}`}
               d="M4 32 L3 34 L-9 35 L-10 33 C-12 24 -14 14 -14 4 L-6 4 C-3 13 -1 22 4 32 Z"
             />
             <path
-              className={`st22 target top ${tooth12Diagnozis.channel_class || ''} ${tooth12Diagnozis.pulpit ? 'pulpit' : ''} ${tooth12Diagnozis.periodontit ? 'periodontit' : ''}`}
+              className={`pulp-channel ${tooth12Diagnozis.channel_class || ''} ${tooth12Diagnozis.pulpit ? 'pulpit' : ''} ${tooth12Diagnozis.periodontit ? 'periodontit' : ''}`}
               d="M-6 4 L-14 4 C-14 -24 -17 -52 -20 -80 L-13 -80 C-10 -52 -7 -24 -6 4 Z"
             />
             <path
-              className={`st22 target part ${tooth12Diagnozis.channel_class || ''} ${tooth12Diagnozis.pulpit ? 'pulpit' : ''} ${tooth12Diagnozis.periodontit ? 'periodontit' : ''} top-sealed-part`}
+              className={`pulp-channel ${tooth12Diagnozis.channel_class || ''} ${tooth12Diagnozis.pulpit ? 'pulpit' : ''} ${tooth12Diagnozis.periodontit ? 'periodontit' : ''} top-sealed-part`}
               d="M-13 -80 L-20 -80 C-22 -106 -24 -132 -23 -152 L-19 -152 C-17 -128 -15 -104 -13 -80 Z"
             />
             <PeriodontitStage12 />

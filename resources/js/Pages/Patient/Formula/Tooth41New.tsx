@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setToothDiagnoze, setSelectedToothNumber, setChangeDia } from '../../../Redux/Formula';
 import {
@@ -22,24 +22,28 @@ import setupDiagnoze from '../../../lib/tFunctions';
 import PeriodontitStage41 from './periodontit41';
 import { excludeToothEffect } from '../../../Constants';
 
+type ZoneKey = 'top' | 'right' | 'bottom' | 'left' | 'center';
+type HalfZoneKey = 'top' | 'right' | 'bottom' | 'center';
+type CommonZoneKey = 'left' | 'center' | 'right';
+
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (41-й зуб)
 // ============================================================================
 const TOOTH_X = 954;
 const LABEL_X = 995.49;
-const LABEL_Y = 847;
+const LABEL_Y = 817;
 const TOP_Y = 921;
 const COMMON_Y = 1122;
 const ARC_ANGLE = 1;
 
-const COMMON_SCALE_X = 1.0; // ширина бокового вида (1 = базовый размер)
-const COMMON_SCALE_Y = 1.0; // высота бокового вида
-const COMMON_OFFSET_X = -5; // горизонтальный сдвиг бокового вида (px)
-const COMMON_OFFSET_Y = 0; // вертикальный сдвиг бокового вида (px)
+const COMMON_SCALE_X = 1.04;
+const COMMON_SCALE_Y = 1.04;
+const COMMON_OFFSET_X = -3;
+const COMMON_OFFSET_Y = 0;
 
-const TOP_SCALE = 1.0; // масштаб верхнего вида (1 = базовый размер)
-const TOP_OFFSET_X = 0; // горизонтальный сдвиг верхнего вида (px)
-const TOP_OFFSET_Y = 0; // вертикальный сдвиг верхнего вида (px)
+const TOP_SCALE = 1.06;
+const TOP_OFFSET_X = 4;
+const TOP_OFFSET_Y = 0;
 
 // Правая половина верхнего вида нижнего центрального резца (локальная сетка 120x120, ось x = 60)
 const HALF_CONTOUR_RIGHT =
@@ -52,8 +56,16 @@ const HALF_INNER_RIGHT =
 
 const HALF_INNER_CLOSED = `${HALF_INNER_RIGHT} L 60,44 Z`;
 
+const RIGHT_TOP_DIVIDERS: string[] = [
+  'M 60,55 C 63,55 65,55.5 68,58',
+  'M 68,58 L 75,52',
+  'M 68,58 C 72.5,56.5 73,60.5 72,63.5',
+  'M 72,63.5 L 81,69',
+  'M 72,63.5 C 69,65.5 65,66 60,66',
+];
+
 // Интерактивные зоны правой половины верхнего вида
-const RIGHT_TOP_ZONES: { key: 'top' | 'right' | 'bottom' | 'center'; d: string }[] = [
+const RIGHT_TOP_ZONES: { key: HalfZoneKey; d: string }[] = [
   {
     key: 'top',
     d: 'M 60,44 C 66,44 70,47 75,52 L 68,58 C 65,55.5 63,55 60,55 Z',
@@ -79,7 +91,12 @@ const CENTRAL_INCISOR_CROWN =
 const CENTRAL_INCISOR_ROOT =
   'M 31,98 C 33,105 36,111 42,115 C 49,120 59,120 67,116 C 75,112 79,105 82,96 C 80,116 77,145 74,176 C 71,203 68,224 63,236 C 60,242 56,244 52,243 C 48,242 46,237 45,228 C 43,204 41,175 39,148 C 36,127 33,110 31,98 Z';
 
-const COMMON_ZONES: { key: 'left' | 'center' | 'right'; d: string }[] = [
+const COMMON_DIVIDERS: string[] = [
+  'M 47,4 C 46,25 44,54 40,78 C 38,85 35,90 30,93',
+  'M 75,4 C 74,28 73,56 72,82 C 71.5,91 72.5,96 76,101',
+];
+
+const COMMON_ZONES: { key: CommonZoneKey; d: string }[] = [
   {
     key: 'left',
     d: 'M 32,4 L 47,4 C 46,25 44,54 40,78 C 38,85 35,90 30,93 C 28,76 27.5,56 28.5,36 C 29,24 30,13 32,4 Z',
@@ -96,6 +113,8 @@ const COMMON_ZONES: { key: 'left' | 'center' | 'right'; d: string }[] = [
 
 export default function Tooth41() {
   const dispatch = useDispatch<any>();
+  const [isHovered, setIsHovered] = useState(false);
+
   const diagnozis = useSelector(getDiagnosisSelector);
   const subDiagnozis = useSelector(getSubDiagnosisSelector);
   const teethDiagnozis = useSelector(getTeethDiagnozisSelector);
@@ -113,42 +132,67 @@ export default function Tooth41() {
   const selectedTooth = useSelector(getActiveToothNumberSelector);
   const allTeeth = useSelector(allTeethAdultSelector);
 
-  const cycleSealColor = (part: 'top' | 'right' | 'bottom' | 'left' | 'center') => {
-    const activeKey = `seal_${part}` as const;
-    const colorKey = `seal_${part}_color` as const;
+  const getNextSealPatch = (currentState: Record<string, any>, part: ZoneKey) => {
+    const activeKey = `seal_${part}`;
+    const colorKey = `seal_${part}_color`;
     const palette = [sealColor1, sealColor2, sealColor3].filter(Boolean);
-    const currentColor = tooth41Diagnozis[colorKey];
-
+    const currentColor = currentState[colorKey];
     const nextColor = palette.find((c) => c !== currentColor);
+
     if (nextColor) {
-      tooth41Diagnozis[colorKey] = nextColor;
-      tooth41Diagnozis[activeKey] = true;
-    } else {
-      tooth41Diagnozis[activeKey] = !tooth41Diagnozis[activeKey];
+      return {
+        [activeKey]: true,
+        [colorKey]: nextColor,
+      };
     }
+
+    return {
+      [activeKey]: !currentState[activeKey],
+    };
   };
 
-  const setColordedPart = (diag: string, toothPart = '') => {
-    if (!toothPart || !teethDiagnozis?.tooth41) return;
+  const setColordedPart = (e: React.MouseEvent, diag: string, toothPart: ZoneKey) => {
+    e.stopPropagation();
+    if (!toothPart) return;
+
+    dispatch(setSelectedToothNumber(41));
+
+    const current41 = { ...tooth41Diagnozis };
+    let updated = false;
 
     if (diag === 'caries') {
       const cariesKey = `caries_${toothPart}`;
-      tooth41Diagnozis[cariesKey] = !tooth41Diagnozis[cariesKey];
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      current41[cariesKey] = !current41[cariesKey];
+      current41.show = true;
+      current41.active = true;
+      updated = true;
     }
 
     if (diag === 'seal') {
-      cycleSealColor(toothPart as 'top' | 'right' | 'bottom' | 'left' | 'center');
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      Object.assign(current41, getNextSealPatch(current41, toothPart));
+      current41.show = true;
+      current41.active = true;
+      updated = true;
     }
 
     if (diag === 'wedge_shaped_defect') {
-      if (wsDefectColor && tooth41Diagnozis.wedge_shaped_defect_color !== wsDefectColor) {
-        tooth41Diagnozis.wedge_shaped_defect_color = wsDefectColor;
+      if (wsDefectColor && current41.wedge_shaped_defect_color !== wsDefectColor) {
+        current41.wedge_shaped_defect_color = wsDefectColor;
       } else {
-        tooth41Diagnozis.wedge_shaped_defect_color = !tooth41Diagnozis.wedge_shaped_defect_color;
+        current41.wedge_shaped_defect_color = !current41.wedge_shaped_defect_color;
       }
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      current41.show = true;
+      current41.active = true;
+      updated = true;
+    }
+
+    if (updated) {
+      dispatch(
+        setToothDiagnoze({
+          ...teethDiagnozis,
+          tooth41: current41,
+        })
+      );
     }
   };
 
@@ -177,10 +221,16 @@ export default function Tooth41() {
   };
 
   const handleToothClick = () => {
+    const nextTeeth = {
+      ...teethDiagnozis,
+      tooth41: { ...tooth41Diagnozis },
+      ...(teethDiagnozis?.tooth81 ? { tooth81: { ...teethDiagnozis.tooth81 } } : {}),
+    };
+
     if (excludeToothEffect.indexOf(diagnozis) < 0) {
-      tooth41Diagnozis.show = !tooth41Diagnozis.show;
-      if (teethDiagnozis?.tooth81) {
-        teethDiagnozis.tooth81.show = false;
+      nextTeeth.tooth41.show = !nextTeeth.tooth41.show;
+      if (nextTeeth.tooth81) {
+        nextTeeth.tooth81.show = false;
       }
     }
 
@@ -192,7 +242,7 @@ export default function Tooth41() {
         41,
         diagnozis,
         subDiagnozis,
-        teethDiagnozis,
+        nextTeeth,
         dispatch,
         vinirColor,
         ceramicCrownColor,
@@ -205,7 +255,17 @@ export default function Tooth41() {
       return;
     }
 
-    dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+    dispatch(setToothDiagnoze(nextTeeth));
+  };
+
+  const handleHover = (hover: boolean) => {
+    if (
+      !excludeToothEffect.includes(diagnozis) &&
+      teethType === 'adult' &&
+      !tooth41Diagnozis.show
+    ) {
+      setIsHovered(hover);
+    }
   };
 
   const isAbsent = Boolean(tooth41Diagnozis.absent);
@@ -227,11 +287,16 @@ export default function Tooth41() {
     tooth41Diagnozis.zirconia_crown_color ||
     '';
 
+  // Разделительные линии зон показываем только в режимах кариеса и пломбы.
+  // Наведение, выбор зуба и его активное состояние не должны включать разметку.
+  const showZoneGrid = ['caries', 'seal'].includes(diagnozis);
+
   const getZoneClass = (key: string) => {
     const hasCaries = Boolean(tooth41Diagnozis[`caries_${key}`]);
     const hasSeal = Boolean(tooth41Diagnozis[`seal_${key}`]);
     const sealColor = tooth41Diagnozis[`seal_${key}_color`] || '';
     return [
+      'caries-shape',
       'target',
       `caries-${key}`,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
@@ -244,12 +309,10 @@ export default function Tooth41() {
 
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) rotate(${ARC_ANGLE} 60 60) translate(60, 60) scale(${TOP_SCALE}) translate(-60, -60)`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) rotate(${ARC_ANGLE} 60 125) translate(60, 125) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, -125)`;
-
   // Правая половина верхнего вида + отзеркаленная левая половина через x = 60
   const renderOcclusalHalf = (mirror: boolean) => {
-    const mapZoneKey = (key: 'top' | 'right' | 'bottom' | 'center') => {
-      if (!mirror) return key;
-      if (key === 'right') return 'left';
+    const mapZoneKey = (key: HalfZoneKey): ZoneKey => {
+      if (mirror && key === 'right') return 'left';
       return key;
     };
 
@@ -261,7 +324,7 @@ export default function Tooth41() {
               className={`${tooth41Diagnozis.change_color ? 'diagnoze' : ''}`}
               d={HALF_CONTOUR_CLOSED}
               fill="#ffffff"
-              stroke="#8c939d"
+              stroke="#c3cad5"
               strokeWidth="1.4"
             />
             <path d={HALF_INNER_CLOSED} fill="#fffbeb" stroke="#e5e7eb" strokeWidth="0.8" />
@@ -286,7 +349,7 @@ export default function Tooth41() {
                 <g
                   key={key}
                   className="caries-filling"
-                  onClick={() => setColordedPart(diagnozis, targetPart)}
+                  onClick={(e) => setColordedPart(e, diagnozis, targetPart)}
                 >
                   <path d={d} fill="transparent" />
                   <path className={getZoneClass(targetPart)} d={d} fill="transparent" />
@@ -320,6 +383,24 @@ export default function Tooth41() {
             />
           </g>
         )}
+
+        {!isImplant && !isShaper && !isStump && !isAbutment && showZoneGrid && (
+          <g className="fissures" style={{ pointerEvents: 'none' }}>
+            {RIGHT_TOP_DIVIDERS.map((d, idx) => (
+              <path
+                key={idx}
+                onClick={() => alert('zoneClick')}
+                d={d}
+                fill="none"
+                stroke="#9ea7b3"
+                strokeWidth="1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+          </g>
+        )}
       </g>
     );
   };
@@ -339,17 +420,51 @@ export default function Tooth41() {
         id="TH-41"
         className={`f-tooth-init ${(tooth41Diagnozis.show || allTeeth) && !isAbsent ? 'f-tooth-active' : ''} ${teethType}`}
         onClick={handleToothClick}
+        onMouseEnter={() => handleHover(true)}
+        onMouseLeave={() => handleHover(false)}
       >
-        <g
-          className={`underlay ${selectedTooth === 41 ? 'selected' : ''}`}
-          transform={commonTransform}
-          onMouseOver={() => showHideTopCommonView('over')}
-          onMouseLeave={() => showHideTopCommonView('leave')}
-        >
-          <path
-            d="M 31,3 C 47,3 67,3 90,3.5 C 93,4 95,6 95,9 C 96,27 95,47 92,68 L 75,178 C 72,206 69,227 64,239 C 61,245 56,247 51,246 C 47,245 45,239 44,230 L 29,98 C 27,83 26,65 27,46 C 27.5,31 28.5,17 31,3 Z"
-            fill="transparent"
-          />
+        <g className={`underlay ${selectedTooth === 41 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-41"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={HALF_CONTOUR_CLOSED} style={{ fill: 'black', stroke: 'none' }} />
+              <path
+                d={HALF_CONTOUR_CLOSED}
+                transform="translate(120, 0) scale(-1, 1)"
+                style={{ fill: 'black', stroke: 'none' }}
+              />
+            </mask>
+            <mask
+              id="underlay-common-mask-41"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={CENTRAL_INCISOR_CROWN} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={CENTRAL_INCISOR_ROOT} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-41)">
+            <path
+              d={`${HALF_CONTOUR_RIGHT} C 52,79 45,78 37,75 C 30,72 26,68 27,63 C 28,58 35,54 41,47 C 47,40 53,36 60,36 Z`}
+            />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-41)">
+            <path d={CENTRAL_INCISOR_CROWN} />
+            <path d={CENTRAL_INCISOR_ROOT} />
+          </g>
         </g>
 
         {/* ВЕРХНИЙ ВИД: ПРАВАЯ ПОЛОВИНА + ОТЗЕРКАЛЕННАЯ ЛЕВАЯ */}
@@ -397,7 +512,6 @@ export default function Tooth41() {
 
         {/* БОКОВОЙ ВИД */}
         <g
-          id="TH_41"
           className="common-view"
           transform={commonTransform}
           style={{ visibility: isAbsent ? 'hidden' : 'inherit' }}
@@ -513,7 +627,23 @@ export default function Tooth41() {
 
           {!isStump && !isAbutment && !isImplant && !isShaper && (
             <g className="toutline">
-              <path d={CENTRAL_INCISOR_CROWN} fill="none" stroke="#8c939d" strokeWidth="1.4" />
+              <path d={CENTRAL_INCISOR_CROWN} fill="none" stroke="#c3cad5" strokeWidth="1.4" />
+              {showZoneGrid && (
+                <g className="crown-dividers" style={{ pointerEvents: 'none' }}>
+                  {COMMON_DIVIDERS.map((d, idx) => (
+                    <path
+                      key={idx}
+                      d={d}
+                      fill="none"
+                      stroke="#9ea7b3"
+                      strokeWidth="1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                </g>
+              )}
             </g>
           )}
 
@@ -562,7 +692,7 @@ export default function Tooth41() {
                 <g
                   key={key}
                   className="caries-filling"
-                  onClick={() => setColordedPart(diagnozis, key)}
+                  onClick={(e: any) => setColordedPart(e, diagnozis, key)}
                 >
                   <path d={d} fill="transparent" />
                   <path className={getZoneClass(key)} d={d} fill="transparent" />

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { setToothDiagnoze, setSelectedToothNumber, setChangeDia } from '../../../Redux/Formula';
 import {
@@ -22,43 +22,45 @@ import setupDiagnoze from '../../../lib/tFunctions';
 import PeriodontitStage44 from './periodontit44';
 import { excludeToothEffect } from '../../../Constants';
 
+type ZoneKey = 'top' | 'right' | 'bottom' | 'left' | 'center';
+
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (44-й зуб)
 // ============================================================================
 const TOOTH_X = 708;
 const LABEL_X = 762;
-const LABEL_Y = 847;
-const TOP_Y = 934;
-const COMMON_Y = 1144;
-const ARC_ANGLE = 7.5;
+const LABEL_Y = 817;
+const TOP_Y = 924;
+const COMMON_Y = 1138;
+const ARC_ANGLE = 7;
 
-const COMMON_SCALE_X = 1.2; // ширина бокового вида (1 = базовый размер)
-const COMMON_SCALE_Y = 1.45; // высота бокового вида
-const COMMON_OFFSET_X = 1; // горизонтальный сдвиг бокового вида (px)
-const COMMON_OFFSET_Y = 0; // вертикальный сдвиг бокового вида (px)
+const COMMON_SCALE_X = 1.24;
+const COMMON_SCALE_Y = 1.68;
+const COMMON_OFFSET_X = -6;
+const COMMON_OFFSET_Y = 12;
 
-const TOP_SCALE = 1.1; // масштаб верхнего вида
-const TOP_OFFSET_X = 19; // горизонтальный сдвиг верхнего вида (px)
-const TOP_OFFSET_Y = 0; // вертикальный сдвиг верхнего вида (px)
+const TOP_SCALE = 1.38;
+const TOP_OFFSET_X = 22;
+const TOP_OFFSET_Y = 0;
 
-// Нижний первый премоляр: компактная ромбовидная жевательная поверхность,
-// крупный щёчный бугорок и небольшой нефункциональный язычный бугорок.
+// Нижний первый премоляр: компактная жевательная поверхность,
+// крупный щёчный бугорок и небольшой язычный бугорок.
 const PREMOLAR_OCCLUSAL_CONTOUR =
   'M 23,57 C 30,43 41,28 55,14 C 59,10 63,11 67,17 C 76,31 89,44 96,56 C 86,68 75,79 65,90 C 61,94 58,94 55,90 C 44,78 32,67 23,57 Z';
 
 const PREMOLAR_OCCLUSAL_INNER =
   'M 31,57 C 37,45 46,34 56,23 C 59,20 61,20 64,24 C 72,35 81,45 88,56 C 79,65 70,74 63,82 C 61,85 59,85 57,82 C 48,73 39,65 31,57 Z';
 
-// Центральная борозда обходит поперечный гребень, который соединяет оба бугорка.
 const PREMOLAR_FISSURES = [
-  'M 33,59 C 41,55 49,55 56,59',
-  'M 64,59 C 71,59 78,57 86,54',
-  'M 35,60 C 39,64 43,67 47,71',
+  // Центральная борозда с тремя короткими ветвями под ромбовидную коронку.
+  'M 35,58 C 44,53 52,54 60,59 C 68,63 77,58 85,54',
+  'M 60,59 C 57,48 58,37 60,27',
+  'M 60,59 C 62,69 61,77 60,84',
 ];
 
-const TRANSVERSE_RIDGE_PATH = 'M 60,29 C 58,40 59,50 60,59 C 61,67 61,73 60,79';
+const TRANSVERSE_RIDGE_PATH = 'M 39,39 C 46,45 52,52 60,59 C 68,66 75,73 81,80';
 
-const OCCLUSAL_ZONES: { key: string; d: string }[] = [
+const OCCLUSAL_ZONES: { key: ZoneKey; d: string }[] = [
   {
     key: 'top',
     d: 'M 37,31 C 46,24 54,25 60,25 C 66,25 74,24 83,31 L 72,42 C 65,40 55,40 48,42 Z',
@@ -91,9 +93,30 @@ const PREMOLAR_ROOT_CONTOUR =
 const ROOT_PULP_CONTOUR =
   'M 47,51 C 53,45 66,45 72,52 L 69,84 C 66,118 63,153 60,182 C 59,191 57,196 55,196 C 52,195 51,190 51,181 L 50,84 Z';
 
-const BUCCAL_RIDGE_PATH = 'M 58,16 C 56,31 57,45 58,60';
+// Замкнутые грани коронки и пришеечная линия
+const PREMOLAR_CROWN_RIDGE_PATHS = [
+  // Центральный гребень коронки
+  'M 58,15 C 57,30 57,45 58,61',
+  // Левая и правая линии граней от плеча до пришеечной дуги
+  'M 37,24 C 35,38 35,55 37,76',
+  'M 83,24 C 85,38 85,55 83,76',
+  // Поперечная линия через середину коронки
+  'M 36,57 C 51,62 69,62 84,57',
+];
 
-const PERIO_ZONES: { key: string; d: string }[] = [
+const OCCLUSAL_ZONE_DIVIDERS: string[] = [
+  // Внутренний ромб центральной зоны
+  'M 60,39 L 73,54 L 60,69 L 47,54 Z',
+  // 4 луча от углов центрального ромба строго в 4 вершины PREMOLAR_OCCLUSAL_INNER
+  'M 60,39 L 60,21', // вверх
+  'M 73,54 L 88,56', // вправо
+  'M 60,69 L 60,84', // вниз
+  'M 47,54 L 31,57', // влево
+];
+
+const CERVICAL_LINE_PATH = 'M 25,73 C 47,84 73,84 95,73';
+
+const PERIO_ZONES: { key: Exclude<ZoneKey, 'top'>; d: string }[] = [
   {
     key: 'left',
     d: 'M 25,23 C 19,34 19,51 23,66 L 37,60 C 35,48 35,36 38,26 Z',
@@ -114,6 +137,8 @@ const PERIO_ZONES: { key: string; d: string }[] = [
 
 export default function Tooth44() {
   const dispatch = useDispatch<any>();
+  const [isHovered, setIsHovered] = useState(false);
+
   const diagnozis = useSelector(getDiagnosisSelector);
   const subDiagnozis = useSelector(getSubDiagnosisSelector);
   const teethDiagnozis = useSelector(getTeethDiagnozisSelector);
@@ -131,42 +156,70 @@ export default function Tooth44() {
   const selectedTooth = useSelector(getActiveToothNumberSelector);
   const allTeeth = useSelector(allTeethAdultSelector);
 
-  const cycleSealColor = (part: 'top' | 'right' | 'bottom' | 'left' | 'center') => {
-    const activeKey = `seal_${part}` as const;
-    const colorKey = `seal_${part}_color` as const;
+  const getNextSealPatch = (currentState: Record<string, any>, part: ZoneKey) => {
+    const activeKey = `seal_${part}`;
+    const colorKey = `seal_${part}_color`;
     const palette = [sealColor1, sealColor2, sealColor3].filter(Boolean);
-    const currentColor = tooth44Diagnozis[colorKey];
-
+    const currentColor = currentState[colorKey];
     const nextColor = palette.find((c) => c !== currentColor);
+
     if (nextColor) {
-      tooth44Diagnozis[colorKey] = nextColor;
-      tooth44Diagnozis[activeKey] = true;
-    } else {
-      tooth44Diagnozis[activeKey] = !tooth44Diagnozis[activeKey];
+      return {
+        [activeKey]: true,
+        [colorKey]: nextColor,
+      };
     }
+
+    return {
+      [activeKey]: !currentState[activeKey],
+    };
   };
 
-  const setColordedPart = (diag: string, toothPart = '') => {
-    if (!toothPart || !teethDiagnozis?.tooth44) return;
+  const setColordedPart = (e: React.MouseEvent<SVGElement>, diag: string, toothPart: ZoneKey) => {
+    // Не даём клику по зоне всплыть до общего обработчика TH-44.
+    e.stopPropagation();
+    if (!toothPart) return;
+
+    dispatch(setSelectedToothNumber(44));
+
+    // Разрешаем первый клик, даже если объект tooth44 ещё не создан в Redux.
+    const current44 = { ...tooth44Diagnozis };
+    let updated = false;
 
     if (diag === 'caries') {
       const cariesKey = `caries_${toothPart}`;
-      tooth44Diagnozis[cariesKey] = !tooth44Diagnozis[cariesKey];
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      current44[cariesKey] = !current44[cariesKey];
+      current44.show = true;
+      current44.active = true;
+      updated = true;
     }
 
     if (diag === 'seal') {
-      cycleSealColor(toothPart as 'top' | 'right' | 'bottom' | 'left' | 'center');
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      Object.assign(current44, getNextSealPatch(current44, toothPart));
+      current44.show = true;
+      current44.active = true;
+      updated = true;
     }
 
     if (diag === 'wedge_shaped_defect') {
-      if (wsDefectColor && tooth44Diagnozis.wedge_shaped_defect_color !== wsDefectColor) {
-        tooth44Diagnozis.wedge_shaped_defect_color = wsDefectColor;
+      if (wsDefectColor && current44.wedge_shaped_defect_color !== wsDefectColor) {
+        current44.wedge_shaped_defect_color = wsDefectColor;
       } else {
-        tooth44Diagnozis.wedge_shaped_defect_color = !tooth44Diagnozis.wedge_shaped_defect_color;
+        current44.wedge_shaped_defect_color = !current44.wedge_shaped_defect_color;
       }
-      dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+      current44.show = true;
+      current44.active = true;
+      updated = true;
+    }
+    console.log(diag, toothPart);
+
+    if (updated) {
+      dispatch(
+        setToothDiagnoze({
+          ...teethDiagnozis,
+          tooth44: current44,
+        })
+      );
     }
   };
 
@@ -196,22 +249,29 @@ export default function Tooth44() {
         }
       }
       if (teethType === 'child' && tooth44Diagnozis.show) {
-        el84?.classList.remove('f-tooth-active');
+        el44.classList.remove('f-tooth-active');
         el44.classList.add('f-tooth-active');
       }
     }
   };
 
   const handleToothClick = () => {
+    const nextTeeth = {
+      ...teethDiagnozis,
+      tooth44: { ...tooth44Diagnozis },
+      ...(teethDiagnozis?.tooth84 ? { tooth84: { ...teethDiagnozis.tooth84 } } : {}),
+      ...(teethDiagnozis?.tooth45 ? { tooth45: { ...teethDiagnozis.tooth45 } } : {}),
+    };
+
     if (excludeToothEffect.indexOf(diagnozis) < 0) {
-      tooth44Diagnozis.show = !tooth44Diagnozis.show;
-      if (teethDiagnozis?.tooth84) {
-        teethDiagnozis.tooth84.show = false;
+      nextTeeth.tooth44.show = !nextTeeth.tooth44.show;
+      if (nextTeeth.tooth84) {
+        nextTeeth.tooth84.show = false;
       }
     }
 
-    if (teethDiagnozis?.tooth45) {
-      teethDiagnozis.tooth45.active = false;
+    if (nextTeeth.tooth45) {
+      nextTeeth.tooth45.active = false;
     }
 
     dispatch(setSelectedToothNumber(44));
@@ -222,7 +282,7 @@ export default function Tooth44() {
         44,
         diagnozis,
         subDiagnozis,
-        teethDiagnozis,
+        nextTeeth,
         dispatch,
         vinirColor,
         ceramicCrownColor,
@@ -235,7 +295,7 @@ export default function Tooth44() {
       return;
     }
 
-    dispatch(setToothDiagnoze({ ...teethDiagnozis }));
+    dispatch(setToothDiagnoze(nextTeeth));
   };
 
   const isAbsent = Boolean(tooth44Diagnozis.absent);
@@ -257,11 +317,14 @@ export default function Tooth44() {
     tooth44Diagnozis.zirconia_crown_color ||
     '';
 
+  const showZoneGrid = ['caries', 'seal'].includes(diagnozis);
+
   const getZoneClass = (key: string) => {
     const hasCaries = Boolean(tooth44Diagnozis[`caries_${key}`]);
     const hasSeal = Boolean(tooth44Diagnozis[`seal_${key}`]);
     const sealColor = tooth44Diagnozis[`seal_${key}_color`] || '';
     return [
+      'caries-shape',
       'target',
       `caries-${key}`,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
@@ -290,17 +353,38 @@ export default function Tooth44() {
         id="TH-44"
         className={`f-tooth-init ${(tooth44Diagnozis.show || allTeeth) && !isAbsent ? 'f-tooth-active' : ''} ${teethType}`}
         onClick={handleToothClick}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
       >
-        <g
-          className={`underlay ${selectedTooth === 44 ? 'selected' : ''}`}
-          transform={commonTransform}
-          onMouseOver={() => showHideTopCommonView('over')}
-          onMouseLeave={() => showHideTopCommonView('leave')}
-        >
-          <path
-            d="M 24,18 C 36,6 52,7 60,13 C 68,7 84,6 96,18 C 106,31 105,54 100,71 L 81,170 C 76,198 66,212 55,212 C 41,212 29,200 27,174 L 19,71 C 15,54 15,31 24,18 Z"
-            fill="transparent"
-          />
+        <g className={`underlay ${selectedTooth === 44 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-44"
+              maskUnits="userSpaceOnUse"
+              x="-50" y="-50" width="220" height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={PREMOLAR_OCCLUSAL_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-44"
+              maskUnits="userSpaceOnUse"
+              x="-50" y="-50" width="220" height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={PREMOLAR_CROWN_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={PREMOLAR_ROOT_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-44)">
+            <path d={PREMOLAR_OCCLUSAL_CONTOUR} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-44)">
+            <path d={PREMOLAR_CROWN_CONTOUR} />
+            <path d={PREMOLAR_ROOT_CONTOUR} />
+          </g>
         </g>
 
         {/* ВЕРХНИЙ ОККЛЮЗИОННЫЙ ВИД */}
@@ -362,26 +446,30 @@ export default function Tooth44() {
               stroke="#c3cad5"
               strokeWidth="4"
               strokeOpacity="0.6"
+              style={{ pointerEvents: 'none' }}
             />
           )}
 
           {!isImplant && !isShaper && !isStump && !isAbutment && (
             <g className="header caries-filling">
               {OCCLUSAL_ZONES.map(({ key, d }) => (
-                <g
+                <path
                   key={key}
-                  className="caries-filling"
-                  onClick={() => setColordedPart(diagnozis, key)}
-                >
-                  <path d={d} fill="transparent" />
-                  <path className={getZoneClass(key)} d={d} fill="transparent" />
-                </g>
+                  className={getZoneClass(key)}
+                  d={d}
+                  fill="transparent"
+                  style={{
+                    pointerEvents: 'all',
+                    cursor: ['caries', 'seal'].includes(diagnozis) ? 'pointer' : 'default',
+                  }}
+                  onClick={(e) => setColordedPart(e, diagnozis, key)}
+                />
               ))}
             </g>
           )}
 
           {tooth44Diagnozis.vinir && (
-            <g className="vinir">
+            <g className="vinir" style={{ pointerEvents: 'none' }}>
               <path
                 className={`vinir-fill ${vinirColor || ''}`}
                 d={PREMOLAR_OCCLUSAL_CONTOUR}
@@ -394,7 +482,7 @@ export default function Tooth44() {
           )}
 
           {hasCrown && (
-            <g className="crown">
+            <g className="crown" style={{ pointerEvents: 'none' }}>
               <path
                 className={`target temporary-crown crown-fill ${diagnozis || ''} ${activeCrownColor}`}
                 d={PREMOLAR_OCCLUSAL_CONTOUR}
@@ -411,7 +499,7 @@ export default function Tooth44() {
                 d={TRANSVERSE_RIDGE_PATH}
                 fill="none"
                 stroke="#e5e7eb"
-                strokeWidth="1.1"
+                strokeWidth="1"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
               />
@@ -422,19 +510,34 @@ export default function Tooth44() {
                   d={d}
                   fill="none"
                   stroke={tooth44Diagnozis.fissure ? '#475569' : '#cbd5e1'}
-                  strokeWidth={tooth44Diagnozis.fissure ? '2.2' : '0.85'}
+                  strokeWidth={tooth44Diagnozis.fissure ? '2.2' : '0.75'}
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
                 />
               ))}
+              {showZoneGrid && (
+                <g className="occlusal-dividers">
+                  {OCCLUSAL_ZONE_DIVIDERS.map((d, idx) => (
+                    <path
+                      key={idx}
+                      d={d}
+                      fill="none"
+                      stroke="#9ea7b3"
+                      strokeWidth="1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                </g>
+              )}
             </g>
           )}
         </g>
 
         {/* БОКОВОЙ ВИД (КОРОНКА + ОДИН ДЛИННЫЙ КОРЕНЬ) */}
         <g
-          id="TH_44"
           className="common-view"
           transform={commonTransform}
           style={{ visibility: isAbsent ? 'hidden' : 'inherit' }}
@@ -552,14 +655,38 @@ export default function Tooth44() {
             <g className="toutline">
               <path d={PREMOLAR_CROWN_CONTOUR} fill="none" stroke="#c3cad5" strokeWidth="1.4" />
               <path
+                d={CERVICAL_LINE_PATH}
+                fill="none"
+                stroke="#cbd5e1"
+                strokeWidth="0.85"
+                strokeLinecap="round"
+                vectorEffect="non-scaling-stroke"
+              />
+              <path
                 className="cusp-ridge"
-                d={BUCCAL_RIDGE_PATH}
+                d={PREMOLAR_CROWN_RIDGE_PATHS[0]}
                 fill="none"
                 stroke="#cbd5e1"
                 strokeWidth="0.75"
                 strokeLinecap="round"
                 vectorEffect="non-scaling-stroke"
               />
+              {showZoneGrid && (
+                <g className="cusp-ridges" style={{ pointerEvents: 'none' }}>
+                  {PREMOLAR_CROWN_RIDGE_PATHS.slice(1).map((d, idx) => (
+                    <path
+                      key={idx}
+                      d={d}
+                      fill="none"
+                      stroke="#9ea7b3"
+                      strokeWidth="1"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      vectorEffect="non-scaling-stroke"
+                    />
+                  ))}
+                </g>
+              )}
             </g>
           )}
 
@@ -608,7 +735,7 @@ export default function Tooth44() {
                 <g
                   key={key}
                   className={`caries-filling ${key === 'bottom' ? 'bottom' : ''}`}
-                  onClick={() => setColordedPart(diagnozis, key)}
+                  onClick={(e) => setColordedPart(e, diagnozis, key)}
                 >
                   <path d={d} fill="transparent" />
                   <path className={getZoneClass(key)} d={d} fill="transparent" />
@@ -622,6 +749,7 @@ export default function Tooth44() {
             style={{
               visibility: tooth44Diagnozis.vinir ? 'inherit' : 'hidden',
               opacity: tooth44Diagnozis.vinir ? 1 : 0,
+              pointerEvents: 'none',
             }}
           >
             <path
@@ -639,6 +767,7 @@ export default function Tooth44() {
             style={{
               visibility: hasCrown ? 'inherit' : 'hidden',
               opacity: hasCrown ? 1 : 0,
+              pointerEvents: 'none',
             }}
           >
             <path

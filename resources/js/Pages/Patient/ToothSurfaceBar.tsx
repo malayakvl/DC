@@ -1,12 +1,10 @@
 import React, { useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
-  allTeethAdultSelector,
   getActiveToothNumberSelector,
   getDiagnosisSelector,
-  // getSelectedToothNumberSelector, // проверь точное имя селектора выбранного зуба в Redux/Formula/selectors
   getTeethDiagnozisSelector,
-} from '../../Redux/Formula/selectors';
+} from '@/Redux/Formula/selectors';
 import { setToothDiagnoze, setChangeDia } from '@/Redux/Formula';
 
 type SurfaceKey = 'top' | 'bottom' | 'left' | 'right' | 'center';
@@ -63,16 +61,17 @@ const SURFACE_ZONES: SurfaceZone[] = [
   },
 ];
 
-export default function ToothSurfaceBar() {
+export default function ToothSurfaceBar(msg: any) {
   const dispatch = useDispatch<any>();
   const diagnozis = useSelector(getDiagnosisSelector);
   const selectedTooth = useSelector(getActiveToothNumberSelector);
   const teethDiagnozis = useSelector(getTeethDiagnozisSelector);
-
+console.log(selectedTooth)
   const toothKey = selectedTooth ? `tooth${selectedTooth}` : null;
   const currentTooth = toothKey ? teethDiagnozis?.[toothKey] : null;
 
   const toggleSurface = (zone: SurfaceZone) => {
+    alert(1);
     if (!toothKey || !currentTooth) return;
 
     const nextZoneValue = !currentTooth[zone.field];
@@ -177,7 +176,7 @@ export default function ToothSurfaceBar() {
               type="button"
               disabled={!selectedTooth}
               onClick={() => toggleSurface(zone)}
-              className={`flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-left transition-all ${
+              className={`caries-formula-button ${
                 !selectedTooth
                   ? 'opacity-50 cursor-not-allowed bg-white border-slate-200'
                   : isActive

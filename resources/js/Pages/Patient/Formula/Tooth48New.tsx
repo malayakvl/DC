@@ -17,33 +17,32 @@ import {
   teethTypeSelector,
   allTeethAdultSelector,
   getActiveToothNumberSelector,
-} from '../../../Redux/Formula/selectors';
-import { applyToothDiagnoze } from '../../../lib/toothDiagnosisHelper';
+} from '@/Redux/Formula/selectors';
+import { applyToothDiagnoze } from '@/lib/toothDiagnosisHelper';
 import PeriodontitStage48 from './periodontit48';
-import { excludeToothEffect } from '../../../Constants';
+import { excludeToothEffect } from '@/Constants';
 
 type ToothZone = 'center' | 'top' | 'bottom' | 'left' | 'right';
 
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (48-й зуб)
 // ============================================================================
-const TOOTH_X = 225;
-const LABEL_X = 302;
-const LABEL_Y = 847;
+const TOOTH_X = 155;
+const LABEL_X = 255;
+const LABEL_Y = 817;
 const TOP_Y = 875;
-const COMMON_Y = 1020;
-const UNDERLAY_Y = 865;
+const COMMON_Y = 1035;
 
 const TOOTH_TILT_DEG = 11;
 
-const COMMON_SCALE_X = 1.5;
-const COMMON_SCALE_Y = 1.4;
-const COMMON_OFFSET_X = 10;
-const COMMON_OFFSET_Y = 29;
+const COMMON_SCALE_X = 1.6; // ширина бокового вида (1 = базовый размер)
+const COMMON_SCALE_Y = 1.45; // высота бокового вида
+const COMMON_OFFSET_X = 10; // горизонтальный сдвиг бокового вида (px)
+const COMMON_OFFSET_Y = 29; // вертикальный сдвиг бокового вида (px)
 
-const TOP_SCALE = 1.5;
-const TOP_OFFSET_X = 50;
-const TOP_OFFSET_Y = 10;
+const TOP_SCALE = 1.45; // масштаб верхнего вида
+const TOP_OFFSET_X = 50; // горизонтальный сдвиг верхнего вида (px)
+const TOP_OFFSET_Y = 10; // вертикальный сдвиг верхнего вида (px)
 
 const OCCLUSAL_CONTOUR =
   'M 23,27 C 31,17 43,13 54,16 C 63,13 78,15 88,22 C 99,30 102,43 100,55 C 104,67 101,81 92,92 C 83,103 69,107 57,104 C 46,108 32,104 23,95 C 15,87 16,73 13,62 C 16,51 14,38 23,27 Z';
@@ -96,6 +95,9 @@ const FUSED_ROOTS_CONTOUR =
 
 const ROOT_PULP_CONTOUR =
   'M 38,52 C 47,47 72,47 81,52 L 78,76 C 74,81 68,83 63,81 L 66,143 C 68,158 67,170 64,175 L 60,176 L 58,114 L 54,176 L 49,175 C 46,169 46,158 48,144 L 53,81 C 47,83 42,81 38,76 Z';
+
+const CROWN_DISCOLORATION_CONTOUR =
+  'M 24,44 C 34,37 48,36 60,38 C 72,36 86,37 96,44 L 93,71 C 82,76 69,75 60,72 C 51,75 38,76 27,71 Z';
 
 const LATERAL_RIDGE_PATHS = [
   'M 25,35 C 35,30 45,31 54,36',
@@ -161,6 +163,7 @@ export default function Tooth48Clean() {
   const handleZoneClick = (e: React.MouseEvent, zone: ToothZone) => {
     e.stopPropagation();
     dispatch(setSelectedToothNumber(48));
+    console.log('Zone click', zone);
 
     if (diagnozis === 'caries') {
       const key = `caries_${zone}`;
@@ -274,7 +277,7 @@ export default function Tooth48Clean() {
 
   const getZoneClassName = (zone: ToothZone, baseClass: string) =>
     [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       tooth[`caries_${zone}`] ? 'caries-fill' : '',
@@ -283,10 +286,8 @@ export default function Tooth48Clean() {
       .filter(Boolean)
       .join(' ');
 
-  const underlayTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${UNDERLAY_Y + COMMON_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 165) translate(60, 0) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, 0)`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 65) translate(60, 65) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, -65)`;
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 60) translate(60, 60) scale(${TOP_SCALE}) translate(-60, -60)`;
-
   return (
     <>
       <g id="48" className={`tooth-number-active ${teethType === 'child' ? 'hide-number' : ''}`}>
@@ -297,7 +298,7 @@ export default function Tooth48Clean() {
           48
         </text>
       </g>
-
+      {/*UNDERLAY*/}
       <g
         id="TH-48"
         className={`f-tooth-init ${isActive ? 'f-tooth-active' : ''} ${teethType}`}
@@ -305,14 +306,41 @@ export default function Tooth48Clean() {
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
-        <g
-          transform={underlayTransform}
-          className={`underlay ${selectedTooth === 48 ? 'selected' : ''}`}
-        >
-          <path
-            className="st40"
-            d="M 20,12 C 44,0 76,0 100,12 C 116,24 118,52 112,80 C 107,102 113,126 115,152 C 117,186 105,244 85,296 C 75,322 62,336 48,332 C 34,328 24,300 18,264 C 12,224 7,182 9,148 C 11,122 14,102 8,80 C 2,52 4,24 20,12 Z"
-          />
+        <g className={`underlay ${selectedTooth === 48 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-48"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={OCCLUSAL_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-48"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={LATERAL_CROWN_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={FUSED_ROOTS_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-48)">
+            <path d={OCCLUSAL_CONTOUR} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-48)">
+            <path d={LATERAL_CROWN_CONTOUR} />
+            <path d={FUSED_ROOTS_CONTOUR} />
+          </g>
         </g>
 
         <g
@@ -321,6 +349,7 @@ export default function Tooth48Clean() {
           style={{ visibility: tooth.absent ? 'hidden' : 'inherit' }}
         >
           {!isProstheticOrApex && (
+            // ЗУБ СВЕРХУ ВСЯ ПОЛОСТЬ
             <>
               <path
                 className={`stroke-t-color ${tooth.change_color ? 'diagnoze-opacity' : ''}`}
@@ -333,14 +362,14 @@ export default function Tooth48Clean() {
                 fill="#fffbeb"
                 stroke="#e5e7eb"
                 strokeWidth="0.8"
-                className={tooth.change_color ? 'change-color-dia' : ''}
+                className={tooth.change_color ? 'apex-change-color' : ''}
               />
             </>
           )}
 
           {tooth.apex && (
             <g className="pulp">
-              <path className="st24 change-color apex" d={OCCLUSAL_CONTOUR} fill="#ffffff" />
+              <path className="change-color apex" d={OCCLUSAL_CONTOUR} fill="#ffffff" />
               <circle cx="45" cy="46" r="7.5" fill="#e80808" />
               <circle cx="75" cy="46" r="7.5" fill="#e80808" />
               <circle cx="60" cy="74" r="8" fill="#e80808" />
@@ -389,6 +418,7 @@ export default function Tooth48Clean() {
                   key={key}
                   className={getZoneClassName(key, className)}
                   d={d}
+                  style={{ pointerEvents: ['caries', 'seal'].includes(diagnozis) ? 'all' : undefined }}
                   onClick={(e) => handleZoneClick(e, key)}
                 />
               ))}
@@ -440,10 +470,11 @@ export default function Tooth48Clean() {
             </clipPath>
           </defs>
 
+          {/*APEX BLOCK*/}
           {!isImplantLike && !tooth.abutment && (
             <g className="dentin" clipPath="url(#root-only-clip-48)">
               <path
-                className={`st10 ${tooth.change_color ? 'change-color-dia' : ''}`}
+                className={`${tooth.change_color ? 'apex-change-color' : 'apex'}`}
                 d={FUSED_ROOTS_CONTOUR}
               />
             </g>
@@ -451,17 +482,15 @@ export default function Tooth48Clean() {
 
           <g className="pulp">
             <path
-              className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+              className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
               d={ROOT_PULP_CONTOUR}
             />
-            {tooth.change_color && (
-              <path
-                d={PULP_CHAMBER_CONTOUR}
-                fill="#7c6508"
-                fillOpacity={0.55}
-                pointerEvents="none"
-              />
-            )}
+            <path
+              d={PULP_CHAMBER_CONTOUR}
+              fill={tooth.change_color ? '#c2c2c2' : '#fff8e6'}
+              fillOpacity={1}
+              pointerEvents="none"
+            />
             <PeriodontitStage48 />
           </g>
 
@@ -504,23 +533,25 @@ export default function Tooth48Clean() {
               <line className="st19" x1="46" y1="152" x2="74" y2="158" />
             </g>
           )}
-
+          {/*КОРОНКА ЗУБА*/}
           {!isProstheticOrApex && (
             <g className="toutline">
               <path
                 fill="#ffffff"
-                className={`stroke-t-color`}
-                fillOpacity={tooth.change_color ? 0.5 : 1}
+                className="stroke-t-color"
                 d={LATERAL_CROWN_CONTOUR}
                 strokeWidth="1.4"
               />
+              {tooth.change_color && (
+                <path d={CROWN_DISCOLORATION_CONTOUR} fill="#d6cfc2" pointerEvents="none" />
+              )}
               <g className="cusp-ridges" pointerEvents="none">
                 {LATERAL_RIDGE_PATHS.map((d) => (
                   <path
                     key={d}
                     d={d}
                     fill="none"
-                    stroke="#cbd5e1"
+                    stroke={tooth.change_color ? '#8f887a' : '#cbd5e1'}
                     strokeWidth="0.75"
                     strokeLinecap="round"
                     vectorEffect="non-scaling-stroke"
@@ -559,6 +590,7 @@ export default function Tooth48Clean() {
                   key={key}
                   className={getZoneClassName(key, className)}
                   d={d}
+                  style={{ pointerEvents: ['caries', 'seal'].includes(diagnozis) ? 'all' : undefined }}
                   onClick={(e) => handleZoneClick(e, key)}
                 />
               ))}

@@ -25,23 +25,39 @@ import { excludeToothEffect } from '../../../Constants';
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (настрой под нужный зуб / квадрант)
 // ============================================================================
-const TOOTH_X = 393.5; // базовый центр X зуба
-const LABEL_X = 381.5; // позиция подписи номера по X
-const LABEL_Y = 708; // позиция подписи номера по Y
-const TOP_Y = 589.5; // базовый центр Y верхнего вида
-const COMMON_Y = 350; // базовый центр Y бокового вида
-const UNDERLAY_Y = 430; // базовый центр Y подложки
+// const TOOTH_X = 390.5; // базовый центр X зуба
+// const LABEL_X = 375.5; // позиция подписи номера по X
+// const LABEL_Y = 720; // позиция подписи номера по Y
+// const TOP_Y = 589.5; // базовый центр Y верхнего вида
+// const COMMON_Y = 340; // базовый центр Y бокового вида
+// const UNDERLAY_Y = 430; // базовый центр Y подложки
+//
+// const TOOTH_TILT_DEG = 0; // разворот под изгиб дуги (град.)
+//
+// const COMMON_SCALE_X = 1.1; // ширина бокового вида
+// const COMMON_SCALE_Y = 1.1; // высота бокового вида
+// const COMMON_OFFSET_X = 0; // горизонтальный сдвиг бокового вида (px)
+// const COMMON_OFFSET_Y = 5; // вертикальный сдвиг бокового вида (px)
+//
+// const TOP_SCALE = 1.1; // масштаб верхнего вида
+// const TOP_OFFSET_X = 0; // горизонтальный сдвиг верхнего вида (px)
+// const TOP_OFFSET_Y = 0; // вертикальный сдвиг верхнего вида (px)
+const TOOTH_X = 390.5;
+const LABEL_X = 375.5;
+const LABEL_Y = 720;
+const TOP_Y = 588;
+const COMMON_Y = 340;
 
-const TOOTH_TILT_DEG = 0; // разворот под изгиб дуги (град.)
+const TOOTH_TILT_DEG = 0;
 
-const COMMON_SCALE_X = 1; // ширина бокового вида
-const COMMON_SCALE_Y = 1; // высота бокового вида
-const COMMON_OFFSET_X = 0; // горизонтальный сдвиг бокового вида (px)
-const COMMON_OFFSET_Y = 0; // вертикальный сдвиг бокового вида (px)
+const COMMON_SCALE_X = 1.1;
+const COMMON_SCALE_Y = 1.1;
+const COMMON_OFFSET_X = 0;
+const COMMON_OFFSET_Y = 5;
 
-const TOP_SCALE = 1; // масштаб верхнего вида
-const TOP_OFFSET_X = 0; // горизонтальный сдвиг верхнего вида (px)
-const TOP_OFFSET_Y = 0; // вертикальный сдвиг верхнего вида (px)
+const TOP_SCALE = 1.1;
+const TOP_OFFSET_X = 0;
+const TOP_OFFSET_Y = 0;
 
 // Цвета внутренней жевательной площадки, тёплого пятна коронки и контуров
 const ENAMEL_OUTER_FILL = '#ffffff';
@@ -292,7 +308,7 @@ export default function Tooth17New() {
 
   const getZoneClassName = (zone: ToothZone, baseClass: string) =>
     [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       tooth[`caries_${zone}`] ? 'caries-fill' : '',
@@ -303,14 +319,13 @@ export default function Tooth17New() {
 
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) scale(${TOP_SCALE}) rotate(${TOOTH_TILT_DEG})`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) rotate(${TOOTH_TILT_DEG})`;
-  const underlayTransform = `translate(${TOOTH_X}, ${UNDERLAY_Y}) rotate(${TOOTH_TILT_DEG})`;
 
   return (
     <>
       <g id="17" className={`tooth-number-active ${teethType === 'child' ? 'hide-number' : ''}`}>
         <text
           transform={`matrix(1 0 0 1 ${LABEL_X} ${LABEL_Y})`}
-          className={`st3 st4 st5 ${selectedTooth === 17 ? 'num-active' : ''}`}
+          className={`tooth-num-label ${selectedTooth === 17 ? 'num-active' : ''}`}
         >
           17
         </text>
@@ -333,13 +348,43 @@ export default function Tooth17New() {
 
         <g
           className={`underlay ${selectedTooth === 17 ? 'selected' : ''}`}
-          transform={underlayTransform}
+          pointerEvents="none"
           style={{ visibility: 'inherit' }}
         >
-          <path
-            className="st40"
-            d="M-57.5 -210C-47.5 -224 -17.5 -226 2.5 -220C22.5 -226 52.5 -224 62.5 -210C74.5 -166 78.5 -98 70.5 -66C82.5 -38 82.5 4 64.5 26C74.5 56 74.5 102 62.5 114C78.5 138 78.5 184 62.5 210C34.5 228 -29.5 228 -57.5 210C-73.5 184 -73.5 138 -57.5 114C-69.5 102 -69.5 56 -59.5 26C-77.5 4 -77.5 -38 -65.5 -66C-73.5 -98 -69.5 -166 -57.5 -210Z"
-          />
+          <defs>
+            <mask
+              id="underlay-top-mask-17"
+              maskUnits="userSpaceOnUse"
+              x="-100"
+              y="-150"
+              width="220"
+              height="300"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-100" y="-150" width="220" height="300" fill="white" />
+              <path d={TOP_OUTER_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-17"
+              maskUnits="userSpaceOnUse"
+              x="-100"
+              y="-150"
+              width="220"
+              height="300"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-100" y="-150" width="220" height="300" fill="white" />
+              <path d={COMMON_CROWN_D} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={COMMON_ROOT_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-17)">
+            <path d={TOP_OUTER_D} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-17)">
+            <path d={COMMON_CROWN_D} />
+            <path d={COMMON_ROOT_D} />
+          </g>
         </g>
 
         <g
@@ -368,7 +413,7 @@ export default function Tooth17New() {
 
           {tooth.apex && (
             <g className="pulp">
-              <path className="st24 change-color apex" d={TOP_OUTER_D} fill="#ffffff" />
+              <path className="change-color apex" d={TOP_OUTER_D} fill="#ffffff" />
               <ellipse cx="-12.5" cy="-8.5" rx="7.5" ry="5.5" fill="#e80808" />
               <ellipse cx="12.5" cy="-8.5" rx="7.5" ry="5.5" fill="#e80808" />
               <ellipse cx="0" cy="11.5" rx="9" ry="6" fill="#e80808" />
@@ -404,9 +449,9 @@ export default function Tooth17New() {
             </g>
           )}
 
-          <g className="tartar hImplant hEmpty" style={{ opacity: tooth.tartar ? 1 : 0 }}>
+          <g className="tartar" style={{ opacity: tooth.tartar ? 1 : 0 }}>
             <path
-              className="st61 level2"
+              className=""
               d="M-56.5 -49.5C-27.5 -66.5 32.5 -66.5 61.5 -49.5C78.5 -24.5 78.5 25.5 61.5 50.5C32.5 67.5 -27.5 67.5 -56.5 50.5C-73.5 25.5 -73.5 -24.5 -56.5 -49.5Z"
             />
             <path className="st61 level1" d={TOP_OUTER_D} />
@@ -474,7 +519,7 @@ export default function Tooth17New() {
             {!isImplantLike && !tooth.abutment && (
               <g>
                 <path
-                  className={`st9 change-color ${tooth.change_color ? 'diagnoze' : ''}`}
+                  className={`change-color ${tooth.change_color ? 'diagnoze' : ''}`}
                   d={COMMON_ROOT_D}
                 />
                 {!tooth.apex && !hasCrown && (
@@ -493,24 +538,24 @@ export default function Tooth17New() {
 
           <g className="pulp">
             {/* Пульповая камера в коронке */}
-            <g className="hEmpty hRoot hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 target ${tooth.channel_class || ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''}`}
                 d="M-15 12H19L11.5 41H-8L-15 12Z"
                 style={{ opacity: 0.65 }}
               />
             </g>
             {/* Три корневых канала */}
-            <g className="hEmpty hRoot hImplant pulpitis-pfilling">
+            <g className="pulp-channel pulpitis-pfilling">
               <path
-                className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
                 d="M-29 -101C-23 -77 -14 -35 -9 12H-5C-7 -35 -16 -78 -25 -102L-29 -101ZM22 -108C15 -80 9 -35 6 12H10C12 -35 18 -81 25 -107L22 -108ZM61 -94C55 -69 51 -30 48 12H52C54 -30 59 -68 65 -93L61 -94Z"
               />
             </g>
             {/* Апикальные / запломбированные сегменты трёх каналов */}
-            <g className="hEmpty hRoot hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 part ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''} top-sealed-part`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''} top-sealed-part`}
                 d="M-30 -104L-28 -99L-24 -101L-26 -106L-30 -104ZM21 -112L20 -107L25 -106L26 -111L21 -112ZM60 -98L59 -93L64 -92L65 -97L60 -98Z"
               />
             </g>

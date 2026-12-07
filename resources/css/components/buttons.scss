@@ -397,3 +397,12 @@
         transform: scale(0.95);
     }
 }
+
+.caries-formula-button {
+    @apply flex items-center justify-between px-2.5 py-1.5 rounded-lg border text-left transition-all;
+
+    &:hover {
+        background: #f0fdfa;
+        border-color: #0e524e !important;
+    }
+}

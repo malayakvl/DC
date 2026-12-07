@@ -25,21 +25,37 @@ import { excludeToothEffect } from '@/Constants';
 // ============================================================================
 // ПЕРЕМЕННЫЕ ПОЗИЦИОНИРОВАНИЯ И МАСШТАБА (ЗУБ 11)
 // ============================================================================
+// const TOOTH_X = 998.5;
+// const LABEL_X = 981.6768;
+// const LABEL_Y = 720;
+// const TOP_Y = 604.5;
+// const COMMON_Y = 432;
+// const UNDERLAY_Y = 431;
+//
+// const TOOTH_TILT_DEG = 0;
+//
+// const COMMON_SCALE_X = 1.1;
+// const COMMON_SCALE_Y = 1;
+// const COMMON_OFFSET_X = -10;
+// const COMMON_OFFSET_Y = 0;
+//
+// const TOP_SCALE = 1;
+// const TOP_OFFSET_X = 0;
+// const TOP_OFFSET_Y = 0;
 const TOOTH_X = 998.5;
 const LABEL_X = 981.6768;
-const LABEL_Y = 716.1968;
+const LABEL_Y = 720;
 const TOP_Y = 604.5;
-const COMMON_Y = 426;
-const UNDERLAY_Y = 431;
+const COMMON_Y = 432;
 
 const TOOTH_TILT_DEG = 0;
 
-const COMMON_SCALE_X = 1;
-const COMMON_SCALE_Y = 1;
-const COMMON_OFFSET_X = 0;
+const COMMON_SCALE_X = 1.05; // чуть мягче 1.1
+const COMMON_SCALE_Y = 1.0;
+const COMMON_OFFSET_X = -5; // плавнее -10
 const COMMON_OFFSET_Y = 0;
 
-const TOP_SCALE = 1;
+const TOP_SCALE = 1.02;
 const TOP_OFFSET_X = 0;
 const TOP_OFFSET_Y = 0;
 
@@ -121,23 +137,6 @@ const TOP_VINIR_PTS: Pt[] = [
 
 // Боковой вид: широкая трапециевидная коронка и один длинный, сужающийся
 // конусный корень с мягко закруглённой верхушкой.
-const COMMON_FULL_PTS: Pt[] = [
-  [-24, -187],
-  [-8, -189],
-  [5, -129],
-  [17, -66],
-  [30, -6],
-  [43, 42],
-  [46, 80],
-  [40, 94],
-  [3, 98],
-  [-32, 94],
-  [-43, 77],
-  [-46, 22],
-  [-43, -43],
-  [-37, -118],
-];
-
 const COMMON_CROWN_PTS: Pt[] = [
   [-40, -8],
   [-13, -14],
@@ -178,7 +177,6 @@ const TOP_OUTLINE_D = buildSmoothClosedPath(TOP_OUTLINE_PTS, 0.22);
 const TOP_DENTIN_D = buildSmoothClosedPath(TOP_DENTIN_PTS, 0.22);
 const TOP_VINIR_D = buildSmoothClosedPath(TOP_VINIR_PTS, 0.22);
 
-const COMMON_FULL_D = buildSmoothClosedPath(COMMON_FULL_PTS, 0.21);
 const COMMON_CROWN_D = buildSmoothClosedPath(COMMON_CROWN_PTS, 0.2);
 const COMMON_ROOT_D = buildSmoothClosedPath(COMMON_ROOT_PTS, 0.21);
 const COMMON_CERVICAL_D = buildSmoothClosedPath(COMMON_CERVICAL_PTS, 0.2);
@@ -307,7 +305,6 @@ export default function Tooth11() {
 
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) scale(${TOP_SCALE}) rotate(${TOOTH_TILT_DEG})`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) rotate(${TOOTH_TILT_DEG})`;
-  const underlayTransform = `translate(${TOOTH_X}, ${UNDERLAY_Y}) rotate(${TOOTH_TILT_DEG})`;
 
   return (
     <>
@@ -362,10 +359,43 @@ export default function Tooth11() {
       >
         <g
           className={`underlay ${selectedTooth === 11 ? 'selected' : ''}`}
-          transform={underlayTransform}
           style={{ visibility: 'inherit' }}
+          pointerEvents="none"
         >
-          <path className="st40" d={COMMON_FULL_D} />
+          <defs>
+            <mask
+              id="underlay-top-mask-11"
+              maskUnits="userSpaceOnUse"
+              x="-100"
+              y="-240"
+              width="200"
+              height="380"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-100" y="-240" width="200" height="380" fill="white" />
+              <path d={TOP_OUTLINE_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-11"
+              maskUnits="userSpaceOnUse"
+              x="-100"
+              y="-240"
+              width="200"
+              height="380"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-100" y="-240" width="200" height="380" fill="white" />
+              <path d={COMMON_CROWN_D} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={COMMON_ROOT_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-11)">
+            <path d={TOP_OUTLINE_D} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-11)">
+            <path d={COMMON_CROWN_D} />
+            <path d={COMMON_ROOT_D} />
+          </g>
         </g>
 
         {/* ВЕРХНИЙ ВИД */}
@@ -619,15 +649,15 @@ export default function Tooth11() {
 
           <g className="pulp">
             <path
-              className={`st22 target top ${tooth11Diagnozis.channel_class || ''} ${tooth11Diagnozis.pulpit ? 'pulpit' : ''} ${tooth11Diagnozis.periodontit ? 'periodontit' : ''}`}
+              className={`pulp-channel ${tooth11Diagnozis.channel_class || ''} ${tooth11Diagnozis.pulpit ? 'pulpit' : ''} ${tooth11Diagnozis.periodontit ? 'periodontit' : ''}`}
               d="M5 38 L4 40 L-12 41 L-13 39 C-16 28 -18 16 -18 5 L-8 5 C-4 15 -1 26 5 38 Z"
             />
             <path
-              className={`st22 target top ${tooth11Diagnozis.channel_class || ''} ${tooth11Diagnozis.pulpit ? 'pulpit' : ''} ${tooth11Diagnozis.periodontit ? 'periodontit' : ''}`}
+              className={`pulp-channel ${tooth11Diagnozis.channel_class || ''} ${tooth11Diagnozis.pulpit ? 'pulpit' : ''} ${tooth11Diagnozis.periodontit ? 'periodontit' : ''}`}
               d="M-8 5 L-18 5 C-18 -28 -22 -60 -26 -92 L-17 -92 C-13 -60 -9 -28 -8 5 Z"
             />
             <path
-              className={`st22 target part ${tooth11Diagnozis.channel_class || ''} ${tooth11Diagnozis.pulpit ? 'pulpit' : ''} ${tooth11Diagnozis.periodontit ? 'periodontit' : ''} top-sealed-part`}
+              className={`pulp-channel ${tooth11Diagnozis.channel_class || ''} ${tooth11Diagnozis.pulpit ? 'pulpit' : ''} ${tooth11Diagnozis.periodontit ? 'periodontit' : ''} top-sealed-part`}
               d="M-17 -92 L-26 -92 C-28 -122 -30 -152 -29 -174 L-24 -174 C-22 -146 -19 -119 -17 -92 Z"
             />
             <PeriodontitStage11 />

@@ -26,21 +26,36 @@ type ToothZone = 'center' | 'top' | 'bottom' | 'left' | 'right';
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (46-й зуб)
 // ============================================================================
-const TOOTH_X = 403;
-const LABEL_X = 596;
-const LABEL_Y = 847;
-const TOP_Y = 882;
-const COMMON_Y = 1095;
+// const TOOTH_X = 403;
+// const LABEL_X = 536;
+// const LABEL_Y = 817;
+// const TOP_Y = 882; // координата Х топ вью
+// const COMMON_Y = 1125;
+// const ARC_ANGLE = 10;
+//
+// const COMMON_SCALE_X = 1.6;
+// const COMMON_SCALE_Y = 1.8;
+// const COMMON_OFFSET_X = 37;
+// const COMMON_OFFSET_Y = 25;
+//
+// const TOP_SCALE = 1.7;
+// const TOP_OFFSET_X = 87;
+// const TOP_OFFSET_Y = 45;
+const TOOTH_X = 432; // плавный шаг после 285 (+147), как у LABEL_X
+const LABEL_X = 536; // оставляем на месте (разница стабильно +104, как у 47)
+const LABEL_Y = 817;
+const TOP_Y = 895;
+const COMMON_Y = 1118;
 const ARC_ANGLE = 10;
 
-const COMMON_SCALE_X = 1.3;
-const COMMON_SCALE_Y = 1.5;
-const COMMON_OFFSET_X = 82;
-const COMMON_OFFSET_Y = 20;
+const COMMON_SCALE_X = 1.58;
+const COMMON_SCALE_Y = 1.72; // чуть меньше, чтобы корень не проваливался ниже 45
+const COMMON_OFFSET_X = 8;
+const COMMON_OFFSET_Y = 12;
 
-const TOP_SCALE = 1.4;
-const TOP_OFFSET_X = 137;
-const TOP_OFFSET_Y = 35;
+const TOP_SCALE = 1.65;
+const TOP_OFFSET_X = 58; // в едином ряду с 48 (+50) и 47 (+60)
+const TOP_OFFSET_Y = 18; // поднимаем окклюзию 46 в одну линию с 47 и 45
 
 const OCCLUSAL_CONTOUR =
   'M 19,26 C 27,17 40,14 51,17 C 58,20 64,19 70,16 C 80,15 90,20 96,29 C 101,37 101,47 98,56 C 102,66 100,78 94,87 C 88,96 80,100 70,101 C 62,104 57,102 52,105 C 43,105 33,101 25,94 C 18,87 19,76 15,66 C 18,55 14,38 19,26 Z';
@@ -121,6 +136,16 @@ const PERIO_ZONES: { key: Exclude<ToothZone, 'top'>; d: string; className: strin
     d: 'M 14,68 C 36,80 84,80 106,69 L 101,81 C 77,90 43,90 19,81 Z',
   },
 ];
+
+const underlayPathStyle: React.CSSProperties = {
+  fill: 'none',
+  stroke: '#99f6e4',
+  strokeWidth: 2.5,
+  strokeLinejoin: 'round',
+  strokeLinecap: 'round',
+  vectorEffect: 'non-scaling-stroke',
+  pointerEvents: 'none',
+};
 
 export default function Tooth46New() {
   const dispatch = useDispatch<any>();
@@ -271,7 +296,7 @@ export default function Tooth46New() {
 
   const getZoneClassName = (zone: ToothZone, baseClass: string) =>
     [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       tooth[`caries_${zone}`] ? 'caries-fill' : '',
@@ -301,6 +326,45 @@ export default function Tooth46New() {
         onMouseEnter={() => handleHover(true)}
         onMouseLeave={() => handleHover(false)}
       >
+        <g className={`underlay ${selectedTooth === 46 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-46"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={OCCLUSAL_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+
+            <mask
+              id="underlay-common-mask-46"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={PERIO_CROWN_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={PERIO_ROOTS_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+
+          <g transform={topTransform} mask="url(#underlay-top-mask-46)">
+            <path d={OCCLUSAL_CONTOUR} />
+          </g>
+
+          <g transform={commonTransform} mask="url(#underlay-common-mask-46)">
+            <path d={PERIO_CROWN_CONTOUR} />
+            <path d={PERIO_ROOTS_CONTOUR} />
+          </g>
+        </g>
         <g
           className="top-view"
           transform={topTransform}
@@ -398,7 +462,7 @@ export default function Tooth46New() {
             {!isImplantLike && !tooth.abutment && (
               <path
                 d={PERIO_ROOTS_CONTOUR}
-                fill="#fde68a"
+                fill="#fdde88"
                 className={tooth.change_color ? 'change-color-dia' : ''}
               />
             )}
@@ -407,7 +471,7 @@ export default function Tooth46New() {
           <g className="pulp">
             {!isImplantLike && !tooth.abutment && (
               <path
-                className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
                 d={ROOT_PULP_CONTOUR}
               />
             )}

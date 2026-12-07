@@ -27,23 +27,39 @@ type ToothZone = 'center' | 'top' | 'bottom' | 'left' | 'right';
 // ============================================================================
 // ПОЗИЦИОНИРОВАНИЕ, РАЗМЕР И СДВИГ (18-й зуб — верхний правый квадрант)
 // ============================================================================
-const TOOTH_X = 215;
+// const TOOTH_X = 210;
+// const LABEL_X = 247;
+// const LABEL_Y = 720;
+// const TOP_Y = 555;
+// const COMMON_Y = 235;
+// const UNDERLAY_Y = 235;
+//
+// const TOOTH_TILT_DEG = -8; // разворот под изгиб верхнечелюстной дуги (град.)
+//
+// const COMMON_SCALE_X = 1.45; // ширина бокового вида
+// const COMMON_SCALE_Y = 1.7; // высота бокового вида
+// const COMMON_OFFSET_X = -10; // горизонтальный сдвиг бокового вида (px)
+// const COMMON_OFFSET_Y = 0; // вертикальный сдвиг бокового вида (px)
+//
+// const TOP_SCALE = 1.25; // масштаб верхнего вида
+// const TOP_OFFSET_X = 1; // горизонтальный сдвиг верхнего вида (px)
+// const TOP_OFFSET_Y = 0; // вертикальный сдвиг верхнего вида (px)
+const TOOTH_X = 210;
 const LABEL_X = 247;
-const LABEL_Y = 717;
-const TOP_Y = 555;
-const COMMON_Y = 245;
-const UNDERLAY_Y = 235;
+const LABEL_Y = 720;
+const TOP_Y = 568; // плавнее спускаемся к 17 (589.5)
+const COMMON_Y = 275; // убираем чрезмерный взлёт вверх относительно 17 (340)
 
-const TOOTH_TILT_DEG = -8; // разворот под изгиб верхнечелюстной дуги (град.)
+const TOOTH_TILT_DEG = -6; // мягкий разворот дуги вместо -8
 
-const COMMON_SCALE_X = 1.35; // ширина бокового вида
-const COMMON_SCALE_Y = 1.7; // высота бокового вида
-const COMMON_OFFSET_X = -10; // горизонтальный сдвиг бокового вида (px)
-const COMMON_OFFSET_Y = 0; // вертикальный сдвиг бокового вида (px)
+const COMMON_SCALE_X = 1.32;
+const COMMON_SCALE_Y = 1.45; // было 1.7 — корень не уезжает так высоко
+const COMMON_OFFSET_X = -6;
+const COMMON_OFFSET_Y = 0;
 
-const TOP_SCALE = 1.25; // масштаб верхнего вида
-const TOP_OFFSET_X = 1; // горизонтальный сдвиг верхнего вида (px)
-const TOP_OFFSET_Y = 0; // вертикальный сдвиг верхнего вида (px)
+const TOP_SCALE = 1.18;
+const TOP_OFFSET_X = 0;
+const TOP_OFFSET_Y = 0;
 
 const CROWN_WARM_GLOW_COLOR = '#fff8e6';
 const CROWN_WARM_GLOW_ID = 'tooth18WarmGlow';
@@ -270,7 +286,7 @@ export default function Tooth18New() {
 
   const getZoneClassName = (zone: ToothZone, baseClass: string) =>
     [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       tooth[`caries_${zone}`] ? 'caries-fill' : '',
@@ -279,7 +295,6 @@ export default function Tooth18New() {
       .filter(Boolean)
       .join(' ');
 
-  const underlayTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${UNDERLAY_Y + COMMON_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 165) translate(60, 0) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, 0)`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 95) translate(60, 95) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) translate(-60, -95)`;
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) rotate(${TOOTH_TILT_DEG} 60 60) translate(60, 60) scale(${TOP_SCALE}) translate(-60, -60)`;
 
@@ -309,14 +324,41 @@ export default function Tooth18New() {
           </radialGradient>
         </defs>
 
-        <g
-          transform={underlayTransform}
-          className={`underlay ${selectedTooth === 18 ? 'selected' : ''}`}
-        >
-          <path
-            className="st40"
-            d="M 48,10 C 62,6 75,20 85,46 C 105,98 117,156 115,190 C 113,216 107,240 112,262 C 118,290 116,318 100,330 C 76,342 44,342 20,330 C 4,318 2,290 8,262 C 14,240 11,216 9,182 C 7,148 12,106 18,66 C 24,30 34,14 48,10 Z"
-          />
+        <g className={`underlay ${selectedTooth === 18 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-18"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={OCCLUSAL_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-18"
+              maskUnits="userSpaceOnUse"
+              x="-50"
+              y="-50"
+              width="220"
+              height="320"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-50" y="-50" width="220" height="320" fill="white" />
+              <path d={LATERAL_CROWN_CONTOUR} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={SINGLE_ROOT_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-18)">
+            <path d={OCCLUSAL_CONTOUR} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-18)">
+            <path d={LATERAL_CROWN_CONTOUR} />
+            <path d={SINGLE_ROOT_D} />
+          </g>
         </g>
 
         <g
@@ -339,7 +381,7 @@ export default function Tooth18New() {
 
           {tooth.apex && (
             <g className="pulp">
-              <path className="st24 change-color apex" d={OCCLUSAL_CONTOUR} fill="#ffffff" />
+              <path className="change-color apex" d={OCCLUSAL_CONTOUR} fill="#ffffff" />
               <circle cx="60" cy="60" r="8.5" fill="#e80808" />
             </g>
           )}
@@ -464,7 +506,7 @@ export default function Tooth18New() {
 
           <g className="pulp">
             <path
-              className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+              className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
               d={SINGLE_PULP_D}
             />
             <PeriodontitStage18 />

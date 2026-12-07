@@ -286,8 +286,8 @@ export default function Formula({formulaData, action }: { formulaData: any; acti
               style={{ opacity: activeNumber == 18 ? 1 : 0 }}
             />
             <path
-              className="st35 st_pointers"
-              d="M267.9,773l-4.3-15.9h18.7l-9.3,34.7 L267.9,773"
+              className="st_pointers"
+              d="M267.9,773l-4.3-15.9h18.7l-7.3,34.7 L267.9,773"
               id="pointer_48"
               style={{ opacity: activeNumber == 48 ? 1 : 0 }}
             />

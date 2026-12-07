@@ -25,21 +25,37 @@ import { excludeToothEffect } from '../../../Constants';
 // ============================================================================
 // НАСТРОЙКИ ПОЗИЦИИ И РАЗМЕРА ЗУБА 16 (подгоняй под соседние 15 и 17)
 // ============================================================================
-const TOOTH_X = 531.5; // центр зуба 16 по X
-const LABEL_X = 507.5; // подпись "16" по X
-const LABEL_Y = 716.2; // подпись "16" по Y
-const TOP_Y = 598.5; // центр верхнего вида (окклюзия) по Y
-const COMMON_Y = 350; // центр бокового вида (корень + коронка) по Y
-const UNDERLAY_Y = 430; // центр подсветки/выделения по Y
+// const TOOTH_X = 530; // центр зуба 16 по X
+// const LABEL_X = 507.5; // подпись "16" по X
+// const LABEL_Y = 720; // подпись "16" по Y
+// const TOP_Y = 598.5; // центр верхнего вида (окклюзия) по Y
+// const COMMON_Y = 320; // центр бокового вида (корень + коронка) по Y
+// const UNDERLAY_Y = 430; // центр подсветки/выделения по Y
+//
+// const TOOTH_TILT_DEG = 0; // наклон вдоль дуги
+//
+// const COMMON_SCALE_X = 1.1;
+// const COMMON_SCALE_Y = 1.2;
+// const COMMON_OFFSET_X = 0;
+// const COMMON_OFFSET_Y = 0;
+//
+// const TOP_SCALE = 1.1;
+// const TOP_OFFSET_X = 0;
+// const TOP_OFFSET_Y = -10;
+const TOOTH_X = 530;
+const LABEL_X = 507.5;
+const LABEL_Y = 720;
+const TOP_Y = 592;
+const COMMON_Y = 335;
 
-const TOOTH_TILT_DEG = 0; // наклон вдоль дуги
+const TOOTH_TILT_DEG = 0;
 
-const COMMON_SCALE_X = 0.94;
-const COMMON_SCALE_Y = 1;
+const COMMON_SCALE_X = 1.12;
+const COMMON_SCALE_Y = 1.18;
 const COMMON_OFFSET_X = 0;
 const COMMON_OFFSET_Y = 0;
 
-const TOP_SCALE = 0.9;
+const TOP_SCALE = 1.08;
 const TOP_OFFSET_X = 0;
 const TOP_OFFSET_Y = 0;
 
@@ -307,7 +323,7 @@ export default function Tooth16New() {
 
   const getZoneClassName = (zone: ToothZone, baseClass: string) =>
     [
-      'st8',
+      'caries-shape',
       baseClass,
       ['caries', 'seal'].includes(diagnozis) ? 'caries-stroke' : '',
       tooth[`caries_${zone}`] ? 'caries-fill' : '',
@@ -318,7 +334,6 @@ export default function Tooth16New() {
 
   const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) scale(${TOP_SCALE}) rotate(${TOOTH_TILT_DEG})`;
   const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) rotate(${TOOTH_TILT_DEG})`;
-  const underlayTransform = `translate(${TOOTH_X}, ${UNDERLAY_Y}) rotate(${TOOTH_TILT_DEG})`;
 
   return (
     <>
@@ -346,15 +361,41 @@ export default function Tooth16New() {
           </radialGradient>
         </defs>
 
-        <g
-          className={`underlay ${selectedTooth === 16 ? 'selected' : ''}`}
-          transform={underlayTransform}
-          style={{ visibility: 'inherit' }}
-        >
-          <path
-            className="st40"
-            d="M-58 -216C-48 -230 -16 -232 2 -226C20 -232 54 -230 68 -216C84 -170 88 -98 78 -66C90 -37 90 4 68 27C78 58 78 102 64 114C80 138 80 184 64 210C34 228 -30 228 -58 210C-74 184 -74 138 -58 114C-70 102 -70 58 -58 27C-76 4 -76 -37 -64 -66C-72 -98 -68 -170 -58 -216Z"
-          />
+        <g className={`underlay ${selectedTooth === 16 ? 'selected' : ''}`} pointerEvents="none">
+          <defs>
+            <mask
+              id="underlay-top-mask-16"
+              maskUnits="userSpaceOnUse"
+              x="-120"
+              y="-100"
+              width="240"
+              height="200"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-120" y="-100" width="240" height="200" fill="white" />
+              <path d={TOP_OUTER_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+            <mask
+              id="underlay-common-mask-16"
+              maskUnits="userSpaceOnUse"
+              x="-120"
+              y="-190"
+              width="260"
+              height="340"
+              style={{ maskType: 'luminance' }}
+            >
+              <rect x="-120" y="-190" width="260" height="340" fill="white" />
+              <path d={COMMON_CROWN_D} style={{ fill: 'black', stroke: 'none' }} />
+              <path d={COMMON_ROOT_D} style={{ fill: 'black', stroke: 'none' }} />
+            </mask>
+          </defs>
+          <g transform={topTransform} mask="url(#underlay-top-mask-16)">
+            <path d={TOP_OUTER_D} />
+          </g>
+          <g transform={commonTransform} mask="url(#underlay-common-mask-16)">
+            <path d={COMMON_CROWN_D} />
+            <path d={COMMON_ROOT_D} />
+          </g>
         </g>
 
         <g
@@ -383,7 +424,7 @@ export default function Tooth16New() {
 
           {tooth.apex && (
             <g className="pulp">
-              <path className="st24 change-color apex" d={TOP_OUTER_D} fill="#ffffff" />
+              <path className="change-color apex" d={TOP_OUTER_D} fill="#ffffff" />
               <ellipse cx="-12" cy="-8" rx="7" ry="5" fill="#e80808" />
               <ellipse cx="12" cy="-8" rx="7" ry="5" fill="#e80808" />
               <ellipse cx="0" cy="11" rx="8.5" ry="6" fill="#e80808" />
@@ -524,24 +565,24 @@ export default function Tooth16New() {
 
           <g className="pulp">
             {/* Пульповая камера в коронке */}
-            <g className="hEmpty hRoot hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 target ${tooth.channel_class || ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''}`}
                 d="M-15 12H19L12 42H-8L-15 12Z"
                 style={{ opacity: 0.65 }}
               />
             </g>
             {/* Три корневых канала */}
-            <g className="hEmpty hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 target top ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''}`}
                 d="M-33 -128C-26 -99 -15 -47 -10 12H-6C-9 -47 -19 -99 -29 -130L-33 -128ZM21 -138C14 -101 9 -43 6 12H10C13 -43 18 -101 25 -136L21 -138ZM67 -121C60 -87 55 -38 51 12H55C58 -38 63 -87 71 -119L67 -121Z"
               />
             </g>
             {/* Апикальные / запломбированные сегменты трёх каналов */}
-            <g className="hEmpty hImplant pulpitis-pfilling">
+            <g className="pulpitis-pfilling">
               <path
-                className={`st22 part ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''} top-sealed-part`}
+                className={`pulp-channel ${tooth.channel_class || ''} ${tooth.pulpit ? 'pulpit' : ''} ${tooth.periodontit ? 'periodontit' : ''} top-sealed-part`}
                 d="M-35 -133L-32 -127L-28 -129L-31 -135L-35 -133ZM20 -142L19 -137L24 -136L25 -141L20 -142ZM66 -125L65 -120L70 -119L71 -124L66 -125Z"
               />
             </g>
