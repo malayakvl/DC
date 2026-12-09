@@ -211,7 +211,6 @@ export function useToothDiagnosis(number: number) {
   };
 
   const handleHover = (hover: boolean) => {
-    console.log('AAAA')
     if (readOnly) return;
     if (!hover) {
       console.log('here');
