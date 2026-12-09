@@ -159,6 +159,15 @@ const lngPatient = {
     psr_rec_4_title: 'Глибокі пародонтальні кишені',
     psr_rec_4_text:
       'Показане комплексне пародонтологічне обстеження всієї щелепи (пародонтограма).',
+    zones: 'Зони поверхні',
+    unselect_tooth: 'Скинути зуб',
+    select_tooth: 'Оберіть зуб',
+    zone_vest: 'Вестибулярна',
+    zone_oral: 'Оральна',
+    zone_medial: 'Медіальна',
+    zone_distal: 'Дистальна',
+    zone_oclusal: 'Оклюзійна',
+    tooth: 'Зуб',
 
     // Усередині 'en.formula':
   },

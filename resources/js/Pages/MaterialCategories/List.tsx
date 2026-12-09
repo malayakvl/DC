@@ -18,9 +18,11 @@ import {
   Folder, // Дефолтна для решти
   CornerDownRight,
 } from 'lucide-react';
+import { Edit3Icon, TrashOffIcon } from 'lucide-react';
+
 import ListHeader from '../../Components/Common/ListHeader';
 
-export default function List({ tree }) {
+export default function List({ tree }: { tree: any }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
     messages: lngMaterialCategories,
@@ -29,7 +31,8 @@ export default function List({ tree }) {
 
   // State для инлайн-формы
   const [isFormOpen, setIsFormOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState(null);
+  const [editingItem, setEditingItem] = useState<any>(null);
+  const [editingId, setEditingId] = useState<any>(null);
 
   // Inertia Form State
   const { data, setData, post, processing, errors, reset, clearErrors } = useForm({
@@ -44,14 +47,16 @@ export default function List({ tree }) {
     clearErrors();
     reset();
     setEditingItem(null);
+    setEditingId('create');
     setData({ id: null, name: '', parent_id: '', percent: '' });
     setIsFormOpen(true);
   };
 
   // Открыть форму на редактирование
-  const handleOpenEdit = (item) => {
+  const handleOpenEdit = (item: any) => {
     clearErrors();
     setEditingItem(item);
+    setEditingId(item.id);
     setData({
       id: item.id,
       name: item.name || '',
@@ -65,12 +70,13 @@ export default function List({ tree }) {
   const handleCloseForm = () => {
     setIsFormOpen(false);
     setEditingItem(null);
+    setEditingId(null);
     reset();
     clearErrors();
   };
 
   // Сохранение (Создание / Обновление отправляется на твой метод update)
-  const handleSubmit = (e) => {
+  const handleSubmit = (e: any) => {
     e.preventDefault();
     post(route('material.categories.update'), {
       onSuccess: () => handleCloseForm(),
@@ -78,13 +84,13 @@ export default function List({ tree }) {
   };
 
   // Удаление категории
-  const handleDelete = (id) => {
-    if (confirm('Видалити цю категорію?')) {
-      router.get(`/material-category/delete/${id}`);
-    }
-  };
+  // const handleDelete = (id: number) => {
+  //   if (confirm('Видалити цю категорію?')) {
+  //     router.get(`/material-category/delete/${id}`);
+  //   }
+  // };
 
-  const getCategoryTheme = (name) => {
+  const getCategoryTheme = (name: any) => {
     const title = name?.toLowerCase() || '';
 
     if (title.includes('хірургія')) {
@@ -153,7 +159,7 @@ export default function List({ tree }) {
     };
   };
 
-  const renderCategoryName = (item) => {
+  const renderCategoryName = (item: any) => {
     // Для подкатегорий (level > 0)
     if (item.level > 0) {
       return (
@@ -180,7 +186,7 @@ export default function List({ tree }) {
     );
   };
 
-  const getPercentBadgeStyle = (percent, level) => {
+  const getPercentBadgeStyle = (percent: any, level: any) => {
     const numPercent = Number(percent) || 0;
 
     // 1. Акцент для високої націнки (> 50%)
@@ -198,7 +204,7 @@ export default function List({ tree }) {
   };
 
   // Фильтруем категории для дропдауна, чтобы нельзя было выбрать саму себя в качестве родителя
-  const parentOptions = tree?.filter((c) => c.level === 0) || [];
+  const parentOptions = tree?.filter((c: any) => c.level === 0) || [];
 
   return (
     <AuthenticatedLayout header={<Head />}>
@@ -213,156 +219,155 @@ export default function List({ tree }) {
             onCreateClick={handleOpenCreate}
             createLabel={msg.get('mCategories.create')}
             isCreateDisabled={Boolean(editingItem?.id)}
+            createHref={null}
           />
           {/* Инлайн-форма */}
-          {isFormOpen && (
-            <section className="mb-6 p-4 bg-slate-50 border border-slate-200 rounded-xl shadow-xs transition-all">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
-                  <span className="w-2 h-2 rounded-full bg-teal-500"></span>
-                  {editingItem?.id === 'create'
-                    ? msg.get('mCategories.title.create')
-                    : `${msg.get('mCategories.title.edit')} (ID: ${editingItem?.id})`}
-                </h3>
-                <button
-                  type="button"
-                  onClick={handleCloseForm}
-                  className="text-slate-400 hover:text-slate-600 text-sm font-bold"
-                >
-                  ✕
-                </button>
-              </div>
-              <form
-                onSubmit={handleSubmit}
-                className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end"
-              >
-                {/* Батьківська категорія */}
-                <div className="md:col-span-4 flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-600 uppercase">
-                    {msg.get('mCategories.category')}
-                  </label>
-                  <select
-                    value={data.parent_id}
-                    onChange={(e) => setData('parent_id', e.target.value)}
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
-                  >
-                    <option value="">— {msg.get('mCategories.base.category')} —</option>
-                    {parentOptions
-                      .filter((c) => !editingItem || c.id !== editingItem.id)
-                      .map((cat) => (
-                        <option key={cat.id} value={cat.id}>
-                          {cat.name}
-                        </option>
-                      ))}
-                  </select>
-                  {errors.parent_id && (
-                    <span className="text-xs text-red-500">{errors.parent_id}</span>
-                  )}
-                </div>
 
-                {/* Назва */}
-                <div className="md:col-span-5 flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-600 uppercase">
-                    {msg.get('mCategories.name')}
-                  </label>
-                  <input
-                    type="text"
-                    value={data.name}
-                    onChange={(e) => setData('name', e.target.value)}
-                    placeholder="напр., Хірургія або Шовні матеріали"
-                    className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
-                    required
-                  />
-                  {errors.name && <span className="text-xs text-red-500">{errors.name}</span>}
-                </div>
-
-                {/* Націнка % */}
-                <div className="md:col-span-3 flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-600 uppercase">
-                    {msg.get('mCategories.percent')}
-                  </label>
-                  <div className="relative flex items-center">
-                    <input
-                      type="number"
-                      min="0"
-                      max="500"
-                      value={data.percent}
-                      onChange={(e) => setData('percent', e.target.value)}
-                      placeholder="30"
-                      className="w-full px-3 py-2 pr-7 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none font-medium"
-                    />
-                    <span className="absolute right-3 text-xs text-slate-400 font-bold pointer-events-none">
-                      %
-                    </span>
-                  </div>
-                  {errors.percent && <span className="text-xs text-red-500">{errors.percent}</span>}
-                </div>
-
-                {/* Кнопки */}
-                <div className="md:col-span-12 flex justify-end gap-2 mt-2">
-                  <PrimaryButton type="submit" disabled={processing}>
-                    {processing ? 'Збереження...' : editingItem ? 'Оновити' : 'Зберегти'}
-                  </PrimaryButton>
-                </div>
-              </form>
-            </section>
-          )}
-
-          {/* Таблица категорий */}
-          <section className="table-card">
-            <DataTable paginationType={PaginationType.MCATEGORIES}>
-              {tree?.map((item) => (
-                <tr className="hover:bg-slate-50/80 transition-colors" key={item.id}>
-                  {/* Колонка: Назва + Вложенность + Красивый плашка-иконка */}
-                  <td className="py-3 pl-4">
-                    <div className="flex items-center gap-3">{renderCategoryName(item)}</div>
-                  </td>
-
-                  {/* Колонка: Наценка */}
-                  <td className="py-3">
-                    {item.percent > 0 ? (
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-md font-label-sm text-label-sm transition-colors ${getPercentBadgeStyle(
-                          item.percent,
-                          item.level
-                        )}`}
-                      >
-                        {item.percent}%
-                      </span>
-                    ) : (
-                      <span className="text-slate-400 text-xs pl-2">—</span>
-                    )}
-                  </td>
-
-                  {/* Колонка: Действия */}
-                  <td className="text-right py-3 pr-4">
-                    {!item.special && (
-                      <div className="inline-flex items-center justify-end gap-1">
-                        <button
-                          type="button"
-                          className="actn-btns"
-                          title={msg.get('producer.edit')}
-                          onClick={() => handleOpenEdit(item)}
-                        >
-                          <span className="material-symbols-outlined text-[18px] block">edit</span>
-                        </button>
-                        <Link
-                          className="actn-btns actn-delete"
-                          title={msg.get('producer.delete')}
-                          href={`/producer/delete/${item.id}`}
-                          method="delete"
-                          as="button"
-                          preserveScroll
-                        >
-                          <span className="material-symbols-outlined text-[18px] block">delete</span>
-                        </Link>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-desktop items-start">
+            <section className="lg:col-span-7 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
+              <DataTable paginationType={PaginationType.MCATEGORIES}>
+                {tree?.map((item: any) => (
+                  <tr className="hover:bg-slate-50/80 transition-colors" key={item.id}>
+                    {/* Колонка: Назва + Вложенность + Красивый плашка-иконка */}
+                    <td className="py-3 pl-4">
+                      <div className="flex items-center gap-3 pl-[15px]">
+                        {renderCategoryName(item)}
                       </div>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </DataTable>
-          </section>
+                    </td>
+
+                    {/* Колонка: Наценка */}
+                    <td className="py-3">
+                      {item.percent > 0 ? (
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-md font-label-sm text-label-sm transition-colors ${getPercentBadgeStyle(
+                            item.percent,
+                            item.level
+                          )}`}
+                        >
+                          {item.percent}%
+                        </span>
+                      ) : (
+                        <span className="text-slate-400 text-xs pl-2">—</span>
+                      )}
+                    </td>
+
+                    {/* Колонка: Действия */}
+                    <td>
+                      {!item.special && (
+                        <div className="tbl-actions-block">
+                          <button
+                            type="button"
+                            className="actn-btns"
+                            title={msg.get('producer.edit')}
+                            onClick={() => handleOpenEdit(item)}
+                          >
+                            <Edit3Icon className="actn-icons" />
+                          </button>
+                          <Link
+                            className="actn-btns actn-delete"
+                            title={msg.get('producer.delete')}
+                            href={`/producer/delete/${item.id}`}
+                            method="delete"
+                            as="button"
+                            preserveScroll
+                          >
+                            <TrashOffIcon className="actn-icons" />
+                          </Link>
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </DataTable>
+            </section>
+            <aside className="aside-block aside-form">
+              {isFormOpen && (
+                <section className="mb-6 p-4 bg-white rounded-xl border border-slate-200/80 shadow-sm transition-all">
+                  <div className="flex items-center justify-between">
+                    <h3>
+                      <span className="w-2 h-2 rounded-full bg-teal-500"></span>
+                      {editingItem?.id === 'create'
+                        ? msg.get('mCategories.title.create')
+                        : `${msg.get('mCategories.title.edit')} (ID: ${editingItem?.id})`}
+                    </h3>
+                    <button
+                      type="button"
+                      onClick={handleCloseForm}
+                      className="text-slate-400 hover:text-slate-600 text-sm font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                  <form onSubmit={handleSubmit}>
+                    {/* Батьківська категорія */}
+                    <div className={`mb-2`}>
+                      <label>{msg.get('mCategories.category')}</label>
+                      <select
+                        value={data.parent_id}
+                        onChange={(e) => setData('parent_id', e.target.value)}
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+                      >
+                        <option value="">— {msg.get('mCategories.base.category')} —</option>
+                        {parentOptions
+                          .filter((c: any) => !editingItem || c.id !== editingItem.id)
+                          .map((cat: any) => (
+                            <option key={cat.id} value={cat.id}>
+                              {cat.name}
+                            </option>
+                          ))}
+                      </select>
+                      {errors.parent_id && (
+                        <span className="text-xs text-red-500">{errors.parent_id}</span>
+                      )}
+                    </div>
+
+                    {/* Назва */}
+                    <div className={`mb-2`}>
+                      <label>{msg.get('mCategories.name')}</label>
+                      <input
+                        type="text"
+                        value={data.name}
+                        onChange={(e) => setData('name', e.target.value)}
+                        placeholder="напр., Хірургія або Шовні матеріали"
+                        className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none"
+                        required
+                      />
+                      {errors.name && <span className="text-xs text-red-500">{errors.name}</span>}
+                    </div>
+
+                    {/* Націнка % */}
+                    <div className={`mb-2`}>
+                      <label>{msg.get('mCategories.percent')}</label>
+                      <div className="relative flex items-center">
+                        <input
+                          type="number"
+                          min="0"
+                          max="500"
+                          value={data.percent}
+                          onChange={(e) => setData('percent', e.target.value)}
+                          placeholder="30"
+                          className="w-full px-3 py-2 pr-7 text-sm bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-600 outline-none font-medium"
+                        />
+                        <span className="absolute right-3 text-xs text-slate-400 font-bold pointer-events-none">
+                          %
+                        </span>
+                      </div>
+                      {errors.percent && (
+                        <span className="text-xs text-red-500">{errors.percent}</span>
+                      )}
+                    </div>
+
+                    {/* Кнопки */}
+                    <div className="md:col-span-1 flex justify-end pt-3">
+                      <PrimaryButton type="submit" disabled={processing}>
+                        {processing ? 'Збереження...' : editingItem ? 'Оновити' : 'Зберегти'}
+                      </PrimaryButton>
+                    </div>
+                  </form>
+                </section>
+              )}
+            </aside>
+          </div>
         </div>
       </div>
     </AuthenticatedLayout>

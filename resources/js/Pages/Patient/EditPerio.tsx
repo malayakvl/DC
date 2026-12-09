@@ -6,20 +6,9 @@ import lngPatient from '../../Lang/Patient/translation';
 import { useSelector, useDispatch } from 'react-redux';
 import { appLangSelector } from '../../Redux/Layout/selectors';
 import { Link } from '@inertiajs/react';
-import Perio from './Perio/index';
+import Perio from './PerioNew';
+import { legacyChart, UPPER, LOWER } from './PerioNew/perio.helpers';
 import {
-  chartBarDown2Selector,
-  chartBarDownSelector,
-  chartBarUp2Selector,
-  chartBarUpSelector,
-  chartKrayDownSelector,
-  chartKrayUp2Selector,
-  chartKrayDown2Selector,
-  chartKrayUpSelector,
-  chartZondDown2Selector,
-  chartZondDownSelector,
-  chartZondUp2Selector,
-  chartZondUpSelector,
   getPerioYK1828ODataSelector,
   getPerioYK1828VDataSelector,
   getPerioYK4838ODataSelector,
@@ -29,7 +18,7 @@ import {
   getPerioZ4838ODataSelector,
   getPerioZ4838VDataSelector,
   perioDiagnozisSelector,
-} from '../../Redux/Formula/selectors';
+} from '@/Redux/Formula/selectors';
 import PrimaryButton from '../../Components/Form/PrimaryButton';
 import {
   setClearPerio,
@@ -42,7 +31,7 @@ import {
   setPerioZ1828OralData,
   setPerioZ4838VestData,
   setPerioZ4838OralData,
-} from '../../Redux/Formula';
+} from '@/Redux/Formula';
 import DetailsNew from '@/Pages/Patient/Partials/DetailsNew';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPrint } from '@fortawesome/free-solid-svg-icons';
@@ -62,7 +51,7 @@ export default function PatientPerioIndex({
   discountStatus: any;
   discountValue: any;
 }) {
-  let tDia, tValues;
+
   const appLang: string = useSelector(appLangSelector);
   const msgFormula = new Lang({
     messages: lngFormula,
@@ -79,22 +68,6 @@ export default function PatientPerioIndex({
   const zond1828OralData: any = useSelector(getPerioZ1828ODataSelector);
   const zond4838VestData: any = useSelector(getPerioZ4838VDataSelector);
   const zond4838OralData: any = useSelector(getPerioZ4838ODataSelector);
-
-  const zond1828VestChart: any = useSelector(chartZondUpSelector);
-  const yasen1828VestChart: any = useSelector(chartKrayUpSelector);
-  const bar1828VestChart: any = useSelector(chartBarUpSelector);
-
-  const zond1828OralChart: any = useSelector(chartZondDownSelector);
-  const yasen1828OralChart: any = useSelector(chartKrayDownSelector);
-  const bar1828OralChart: any = useSelector(chartBarDownSelector);
-
-  const zond4838VestChart: any = useSelector(chartZondUp2Selector);
-  const yasen4838VestChart: any = useSelector(chartKrayUp2Selector);
-  const bar4838VestChart: any = useSelector(chartBarUp2Selector);
-
-  const zond4838OralChart: any = useSelector(chartZondDown2Selector);
-  const yasen4838OralChart: any = useSelector(chartKrayDown2Selector);
-  const bar4838OralChart: any = useSelector(chartBarDown2Selector);
 
   const msg = new Lang({
     messages: lngPatient,
@@ -115,8 +88,8 @@ export default function PatientPerioIndex({
 
   useEffect(() => {
     if (treatmentData.formula) {
-      tDia = JSON.parse(treatmentData.formula);
-      tValues = JSON.parse(treatmentData.perioValues);
+      const tDia = JSON.parse(treatmentData.formula);
+      const tValues = JSON.parse(treatmentData.perioValues);
       dispatch(setPerioDiagnoze(tDia));
       dispatch(setPerioYK1828VestData(tValues.yk1828Vest));
       dispatch(setPerioYK4838VestData(tValues.yk4838Vest));
@@ -124,8 +97,8 @@ export default function PatientPerioIndex({
       dispatch(setPerioYK4838OralData(tValues.yk4838Oral));
       dispatch(setPerioZ1828VestData(tValues.z1828Vest));
       dispatch(setPerioZ1828OralData(tValues.z1828Oral));
-      dispatch(setPerioZ4838VestData(tValues.z1828Vest));
-      dispatch(setPerioZ4838OralData(tValues.z1828Oral));
+      dispatch(setPerioZ4838VestData(tValues.z4838Vest));
+      dispatch(setPerioZ4838OralData(tValues.z4838Oral));
     }
   }, [treatmentData.formula]);
 
@@ -144,28 +117,26 @@ export default function PatientPerioIndex({
       z4838Vest: zond4838VestData,
       z4838Oral: zond4838OralData,
     };
-    payload['chartsData'] = {
-      yasen1828VestChart: yasen1828VestChart,
-      zond1828VestChart: zond1828VestChart,
-      bar1828VestChart: bar1828VestChart,
-
-      yasen1828OralChart: yasen1828OralChart,
-      zond1828OralChart: zond1828OralChart,
-      bar1828OralChart: bar1828OralChart,
-
-      yasen4838VestChart: yasen4838VestChart,
-      zond4838VestChart: zond4838VestChart,
-      bar4838VestChart: bar4838VestChart,
-
-      yasen4838OralChart: yasen4838OralChart,
-      zond4838OralChart: zond4838OralChart,
-      bar4838OralChart: bar4838OralChart,
-    };
+    // Compatibility only: the new UI never reads these derived arrays.
+    const charts: Record<string, unknown> = {};
+    for (const [suffix, gm, ppd, teeth, direction] of [
+      ['1828Vest', yasen1828VestData, zond1828VestData, UPPER, -1],
+      ['1828Oral', yasen1828OralData, zond1828OralData, UPPER, 1],
+      ['4838Vest', yasen4838VestData, zond4838VestData, LOWER, -1],
+      ['4838Oral', yasen4838OralData, zond4838OralData, LOWER, 1],
+    ] as const) {
+      const c = legacyChart(gm, ppd, teeth, teethDiagnozis, direction);
+      charts[`yasen${suffix}Chart`] = c.gm;
+      charts[`zond${suffix}Chart`] = c.bottom;
+      charts[`bar${suffix}Chart`] = c.bar;
+    }
+    payload['chartsData'] = charts;
     payload['teethType'] = '';
 
-    dispatch(setClearPerio());
     if (treatmentData.id) {
-      router.post(`/patient/update-perio?id=${treatmentData.id}`, payload);
+      router.post(`/patient/update-perio?id=${treatmentData.id}`, payload, {
+        onSuccess: () => dispatch(setClearPerio()),
+      });
     }
   };
 
@@ -205,7 +176,7 @@ export default function PatientPerioIndex({
                   {msg.get('patient.back')}
                 </Link>
                 <div>
-                  <button className="btn-back">
+                  <button className="btn-back mr-3">
                     <FontAwesomeIcon icon={faPrint} className="text-xs mr-2" />
                     <span>{msg.get('patient.print')}</span>
                   </button>

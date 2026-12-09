@@ -1,0 +1,84 @@
+  .stroke-t-color {
+  stroke: #9c9c9c;
+  stroke-width: 1.5;
+}
+.tooth-num-label {
+  font-family: 'Sora', sans-serif;
+  fill: #d5d5d5;
+  stroke: #5e5e5e;
+  stroke-width: 1.085;
+  font-size: 32px;
+}
+.caries-shape {
+  fill: none;
+  stroke: #9c9c9c;
+  stroke-width: 0;
+}
+.caries-shape-o7 {
+  opacity: 0.7;
+  fill: #ffffff;
+}
+
+.pulp-channel {
+  fill: white !important;
+}
+.contour {
+  fill: #fff5db;
+  stroke: #e5e7eb;
+  stroke-width: 0.8;
+}
+.apex {
+  opacity: 1;
+  fill: #fdde88;
+}
+.apex-pulpit {
+  opacity: 1;
+  fill: #fff;
+}
+.pulpit {
+  fill: #fff;
+}
+.apex-change-color {
+  fill: #c7be9d !important;
+  opacity: 0.7;
+}
+.fissure {
+  fill: none;
+  stroke: #cbd5e1;
+  stroke-width: 0.85;
+}
+.fissure.active {
+  stroke: #475569;
+  stroke-width: 1.85;
+}
+
+/* Когда включён change_color — делаем заливку полупрозрачной и серой */
+.dentin .change-color-dia {
+  fill: #c7be9d;
+  fill-opacity: 0.45; /* подбери 0.35–0.65 под вкус */
+}
+.underlay {
+  pointer-events: none;
+
+  path {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 5;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+
+  &.selected {
+    path {
+      stroke: rgba(13, 148, 136, 0.9);
+    }
+  }
+}
+.bone {
+  opacity: 0.45;
+  fill: none;
+  stroke: #da1111;
+  stroke-width: 0.542;
+}

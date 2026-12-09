@@ -1,0 +1,28 @@
+.tooth-unified {
+  .tooth-zone, .tooth-cervical { fill: transparent; stroke: none; }
+  .tooth-zone.is-editable { stroke: var(--tooth-outline); stroke-width: .8; cursor: pointer; }
+  .tooth-caries, .tooth-cervical-caries { fill: var(--tooth-caries); }
+  .tooth-wedge-defect { fill: none; stroke: var(--tooth-outline); stroke-width: 2; }
+  .tooth-restoration { fill: var(--tooth-restoration-normal); stroke: var(--tooth-outline); stroke-width: .8; }
+  .tooth-restoration.blue { fill: var(--tooth-restoration-normal); }
+  .tooth-restoration.yellow { fill: var(--tooth-restoration-yellow); }
+  .tooth-restoration.pink { fill: var(--tooth-restoration-pink); }
+  // Caries takes visual precedence if both flags are present.
+  .tooth-zone.tooth-caries { fill: var(--tooth-caries); }
+  .tooth-pulp.is-inflamed { fill: var(--tooth-inflammation); }
+  .tooth-pulp.is-unsealed { fill: var(--tooth-unsealed); }
+  .tooth-pulp.is-sealed { fill: var(--tooth-sealed); }
+  .tooth-periodontitis { fill: var(--tooth-inflammation); stroke: var(--tooth-inflammation); stroke-width: 1; pointer-events: none; }
+  .tooth-periodontitis.is-stage-1 { fill-opacity: .25; }
+  .tooth-periodontitis.is-stage-2 { fill-opacity: .45; }
+  .tooth-periodontitis.is-stage-3 { fill-opacity: .65; }
+  .tooth-tartar { fill: var(--tooth-tartar-1); stroke: var(--tooth-outline); stroke-width: 1; fill-rule: evenodd; }
+  .tooth-tartar.is-stage-2 { fill: var(--tooth-tartar-2); }
+  .tooth-metal { fill: var(--tooth-metal); stroke: var(--tooth-metal-outline); stroke-width: 1.5; }
+  .tooth-metal-detail { fill: none; stroke: var(--tooth-metal-outline); stroke-width: 2; }
+  .tooth-crown-temporary { stroke-dasharray: 4 2; }
+  .tooth-bone { fill: #fef4d1; }
+  .tooth-gum { fill: none; stroke: #e30613; stroke-width: 2; }
+  .tooth-gum.is-inflamed { stroke-width: 5; }
+  .tooth-gum.is-severely-inflamed { stroke-width: 9; }
+}

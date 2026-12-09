@@ -548,7 +548,7 @@ export default function Edit({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-100">
+            <div className="pt-3 border-t border-slate-100 hidden">
               <span className="block text-xs font-semibold text-slate-700 mb-2.5">
                 {msg.get('plan.select_type')}:
               </span>

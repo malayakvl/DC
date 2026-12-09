@@ -53,6 +53,8 @@ const lngUnit = {
     saved: 'Збережено.',
     cancel: 'Скасувати',
     back: 'Повернутися',
+    fact_qty: 'Фактична кількість',
+    classificationt: 'Клас-ція',
   },
 };
 

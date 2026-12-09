@@ -8,7 +8,7 @@ import { useSelector, useDispatch } from 'react-redux';
 import { appLangSelector } from '@/Redux/Layout/selectors';
 import { Link, router } from '@inertiajs/react';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import Formula from './Formula/index';
+import Formula from './FormulaNew/index';
 import {
   getDiagnosisSelector,
   getSealColor1Selector,
@@ -49,6 +49,7 @@ import DetailsNew from './Partials/DetailsNew';
 import { emptyFormula } from '@/Constants';
 import { faChevronDown, faPrint } from '@fortawesome/free-solid-svg-icons';
 import { format } from 'date-fns';
+import ToothSurfaceBar from './ToothSurfaceBar';
 
 export default function EditFormula({
   patientData,
@@ -107,7 +108,7 @@ export default function EditFormula({
   }, [treatmentData]);
 
   const showAllTeeth = () => {
-    tData = teethDiagnozis;
+    tData = structuredClone(teethDiagnozis);
     if (teethType === 'adult') {
       dispatch(showAllAdult(true));
       for (let i = 11; i <= 18; i++) {
@@ -201,21 +202,27 @@ export default function EditFormula({
   };
 
   const paradontAllHealthTeeth = () => {
-    if (!tData) {
-      tData = emptyFormula;
-    }
+    tData = structuredClone(teethDiagnozis ?? emptyFormula);
     if (teethType === 'adult') {
       for (let i = 11; i <= 18; i++) {
         tData[`tooth${i}`].paradont_health = true;
+        tData[`tooth${i}`].parodontit = false;
+        tData[`tooth${i}`].parodontit_stage = '';
       }
       for (let i = 41; i <= 48; i++) {
         tData[`tooth${i}`].paradont_health = true;
+        tData[`tooth${i}`].parodontit = false;
+        tData[`tooth${i}`].parodontit_stage = '';
       }
       for (let i = 21; i <= 28; i++) {
         tData[`tooth${i}`].paradont_health = true;
+        tData[`tooth${i}`].parodontit = false;
+        tData[`tooth${i}`].parodontit_stage = '';
       }
       for (let i = 31; i <= 38; i++) {
         tData[`tooth${i}`].paradont_health = true;
+        tData[`tooth${i}`].parodontit = false;
+        tData[`tooth${i}`].parodontit_stage = '';
       }
 
       dispatch(setDataDiagnozes(tData));
@@ -223,9 +230,7 @@ export default function EditFormula({
   };
 
   const paradontAllStageTeeth = (stage: any) => {
-    if (!tData) {
-      tData = emptyFormula;
-    }
+    tData = structuredClone(teethDiagnozis ?? emptyFormula);
     if (teethType === 'adult') {
       // dispatch(showAllAdult(true));
       for (let i = 11; i <= 18; i++) {
@@ -259,7 +264,7 @@ export default function EditFormula({
     values['teethType'] = teethType;
 
     // clear selector
-    dispatch(dispatch(setClearFormula()));
+    dispatch(setClearFormula());
 
     if (treatmentData.id) {
       router.post(`/patient/update-formula?id=${treatmentData.id}`, values);
@@ -272,6 +277,12 @@ export default function EditFormula({
       //   rows: invoiceItems,
       // });
     }
+  };
+
+  const selectDiagnosis = (id: string, stage = '') => {
+    const isSelected = diagnozis === id && subdiagnozis === stage;
+    dispatch(setDiagnosis(isSelected ? '' : id));
+    dispatch(setSubDiagnosis(isSelected ? '' : stage));
   };
 
   const showBlock = (block: string) => {
@@ -548,6 +559,7 @@ export default function EditFormula({
                                   >
                                     {msgFormula.get('formula.caries')}
                                   </span>
+                                  <ToothSurfaceBar />
                                 </li>
                                 <li
                                   className={`dia-row ${diagnozis === 'cervical_caries' ? 'active' : ''}`}
@@ -656,223 +668,49 @@ export default function EditFormula({
                               className={`diagnosis-group-content ${!openGroups.endo ? 'hidden' : ''}`}
                             >
                               <ul className="inline-list formula-action">
-                                <li className={'w-full'}>
-                                  <div className={`flex`}>
-                                    <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200 w-full">
-                                      <span
-                                        className={`paradont-title ${diagnozis === 'paradont_health' ? 'active' : ''}`}
-                                        onClick={() => {
-                                          dispatch(setSubDiagnosis(''));
-                                          dispatch(
-                                            setDiagnosis(
-                                              diagnozis === 'paradont_health'
-                                                ? ''
-                                                : 'paradont_health'
-                                            )
-                                          );
-                                        }}
-                                      >
-                                        {msgFormula.get('formula.parodontit.health')}
-                                      </span>
-                                      <span
-                                        className={`paradont-title ${diagnozis === 'paradont_all_health' ? 'active' : ''}`}
-                                        onClick={() => {
-                                          dispatch(setSubDiagnosis(''));
-                                          dispatch(
-                                            setDiagnosis(
-                                              diagnozis === 'paradont_all_health'
-                                                ? ''
-                                                : 'paradont_all_health'
-                                            )
-                                          );
-                                          paradontAllHealthTeeth();
-                                        }}
-                                      >
-                                        {msgFormula.get('formula.parodontit.health.all')}
-                                      </span>
+                                {[
+                                  ['pulpit', 'Пульпіт'],
+                                  ['channel_not_sealed', 'Канал не запломбований'],
+                                  ['channel_top_sealed', 'Канал запломбований'],
+                                  ['channel_part_sealed', 'Канал частково запломбований'],
+                                ].map(([id, label]) => (
+                                  <li
+                                    key={id}
+                                    className={`dia-row ${diagnozis === id ? 'active' : ''}`}
+                                  >
+                                    <button
+                                      type="button"
+                                      className="w-full text-left font-medium text-slate-800 text-[13px] px-3 py-1"
+                                      onClick={() => selectDiagnosis(id)}
+                                    >
+                                      {label}
+                                    </button>
+                                  </li>
+                                ))}
+                                <li
+                                  className={`dia-row ${diagnozis === 'periodontit' ? 'active' : ''}`}
+                                >
+                                  <div className="flex items-center justify-between">
+                                    <button
+                                      type="button"
+                                      className="font-medium text-slate-800 text-[13px] ml-3"
+                                      onClick={() => selectDiagnosis('periodontit', 'st1')}
+                                    >
+                                      Періодонтит
+                                    </button>
+                                    <div className="tartar-stage-block">
+                                      {['st1', 'st2', 'st3'].map((stage, index) => (
+                                        <button
+                                          key={stage}
+                                          type="button"
+                                          className={`tartar-stage-value ${diagnozis === 'periodontit' && subdiagnozis === stage ? 'active' : ''}`}
+                                          onClick={() => selectDiagnosis('periodontit', stage)}
+                                        >
+                                          {index + 1}
+                                        </button>
+                                      ))}
                                     </div>
                                   </div>
-                                </li>
-                                <li
-                                  className={`dia-row ${diagnozis === 'parodontit' ? 'active' : ''}`}
-                                >
-                                  <div className="flex">
-                                    <div className="w-1/2">
-                                      <span
-                                        className={`font-medium text-slate-800 text-[13px]  ml-3`}
-                                        onClick={() => {
-                                          if (diagnozis === 'parodontit') {
-                                            dispatch(setSubDiagnosis(''));
-                                          }
-                                          dispatch(
-                                            setDiagnosis(
-                                              diagnozis === 'parodontit' ? '' : 'parodontit'
-                                            )
-                                          );
-                                          dispatch(setSubDiagnosis('pst1'));
-                                        }}
-                                      >
-                                        {msgFormula.get('formula.parodontit')}
-                                      </span>
-                                    </div>
-                                    <div className="w-1/2 text-right">
-                                      <div className="tartar-stage-block parodontit-stage-block">
-                                        <span
-                                          onClick={() => {
-                                            if (diagnozis !== 'parodontit') {
-                                              dispatch(setDiagnosis('parodontit'));
-                                              dispatch(
-                                                setSubDiagnosis(
-                                                  subdiagnozis === 'pst1' ? '' : 'pst1'
-                                                )
-                                              );
-                                            } else if (
-                                              diagnozis === 'parodontit' &&
-                                              subdiagnozis !== 'pst1'
-                                            ) {
-                                              dispatch(setSubDiagnosis('pst1'));
-                                            } else {
-                                              dispatch(setDiagnosis(''));
-                                              dispatch(setSubDiagnosis(''));
-                                            }
-                                          }}
-                                          className={`tartar-stage-value ${subdiagnozis === 'pst1' ? 'active' : ''}`}
-                                        >
-                                          {msgFormula.get('formula.parodontit.st.1')}
-                                        </span>
-                                        <span
-                                          onClick={() => {
-                                            if (diagnozis !== 'parodontit') {
-                                              dispatch(setDiagnosis('parodontit'));
-                                              dispatch(
-                                                setSubDiagnosis(
-                                                  subdiagnozis === 'pst2' ? '' : 'pst2'
-                                                )
-                                              );
-                                            } else if (
-                                              diagnozis === 'parodontit' &&
-                                              subdiagnozis !== 'pst2'
-                                            ) {
-                                              dispatch(setSubDiagnosis('pst2'));
-                                            } else {
-                                              dispatch(setDiagnosis(''));
-                                              dispatch(setSubDiagnosis(''));
-                                            }
-                                          }}
-                                          className={`tartar-stage-value ${subdiagnozis === 'pst2' ? 'active' : ''} `}
-                                        >
-                                          {msgFormula.get('formula.parodontit.st.2')}
-                                        </span>
-                                        <span
-                                          onClick={() => {
-                                            if (diagnozis !== 'parodontit') {
-                                              dispatch(setDiagnosis('parodontit'));
-                                              dispatch(
-                                                setSubDiagnosis(
-                                                  subdiagnozis === 'pst3' ? '' : 'pst3'
-                                                )
-                                              );
-                                            } else if (
-                                              diagnozis === 'parodontit' &&
-                                              subdiagnozis !== 'pst3'
-                                            ) {
-                                              dispatch(setSubDiagnosis('pst3'));
-                                            } else {
-                                              dispatch(setDiagnosis(''));
-                                              dispatch(setSubDiagnosis(''));
-                                            }
-                                          }}
-                                          className={`tartar-stage-value ${subdiagnozis === 'pst3' ? 'active' : ''} cursor-pointer`}
-                                        >
-                                          {msgFormula.get('formula.parodontit.st.3')}
-                                        </span>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </li>
-                                <li className={`clearfix`} />
-                                <li
-                                  style={{ marginTop: '-15px', float: 'right' }}
-                                  className={'w-full'}
-                                >
-                                  <div
-                                    className={
-                                      'tartar-stage-block parodontit-stage-block-2 float-right'
-                                    }
-                                  >
-                                    <span
-                                      onClick={() => {
-                                        paradontAllStageTeeth('pst1');
-                                        dispatch(setChangeDia(Math.random()));
-                                        dispatch(setSubDiagnosis('allst1'));
-                                      }}
-                                      className={`tartar-stage-value ${subdiagnozis === 'allst1' ? 'active' : ''} cursor-pointer`}
-                                    >
-                                      {msgFormula.get('formula.parodontit.all.st.1')}
-                                    </span>
-                                    <span
-                                      onClick={() => {
-                                        dispatch(setChangeDia(Math.random()));
-                                        paradontAllStageTeeth('pst2');
-                                        dispatch(setChangeDia(Math.random()));
-                                        dispatch(
-                                          setSubDiagnosis(subdiagnozis === 'allst2' ? '' : 'allst2')
-                                        );
-                                      }}
-                                      className={`tartar-stage-value ${subdiagnozis === 'allst2' ? 'active' : ''} cursor-pointer`}
-                                    >
-                                      {msgFormula.get('formula.parodontit.all.st.2')}
-                                    </span>
-                                    <span
-                                      onClick={() => {
-                                        paradontAllStageTeeth('pst3');
-                                        dispatch(setChangeDia(Math.random()));
-                                        dispatch(
-                                          setSubDiagnosis(subdiagnozis === 'allst3' ? '' : 'allst3')
-                                        );
-                                      }}
-                                      className={`tartar-stage-value ${subdiagnozis === 'allst3' ? 'active' : ''} cursor-pointer`}
-                                    >
-                                      {msgFormula.get('formula.parodontit.all.st.3')}
-                                    </span>
-                                  </div>
-                                </li>
-                                <li style={{ clear: 'both' }} />
-                                <li
-                                  className={`dia-row ${diagnozis === 'no_inflammatory_process' ? 'active' : ''}`}
-                                >
-                                  <span
-                                    onClick={() => {
-                                      dispatch(setDiagnosis('no_inflammatory_process'));
-                                    }}
-                                    className={`font-medium text-slate-800 text-[13px]  ml-3 `}
-                                  >
-                                    {msgFormula.get('formula.no_inflammatory_process')}
-                                  </span>
-                                </li>
-                                <li
-                                  className={`dia-row ${diagnozis === 'inflamed_gums' ? 'active' : ''}`}
-                                >
-                                  <span
-                                    onClick={() => {
-                                      dispatch(setDiagnosis('inflamed_gums'));
-                                    }}
-                                    className={`font-medium text-slate-800 text-[13px] ml-3`}
-                                  >
-                                    {msgFormula.get('formula.inflamed_gums')}
-                                  </span>
-                                </li>
-                                <li
-                                  className={`dia-row ${diagnozis === 'significantly_gums' ? 'active' : ''}`}
-                                >
-                                  <span
-                                    onClick={() => {
-                                      dispatch(setDiagnosis('significantly_gums'));
-                                    }}
-                                    className={`font-medium text-slate-800 text-[13px] ml-3`}
-                                  >
-                                    {msgFormula.get('formula.significantly_gums')}
-                                  </span>
                                 </li>
                               </ul>
                             </div>
@@ -1055,11 +893,6 @@ export default function EditFormula({
                                             scColor !== 'blue'
                                           ) {
                                             dispatch(setSealServicalColor('blue'));
-                                          } else if (
-                                            diagnozis === 'seal_cervical' &&
-                                            scColor !== 'yellow'
-                                          ) {
-                                            dispatch(setSealServicalColor('yellow'));
                                           } else {
                                             dispatch(setDiagnosis(''));
                                             dispatch(setSealServicalColor(''));
@@ -1074,11 +907,6 @@ export default function EditFormula({
                                         onClick={() => {
                                           if (diagnozis !== 'seal_cervical') {
                                             dispatch(setDiagnosis('seal_cervical'));
-                                            dispatch(setSealServicalColor('yellow'));
-                                          } else if (
-                                            diagnozis === 'seal_cervical' &&
-                                            scColor !== 'yellow'
-                                          ) {
                                             dispatch(setSealServicalColor('yellow'));
                                           } else {
                                             dispatch(setDiagnosis(''));
@@ -1097,7 +925,7 @@ export default function EditFormula({
                                             dispatch(setSealServicalColor('pink'));
                                           } else if (
                                             diagnozis === 'seal_cervical' &&
-                                            scColor !== 'yellow'
+                                            scColor !== 'pink'
                                           ) {
                                             dispatch(setSealServicalColor('pink'));
                                           } else {
@@ -1182,7 +1010,7 @@ export default function EditFormula({
                                             dispatch(setVinirColor('pink'));
                                           } else if (
                                             diagnozis === 'vinir' &&
-                                            scColor !== 'yellow'
+                                            vinirColor !== 'pink'
                                           ) {
                                             dispatch(setVinirColor('pink'));
                                           } else {
@@ -1205,10 +1033,7 @@ export default function EditFormula({
                                   <div className="w-full flex items-center justify-between py-1.5 px-3 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 transition-all shadow-2xs">
                                     <span
                                       onClick={() => {
-                                        if (diagnozis !== 'temporary_crown') {
-                                          dispatch(setDiagnosis('temporary_crown'));
-                                        }
-                                        dispatch(setSubDiagnosis(''));
+                                        selectDiagnosis('temporary_crown');
                                       }}
                                       className={`font-medium text-slate-800 text-[13px]diagnoze-title  mr-10`}
                                     >
@@ -1282,7 +1107,7 @@ export default function EditFormula({
                                         onClick={() => {
                                           if (diagnozis !== 'ceramic_crown') {
                                             dispatch(setDiagnosis('ceramic_crown'));
-                                            dispatch(setSealColor3('pink'));
+                                            dispatch(setCeramicCrownColor('pink'));
                                           } else if (
                                             diagnozis === 'ceramic_crown' &&
                                             ceramicCrownColor != 'pink'
@@ -1837,7 +1662,7 @@ export default function EditFormula({
                                 >
                                   <span
                                     onClick={() => {
-                                      dispatch(setDiagnosis('no_inflammatory_process'));
+                                      selectDiagnosis('no_inflammatory_process');
                                     }}
                                     className={`font-medium text-slate-800 text-[13px]  ml-3`}
                                   >
@@ -1849,7 +1674,7 @@ export default function EditFormula({
                                     <div className="bg-slate-100 p-1 rounded-xl flex items-center gap-1 border border-slate-200 w-full">
                                       <span
                                         onClick={() => {
-                                          dispatch(setDiagnosis('inflamed_gums'));
+                                          selectDiagnosis('inflamed_gums');
                                         }}
                                         className={`paradont-title ${diagnozis === 'inflamed_gums' ? 'active' : ''}`}
                                       >
@@ -1857,7 +1682,7 @@ export default function EditFormula({
                                       </span>
                                       <span
                                         onClick={() => {
-                                          dispatch(setDiagnosis('significantly_gums'));
+                                          selectDiagnosis('significantly_gums');
                                         }}
                                         className={`paradont-title ${diagnozis === 'significantly_gums' ? 'active' : ''}`}
                                       >
@@ -1886,7 +1711,7 @@ export default function EditFormula({
                   {msg.get('patient.back')}
                 </Link>
                 <div>
-                  <button className="btn-back">
+                  <button className="btn-back mr-3">
                     <FontAwesomeIcon icon={faPrint} className="text-xs mr-2" />
                     <span>{msg.get('patient.print')}</span>
                   </button>

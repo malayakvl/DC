@@ -18,7 +18,7 @@ export default function PrimaryButton({
   return (
     <button
       {...props}
-      className={`btn-submit transition-all ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
+      className={`btn-submit  ${disabled ? 'opacity-50 cursor-not-allowed' : ''} ${className}`}
       disabled={disabled}
     >
       <div className="flex items-center justify-center gap-2">

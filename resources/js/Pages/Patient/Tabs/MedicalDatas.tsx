@@ -373,37 +373,37 @@ export default function MedicalDatas({
               <ViewFormula formulaData={element} />
             </div>
             <div className="w-2/5  ml-2 flex flex-col bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-              <div className="p-4 border-b border-slate-200 bg-white">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center space-x-2">
-                    <div className="w-7 h-7 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 text-sm">
-                      📋
-                    </div>
-                    <div>
-                      <h2 className="text-sm font-bold text-slate-900 leading-tight">
-                        Реєстр діагнозів та станів
-                      </h2>
-                      <p className="text-[11px] text-slate-500 leading-tight">
-                        Сформовано на основі поточної зубної формули
-                      </p>
-                    </div>
-                  </div>
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">
-                    6 зубів / 8 станів
-                  </span>
-                </div>
-                <div className="flex items-center space-x-1.5">
-                  <button className="flex-1 py-1.5 px-2 text-xs font-semibold rounded-md bg-[#105752] text-white shadow-xs text-center transition-colors">
-                    Всі (6)
-                  </button>
-                  <button className="flex-1 py-1.5 px-2 text-xs font-medium rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition-colors">
-                    Верхня щелепа (1)
-                  </button>
-                  <button className="flex-1 py-1.5 px-2 text-xs font-medium rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition-colors">
-                    Нижня щелепа (5)
-                  </button>
-                </div>
-              </div>
+              {/*<div className="p-4 border-b border-slate-200 bg-white">*/}
+              {/*  <div className="flex items-center justify-between mb-3">*/}
+              {/*    <div className="flex items-center space-x-2">*/}
+              {/*      <div className="w-7 h-7 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 text-sm">*/}
+              {/*        📋*/}
+              {/*      </div>*/}
+              {/*      <div>*/}
+              {/*        <h2 className="text-sm font-bold text-slate-900 leading-tight">*/}
+              {/*          Реєстр діагнозів та станів!!*/}
+              {/*        </h2>*/}
+              {/*        <p className="text-[11px] text-slate-500 leading-tight">*/}
+              {/*          Сформовано на основі поточної зубної формули*/}
+              {/*        </p>*/}
+              {/*      </div>*/}
+              {/*    </div>*/}
+              {/*    <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">*/}
+              {/*      6 зубів / 8 станів*/}
+              {/*    </span>*/}
+              {/*  </div>*/}
+              {/*  <div className="flex items-center space-x-1.5">*/}
+              {/*    <button className="flex-1 py-1.5 px-2 text-xs font-semibold rounded-md bg-[#105752] text-white shadow-xs text-center transition-colors">*/}
+              {/*      Всі (6)*/}
+              {/*    </button>*/}
+              {/*    <button className="flex-1 py-1.5 px-2 text-xs font-medium rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition-colors">*/}
+              {/*      Верхня щелепа (1)*/}
+              {/*    </button>*/}
+              {/*    <button className="flex-1 py-1.5 px-2 text-xs font-medium rounded-md bg-slate-100 text-slate-700 hover:bg-slate-200 text-center transition-colors">*/}
+              {/*      Нижня щелепа (5)*/}
+              {/*    </button>*/}
+              {/*  </div>*/}
+              {/*</div>*/}
               <div
                 className={`tabs-content tab-view-dia w-full bg-white  mt-0 patient-view-stage flex`}
                 id={`up-t-content`}

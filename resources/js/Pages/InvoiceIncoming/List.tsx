@@ -13,6 +13,7 @@ import { format } from 'date-fns';
 import ListHeader from '../../Components/Common/ListHeader';
 import Filters from './Partials/Filters';
 import Pagination from './Partials/Pagination';
+import { ViewIcon, Edit3Icon, TrashOffIcon } from 'lucide-react';
 
 export default function List({
   listData,
@@ -302,39 +303,35 @@ export default function List({
                     <td className="">{item.store_name}</td>
                     <td className="">{item.supplier_name}</td>
                     <td className="">{item.customer_name}</td>
-                    <td className="text-right">
-                      {item.document_status !== 'posted' ? (
-                        <>
+                    <td>
+                      <div className="tbl-actions-block">
+                        {item.document_status !== 'posted' ? (
+                          <>
+                            <Link
+                              className="actn-btns"
+                              title={msg.get('invoice_incoming.edit') || 'Редагувати'}
+                              href={`invoice-incoming/edit/${item.invoice_id}`}
+                            >
+                              <Edit3Icon className="w-[14px] h-[14px]" />
+                            </Link>
+                            <Link
+                              className="actn-btns hover:bg-rose-50 hover:text-rose-600"
+                              title={msg.get('invoice_incoming.delete') || 'Видалити'}
+                              href={`invoice-incoming/delete/${item.invoice_id}`}
+                            >
+                              <TrashOffIcon className="w-[14px] h-[14px]" />
+                            </Link>
+                          </>
+                        ) : (
                           <Link
                             className="actn-btns"
-                            title={msg.get('invoice_incoming.edit') || 'Редагувати'}
-                            href={`invoice-incoming/edit/${item.invoice_id}`}
+                            title={msg.get('invoice_incoming.view') || 'Переглянути'}
+                            href={`invoice-incoming/view/${item.invoice_id}`}
                           >
-                            <span className="material-symbols-outlined text-[18px] block">
-                              edit
-                            </span>
+                            <ViewIcon className="w-[14px] h-[14px]" />
                           </Link>
-                          <Link
-                            className="actn-btns hover:bg-rose-50 hover:text-rose-600"
-                            title={msg.get('invoice_incoming.delete') || 'Видалити'}
-                            href={`invoice-incoming/delete/${item.invoice_id}`}
-                          >
-                            <span className="material-symbols-outlined text-[18px] block">
-                              delete
-                            </span>
-                          </Link>
-                        </>
-                      ) : (
-                        <Link
-                          className="actn-btns"
-                          title={msg.get('invoice_incoming.edit') || 'Редагувати'}
-                          href={`invoice-incoming/edit/${item.invoice_id}`}
-                        >
-                          <span className="material-symbols-outlined text-[18px] block">
-                            visibility
-                          </span>
-                        </Link>
-                      )}
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -413,9 +410,7 @@ export default function List({
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-1">
-                                <span className="material-symbols-outlined text-[15px] text-emerald-600">
-                                  inventory_2
-                                </span>
+
                                 <span>
                                   {msg.get('invoice_incoming.doc_name')}{' '}
                                   <b>№ {paymentDocument.invoice_number}</b> •{' '}
