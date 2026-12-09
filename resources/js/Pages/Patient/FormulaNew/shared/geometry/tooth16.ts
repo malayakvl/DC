@@ -1,0 +1,157 @@
+import type { ToothZone, ToothGeometry } from './tooth48';
+const TOOTH_X = 530;
+const LABEL_X = 507.5;
+const LABEL_Y = 720;
+const TOP_Y = 592;
+const COMMON_Y = 335;
+const TOOTH_TILT_DEG = 0;
+const COMMON_SCALE_X = 1.12;
+const COMMON_SCALE_Y = 1.18;
+const COMMON_OFFSET_X = 0;
+const COMMON_OFFSET_Y = 0;
+const TOP_SCALE = 1.08;
+const TOP_OFFSET_X = 0;
+const TOP_OFFSET_Y = 0;
+type ZoneConfig = { key: ToothZone; className: string; d: string };
+const OCCLUSAL_CONTOUR =
+  'M5.0 29.0C19.0 12.0 41.0 7.0 58.0 15.0C77.0 7.0 101.0 14.0 113.0 31.0C123.0 50.0 120.0 76.0 107.0 95.0C91.0 111.0 66.0 113.0 47.0 105.0C27.0 111.0 7.0 100.0 0.0 80.0C-6.0 61.0 -5.0 42.0 5.0 29.0Z';
+const OCCLUSAL_INNER_FIELD =
+  'M17.0 36.0C28.0 22.0 45.0 19.0 58.0 25.0C72.0 19.0 90.0 24.0 99.0 36.0C108.0 51.0 106.0 72.0 96.0 86.0C83.0 99.0 65.0 101.0 51.0 95.0C35.0 100.0 19.0 91.0 13.0 75.0C8.0 61.0 9.0 46.0 17.0 36.0Z';
+const OCCLUSAL_ZONES: ZoneConfig[] = [
+  {
+    key: 'center',
+    className: 'caries-center',
+    d: 'M42.0 47.0C54.0 41.0 70.0 41.0 80.0 48.0C85.0 55.0 85.0 66.0 79.0 73.0C69.0 79.0 53.0 79.0 42.0 73.0C37.0 66.0 37.0 55.0 42.0 47.0Z',
+  },
+  {
+    key: 'top',
+    className: 'caries-top',
+    d: 'M23.0 25.0C44.0 14.0 79.0 14.0 99.0 27.0L80.0 48.0C70.0 41.0 54.0 41.0 42.0 47.0L23.0 25.0Z',
+  },
+  {
+    key: 'bottom',
+    className: 'caries-bottom',
+    d: 'M22.0 94.0C42.0 106.0 77.0 106.0 97.0 95.0L79.0 73.0C69.0 79.0 53.0 79.0 42.0 73.0L22.0 94.0Z',
+  },
+  {
+    key: 'left',
+    className: 'caries-left',
+    d: 'M23.0 25.0L42.0 47.0C37.0 55.0 37.0 66.0 42.0 73.0L22.0 94.0C10.0 77.0 10.0 42.0 23.0 25.0Z',
+  },
+  {
+    key: 'right',
+    className: 'caries-right',
+    d: 'M99.0 27.0C110.0 43.0 110.0 78.0 97.0 95.0L79.0 73.0C85.0 66.0 85.0 55.0 80.0 48.0L99.0 27.0Z',
+  },
+];
+const FISSURE_PATHS = [
+  'M23.0 55.0C33.0 49.0 43.0 54.0 53.0 59.0C62.0 64.0 70.0 60.0 80.0 66.0C87.0 70.0 93.0 77.0 99.0 83.0',
+  'M53.0 59.0C49.0 47.0 53.0 36.0 60.0 28.0',
+  'M53.0 59.0C61.0 51.0 70.0 45.0 80.0 38.0',
+  'M53.0 59.0C58.0 70.0 57.0 81.0 51.0 91.0',
+  'M80.0 66.0C89.0 61.0 95.0 53.0 100.0 46.0',
+  'M72.0 63.0C78.0 72.0 83.0 80.0 86.0 88.0',
+];
+const LATERAL_CROWN_CONTOUR =
+  'M8.0 171.0C17.0 160.0 30.0 156.0 41.0 164.0C51.0 156.0 64.0 156.0 74.0 163.0C85.0 157.0 100.0 160.0 111.0 172.0C123.0 192.0 123.0 231.0 110.0 252.0C95.0 264.0 73.0 265.0 60.0 259.0C47.0 265.0 25.0 264.0 9.0 252.0C-4.0 231.0 -4.0 192.0 8.0 171.0Z';
+const FUSED_ROOTS_CONTOUR =
+  'M9.0 170.0C7.0 122.0 14.0 64.0 26.0 27.0C30.0 13.0 42.0 12.0 47.0 26.0C55.0 55.0 59.0 101.0 60.0 143.0H65.0C66.0 93.0 70.0 40.0 80.0 15.0C85.0 2.0 98.0 4.0 102.0 19.0C109.0 49.0 111.0 95.0 110.0 143.0H115.0C116.0 97.0 120.0 55.0 128.0 32.0C133.0 19.0 144.0 22.0 147.0 36.0C151.0 68.0 139.0 122.0 115.0 170.0C87.0 158.0 35.0 158.0 9.0 170.0Z';
+const CROWN_DISCOLORATION_CONTOUR =
+  'M14.0 178.0C26.0 169.0 38.0 166.0 47.0 172.0C56.0 166.0 67.0 166.0 77.0 172.0C88.0 167.0 99.0 170.0 106.0 179.0C115.0 197.0 115.0 227.0 103.0 244.0C90.0 254.0 71.0 255.0 60.0 250.0C49.0 255.0 30.0 254.0 17.0 244.0C5.0 227.0 5.0 197.0 14.0 178.0Z';
+const LATERAL_RIDGE_PATHS = [
+  'M21.0 173.0C35.0 167.0 50.0 168.0 60.0 175.0',
+  'M60.0 175.0C74.0 167.0 92.0 169.0 103.0 177.0',
+];
+const LATERAL_ZONES: ZoneConfig[] = [
+  {
+    key: 'center',
+    className: 'caries-center',
+    d: 'M45.0 198.0C56.0 193.0 70.0 193.0 80.0 198.0C85.0 205.0 85.0 218.0 80.0 224.0C70.0 229.0 56.0 229.0 45.0 224.0C40.0 218.0 40.0 205.0 45.0 198.0Z',
+  },
+  {
+    key: 'top',
+    className: 'caries-top',
+    d: 'M15.0 171.0C41.0 160.0 82.0 160.0 106.0 171.0L80.0 198.0C70.0 193.0 56.0 193.0 45.0 198.0L15.0 171.0Z',
+  },
+  {
+    key: 'bottom',
+    className: 'caries-bottom',
+    d: 'M15.0 248.0C36.0 259.0 50.0 259.0 60.0 254.0C70.0 259.0 84.0 259.0 106.0 248.0L80.0 224.0C70.0 229.0 56.0 229.0 45.0 224.0L15.0 248.0Z',
+  },
+  {
+    key: 'left',
+    className: 'caries-left',
+    d: 'M15.0 171.0L45.0 198.0C40.0 205.0 40.0 218.0 45.0 224.0L15.0 248.0C4.0 227.0 4.0 193.0 15.0 171.0Z',
+  },
+  {
+    key: 'right',
+    className: 'caries-right',
+    d: 'M106.0 171.0C117.0 193.0 117.0 227.0 106.0 248.0L80.0 224.0C85.0 218.0 85.0 205.0 80.0 198.0L106.0 171.0Z',
+  },
+];
+const ROOT_PULP_CONTOUR =
+  'M27.0 27.0C34.0 56.0 45.0 108.0 50.0 167.0H54.0C51.0 108.0 41.0 56.0 31.0 25.0L27.0 27.0ZM81.0 17.0C74.0 54.0 69.0 112.0 66.0 167.0H70.0C73.0 112.0 78.0 54.0 85.0 19.0L81.0 17.0ZM127.0 34.0C120.0 68.0 115.0 117.0 111.0 167.0H115.0C118.0 117.0 123.0 68.0 131.0 36.0L127.0 34.0Z';
+const PULP_CHAMBER_CONTOUR = 'M45.0 167.0H79.0L72.0 197.0H52.0L45.0 167.0Z';
+const topTransform = `translate(${TOOTH_X + TOP_OFFSET_X}, ${TOP_Y + TOP_OFFSET_Y}) scale(${TOP_SCALE}) rotate(${TOOTH_TILT_DEG}) translate(-60,-60)`;
+const commonTransform = `translate(${TOOTH_X + COMMON_OFFSET_X}, ${COMMON_Y + COMMON_OFFSET_Y}) scale(${COMMON_SCALE_X}, ${COMMON_SCALE_Y}) rotate(${TOOTH_TILT_DEG}) translate(-60,-155)`;
+const detailPath1 = 'M48,60 L72,60 M60,48 L60,72 M51,51 L69,69 M69,51 L51,69';
+const detailPath2 =
+  'M9.0 12.0C36.0 -4.0 88.0 -4.0 114.0 13.0C129.0 36.0 129.0 84.0 113.0 108.0C88.0 124.0 36.0 124.0 10.0 107.0C-6.0 84.0 -6.0 36.0 9.0 12.0Z' +
+  OCCLUSAL_CONTOUR;
+const detailPath3 =
+  'M14.0 16.0C40.0 2.0 84.0 2.0 109.0 18.0L99.0 27.0C79.0 14.0 44.0 14.0 23.0 25.0L14.0 16.0Z';
+const detailPath4 = 'M74.0 67.0H80.0L78.0 193.0H74.0V67.0Z';
+const detailPath5 = 'M73.0 57.0H81.0L79.0 167.0H73.0V57.0Z';
+const detailPath6 = 'M17.0 165.0L41.0 153.0H84.0L107.0 165.0L101.0 191.0H23.0L17.0 165.0Z';
+const detailPath7 = LATERAL_CROWN_CONTOUR;
+const detailPath8 = 'M34.0 151.0H90.0L99.0 167.0H25.0L34.0 151.0Z';
+const detailPath9 = 'M45.0 59.0C55.0 52.0 70.0 52.0 80.0 59.0L88.0 153.0H37.0L45.0 59.0Z';
+const detailPath10 =
+  'M14.0 165.0C38.0 154.0 82.0 154.0 108.0 165.0L105.0 172.0C82.0 162.0 41.0 162.0 17.0 172.0L14.0 165.0Z';
+const detailPath11 =
+  'M10.0 164.0C37.0 149.0 82.0 149.0 112.0 164.0L109.0 171.0C82.0 160.0 41.0 160.0 13.0 171.0L10.0 164.0Z';
+export const tooth16Geometry: ToothGeometry = {
+  TOOTH_X,
+  LABEL_X,
+  LABEL_Y,
+  TOP_Y,
+  COMMON_Y,
+  TOOTH_TILT_DEG,
+  COMMON_SCALE_X,
+  COMMON_SCALE_Y,
+  COMMON_OFFSET_X,
+  COMMON_OFFSET_Y,
+  TOP_SCALE,
+  TOP_OFFSET_X,
+  TOP_OFFSET_Y,
+  OCCLUSAL_CONTOUR,
+  OCCLUSAL_INNER_FIELD,
+  OCCLUSAL_ZONES,
+  FISSURE_PATHS,
+  LATERAL_CROWN_CONTOUR,
+  FUSED_ROOTS_CONTOUR,
+  ROOT_PULP_CONTOUR,
+  CROWN_DISCOLORATION_CONTOUR,
+  LATERAL_RIDGE_PATHS,
+  LATERAL_ZONES,
+  PULP_CHAMBER_CONTOUR,
+  commonTransform,
+  topTransform,
+  detailPath1,
+  detailPath2,
+  detailPath3,
+  detailPath4,
+  detailPath5,
+  detailPath6,
+  detailPath7,
+  detailPath8,
+  detailPath9,
+  detailPath10,
+  detailPath11,
+  rootApices: [
+    { x: 36, y: 16 },
+    { x: 91, y: 6 },
+    { x: 139, y: 24 },
+  ],
+  canalDirection: 'up',
+};

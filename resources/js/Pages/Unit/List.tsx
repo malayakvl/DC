@@ -9,6 +9,7 @@ import PrimaryButton from '../../Components/Form/PrimaryButton';
 import DataTable from '../../Components/Table/DataTable';
 import { PaginationType } from '@/Constants';
 import ListHeader from '../../Components/Common/ListHeader';
+import { Edit3Icon, TrashOffIcon } from 'lucide-react';
 
 export default function List({ listData }: { listData: any }) {
   const appLang = useSelector(appLangSelector);
@@ -102,154 +103,148 @@ export default function List({ listData }: { listData: any }) {
               isCreateDisabled={editingItem?.id ? true : false}
             />
             {/* Єдина інлайн-форма для Створення та Редагування */}
-            {editingId && (
-              <section
-                ref={formRef}
-                className="mb-6 p-4 bg-slate-50 rounded-xl border border-slate-200/80 shadow-sm transition-all"
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-sm font-semibold text-slate-800 flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-teal-500"></span>
-                    {editingId === 'create'
-                      ? msg.get('unit.title.edit')
-                      : `${msg.get('unit.title.edit')} (ID: ${editingId})`}
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={handleCloseForm}
-                    className="text-slate-400 hover:text-slate-600 text-sm font-bold"
-                  >
-                    ✕
-                  </button>
-                </div>
 
-                <form
-                  onSubmit={handleSubmit}
-                  className="grid grid-cols-1 md:grid-cols-12 gap-3 items-start"
-                >
-                  <div className="md:col-span-3">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {msg.get('unit.name')}
-                    </label>
-                    <input
-                      type="text"
-                      value={data.name}
-                      onChange={(e) => setData('name', e.target.value)}
-                      placeholder="Наприклад: Флакон"
-                      className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-                    />
-                    {errors.name && <span className="text-xs text-rose-500">{errors.name}</span>}
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {msg.get('unit.short_name')}
-                    </label>
-                    <input
-                      type="text"
-                      value={data.short_name}
-                      onChange={(e) => setData('short_name', e.target.value)}
-                      placeholder="фл"
-                      className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {msg.get('unit.code')}
-                    </label>
-                    <input
-                      type="text"
-                      value={data.code}
-                      onChange={(e) => setData('code', e.target.value)}
-                      placeholder="фл"
-                      className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-                    />
-                  </div>
-                  <div className="md:col-span-2">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {msg.get('unit.fact_qty')}
-                    </label>
-                    <input
-                      type="text"
-                      value={data.unit_qty}
-                      onChange={(e) => setData('unit_qty', e.target.value)}
-                      placeholder="10"
-                      className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-                    />
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      {msg.get('unit.classificationt')}
-                    </label>
-                    <select
-                      value={data.classification}
-                      onChange={(e) => setData('classification', e.target.value)}
-                      className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
-                    >
-                      <option value="piece">{msg.get('unit.classification.piece')}</option>
-                      <option value="volume">{msg.get('unit.classification.volume')}</option>
-                      <option value="weight">{msg.get('unit.classification.weight')}</option>
-                    </select>
-                  </div>
-
-                  <div className="md:col-span-1 flex justify-end pt-3">
-                    <PrimaryButton disabled={processing}>
-                      {processing ? '...' : editingId === 'create' ? 'Зберегти' : 'Оновити'}
-                    </PrimaryButton>
-                  </div>
-                </form>
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-desktop items-start">
+              <section className="lg:col-span-7 overflow-hidden shadow-sm">
+                <DataTable paginationType={PaginationType.UNITS}>
+                  {listData?.map((item: any) => (
+                    <tr className="" key={item.id}>
+                      <td>
+                        <span className="pl-2">{item.name}</span>
+                      </td>
+                      <td>
+                        <span className="px-2.5 py-1 rounded-md bg-emerald-100 text-slate-600 font-bold text-xs">
+                          {item.short_name}
+                        </span>
+                      </td>
+                      <td className="">
+                        <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 font-bold text-xs">
+                          {item.code}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium inline-flex items-center gap-1">
+                          {msg.get(`unit.classification.${item.classification}`)}
+                        </span>
+                      </td>
+                      <td className="">{item.unit_qty}</td>
+                      <td>
+                        <div className="tbl-actions-block">
+                          <button
+                            type="button"
+                            className="actn-btns"
+                            title={msg.get('unit.edit')}
+                            onClick={() => handleOpenEdit(item)}
+                          >
+                            <Edit3Icon className="actn-icons" />
+                          </button>
+                          <Link
+                            className="actn-btns"
+                            title={msg.get('unit.delete')}
+                            href={`unit/delete/${item.id}`}
+                            method="delete"
+                            as="button"
+                            preserveScroll
+                          >
+                            <TrashOffIcon className="actn-icons" />
+                          </Link>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </DataTable>
               </section>
-            )}
-
-            <section className="table-card">
-              <DataTable paginationType={PaginationType.UNITS}>
-                {listData?.map((item: any) => (
-                  <tr className="" key={item.id}>
-                    <td>
-                      <span className="pl-2">{item.name}</span>
-                    </td>
-                    <td>
-                      <span className="px-2.5 py-1 rounded-md bg-emerald-100 text-slate-600 font-bold text-xs">
-                        {item.short_name}
-                      </span>
-                    </td>
-                    <td className="">
-                      <span className="px-2.5 py-1 rounded-md bg-slate-100 text-slate-600 font-bold text-xs">
-                        {item.code}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-medium inline-flex items-center gap-1">
-                        {msg.get(`unit.classification.${item.classification}`)}
-                      </span>
-                    </td>
-                    <td className="">{item.unit_qty}</td>
-                    <td className="text-right">
-                      {/* Кнопка редагування тепер відкриває інлайн-форму замість переходу за посиланням */}
+              <aside className="aside-block aside-form">
+                {editingId && (
+                  <section
+                    ref={formRef}
+                    className="mb-6 p-4 bg-white rounded-xl border border-slate-200/80 shadow-sm transition-all"
+                  >
+                    <div className="flex items-center justify-between">
+                      <h3>
+                        <span className="w-2 h-2 rounded-full bg-teal-500"></span>
+                        {editingId === 'create'
+                          ? msg.get('unit.title.edit')
+                          : `${msg.get('unit.title.edit')} (ID: ${editingId})`}
+                      </h3>
                       <button
                         type="button"
-                        className="actn-btns"
-                        title={msg.get('unit.edit')}
-                        onClick={() => handleOpenEdit(item)}
+                        onClick={handleCloseForm}
+                        className="text-slate-400 hover:text-slate-600 text-sm font-bold"
                       >
-                        <span className="material-symbols-outlined text-[18px] block">edit</span>
+                        ✕
                       </button>
-                      <Link
-                        className="actn-btns"
-                        title={msg.get('unit.delete')}
-                        href={`unit/delete/${item.id}`}
-                        method="delete"
-                        as="button"
-                        preserveScroll
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">delete</span>
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </DataTable>
-            </section>
+                    </div>
+
+                    <form onSubmit={handleSubmit}>
+                      <div className={`mb-2`}>
+                        <label>{msg.get('unit.name')}</label>
+                        <input
+                          type="text"
+                          value={data.name}
+                          onChange={(e) => setData('name', e.target.value)}
+                          placeholder="Наприклад: Флакон"
+                          className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                        />
+                        {errors.name && (
+                          <span className="text-xs text-rose-500">{errors.name}</span>
+                        )}
+                      </div>
+
+                      <div className={`mb-2`}>
+                        <label>{msg.get('unit.short_name')}</label>
+                        <input
+                          type="text"
+                          value={data.short_name}
+                          onChange={(e) => setData('short_name', e.target.value)}
+                          placeholder="фл"
+                          className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                        />
+                      </div>
+                      <div className={`mb-2`}>
+                        <label>{msg.get('unit.code')}</label>
+                        <input
+                          type="text"
+                          value={data.code}
+                          onChange={(e) => setData('code', e.target.value)}
+                          placeholder="фл"
+                          className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                        />
+                      </div>
+                      <div className={`mb-2`}>
+                        <label>{msg.get('unit.fact_qty')}</label>
+                        <input
+                          type="text"
+                          value={data.unit_qty}
+                          onChange={(e) => setData('unit_qty', e.target.value)}
+                          placeholder="10"
+                          className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                        />
+                      </div>
+
+                      <div className={`mb-2`}>
+                        <label>{msg.get('unit.classificationt')}</label>
+                        <select
+                          value={data.classification}
+                          onChange={(e) => setData('classification', e.target.value)}
+                          className="w-full px-3 py-1.5 text-sm rounded-lg border border-slate-300 focus:ring-2 focus:ring-teal-500/20 focus:border-teal-500 outline-none"
+                        >
+                          <option value="piece">{msg.get('unit.classification.piece')}</option>
+                          <option value="volume">{msg.get('unit.classification.volume')}</option>
+                          <option value="weight">{msg.get('unit.classification.weight')}</option>
+                        </select>
+                      </div>
+
+                      <div className="md:col-span-1 flex justify-end pt-3">
+                        <PrimaryButton disabled={processing}>
+                          {processing ? '...' : editingId === 'create' ? 'Зберегти' : 'Оновити'}
+                        </PrimaryButton>
+                      </div>
+                    </form>
+                  </section>
+                )}
+              </aside>
+            </div>
           </div>
         </div>
       </div>

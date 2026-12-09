@@ -967,7 +967,7 @@ export default function Stages({
                           )}
                         </div>
 
-                        <h3 className="text-base text-slate-900 font-bold pt-1">{stage.title}</h3>
+                        <h3 className="text-base text-slate-900 font-bold pt-1 text-left">{stage.title}</h3>
 
                         <div className="flex items-center gap-3 text-xs text-slate-500 flex-wrap pt-0.5">
                           <span>

@@ -9,6 +9,7 @@ import PrimaryButton from '../../Components/Form/PrimaryButton';
 import DataTable from '../../Components/Table/DataTable';
 import { PaginationType } from '@/Constants';
 import ListHeader from '../../Components/Common/ListHeader';
+import { Edit3Icon, TrashOffIcon } from 'lucide-react';
 
 export default function List({ listData, clinicData }: { listData: any; clinicData: any }) {
   const appLang = useSelector(appLangSelector);
@@ -314,22 +315,24 @@ export default function List({ listData, clinicData }: { listData: any; clinicDa
                         {!item.phone && !item.email && '—'}
                       </div>
                     </td>
-                    <td className="text-right">
-                      <button
-                        type="button"
-                        className="actn-btns"
-                        title={msg.get('supplier.edit')}
-                        onClick={() => handleOpenEdit(item)}
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">edit</span>
-                      </button>
-                      <Link
-                        className="actn-btns hover:bg-rose-50 hover:text-rose-600"
-                        title={msg.get('supplier.delete') || 'Видалити'}
-                        href={`/supplier/delete/${item.id}`}
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">delete</span>
-                      </Link>
+                    <td className="text-right py-3 pr-4">
+                      <div className="tbl-actions-block">
+                        <button
+                          type="button"
+                          className="actn-btns"
+                          title={msg.get('supplier.edit')}
+                          onClick={() => handleOpenEdit(item)}
+                        >
+                          <Edit3Icon className="actn-icons" />
+                        </button>
+                        <Link
+                          className="actn-btns hover:bg-rose-50 hover:text-rose-600"
+                          title={msg.get('supplier.delete') || 'Видалити'}
+                          href={`/supplier/delete/${item.id}`}
+                        >
+                          <TrashOffIcon className="actn-icons" />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

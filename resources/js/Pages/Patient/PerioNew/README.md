@@ -1,0 +1,4 @@
+# PerioNew — pilot
+Place beside Perio, replace EditPerio.tsx with the supplied updated file. Keep existing Laravel endpoint unchanged. Legacy chartsData is generated only on save, for compatibility; legacy viewer not supplied or tested. Raw JSON keys remain unchanged. GM positive apical to CEJ, pocket bottom = GM + PPD is a provisional convention, not clinically approved. Enter commits and advances; blur commits. Existing legacy GM sign interpretation requires confirmation. No clinical deployment before review. No full project build available.
+
+Status strip update: one PerioTooth component for all 32 teeth; five status symbols. Null and intact are displayed as exist. Existing input fix retained (automatic advance for complete values, Enter for 1/-1). Shared graph range across all surfaces, minimum -5 to +10 mm, expands to fit values, fixed 5 px/mm. No clinical sign or storage changes in this update.

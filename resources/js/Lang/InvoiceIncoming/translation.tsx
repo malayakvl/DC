@@ -121,6 +121,7 @@ const lngInvoiceIncoming = {
     protected_tips: 'Захищений запис у журнал',
     doc_cancel: 'Скасувати',
     doc_pay: 'Оприбуткувати',
+    view: 'Переглянути'
   },
 };
 export default lngInvoiceIncoming;

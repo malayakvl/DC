@@ -1,0 +1,9 @@
+.tooth-unified {
+  .tooth-enamel { fill: var(--tooth-enamel); stroke: var(--tooth-outline); stroke-width: 1.4; }
+  .tooth-dentin { fill: var(--tooth-dentin); stroke: var(--tooth-dentin-outline); stroke-width: .8; }
+  .tooth-root { fill: var(--tooth-root); }
+  .tooth-discolored { fill: var(--tooth-discolored); }
+  .tooth-fissure { fill: none; stroke: var(--tooth-fissure); stroke-width: .85; pointer-events: none; }
+  .tooth-fissure.is-active { stroke: var(--tooth-fissure-active); stroke-width: 1.85; }
+  .tooth-pulp { fill: var(--tooth-pulp); pointer-events: none; }
+}

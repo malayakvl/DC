@@ -9,6 +9,7 @@ import PrimaryButton from '../../Components/Form/PrimaryButton';
 import DataTable from '../../Components/Table/DataTable';
 import { PaginationType } from '@/Constants';
 import ListHeader from '../../Components/Common/ListHeader';
+import { Edit3Icon, TrashOffIcon } from 'lucide-react';
 
 export default function List({ listData, clinicData }: { listData: any; clinicData: any }) {
   const appLang = useSelector(appLangSelector);
@@ -152,29 +153,31 @@ export default function List({ listData, clinicData }: { listData: any; clinicDa
             )}
 
             {/* Таблиця даних */}
-            <section className="table-card">
+            <section className="table-card max-w-[650px]">
               <DataTable paginationType={PaginationType.PRODUCERS}>
                 {listData?.map((item: any) => (
                   <tr key={item.id}>
                     <td>
-                      <span className="pl-2 font-medium text-slate-800">{item.name}</span>
+                      <span className="pl-2">{item.name}</span>
                     </td>
-                    <td className="text-right">
-                      <button
-                        type="button"
-                        className="actn-btns"
-                        title={msg.get('producer.edit')}
-                        onClick={() => handleOpenEdit(item)}
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">edit</span>
-                      </button>
-                      <Link
-                        className="actn-btns"
-                        title={msg.get('producer.delete') || 'Видалити'}
-                        href={`/producer/delete/${item.id}`}
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">delete</span>
-                      </Link>
+                    <td>
+                      <div className="tbl-actions-block">
+                        <button
+                          type="button"
+                          className="actn-btns"
+                          title={msg.get('producer.edit')}
+                          onClick={() => handleOpenEdit(item)}
+                        >
+                          <Edit3Icon className="actn-icons" />
+                        </button>
+                        <Link
+                          className="actn-btns"
+                          title={msg.get('producer.delete') || 'Видалити'}
+                          href={`/producer/delete/${item.id}`}
+                        >
+                          <TrashOffIcon className="actn-icons" />
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

@@ -630,7 +630,8 @@ to-green-400 {
   border-radius: 8px;
 }
 .header-menu {
-  @apply flex items-center gap-1.5 px-1 py-1 rounded-lg transition-all cursor-pointer;
-  font-weight: 500 !important;
+  @apply flex items-center gap-1.5 px-2 py-1 rounded-lg transition-all cursor-pointer;
+  font-weight: 600 !important;
   font-size: 14px;
+
 }

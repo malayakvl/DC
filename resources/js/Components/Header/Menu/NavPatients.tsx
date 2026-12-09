@@ -35,7 +35,7 @@ export default function NavPatients() {
           <MenuButton
             className={`header-menu ${
               isActive
-                ? 'text-teal-700 bg-teal-50/90 ring-1 ring-teal-500/20'
+                ? 'text-teal-700 bg-white ring-1 ring-[#d0f7f1] rounded-full'
                 : 'text-black hover:text-slate-900 hover:bg-slate-100/70'
             }`}
           >

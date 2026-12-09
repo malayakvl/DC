@@ -10,6 +10,7 @@ import { PaginationType } from '@/Constants';
 import { Link } from '@inertiajs/react';
 import { Filters } from './Partials/Filters';
 import ListHeader from '../../Components/Common/ListHeader';
+import { Edit3Icon, TrashOffIcon, TrendingUpDownIcon } from 'lucide-react';
 
 export default function List({
   listData,
@@ -27,6 +28,7 @@ export default function List({
     messages: lngMaterial,
     locale: appLang,
   });
+  console.log(listData);
 
   return (
     <AuthenticatedLayout header={<Head />}>
@@ -36,7 +38,7 @@ export default function List({
           <div className="p-4 sm:p-4 mb-8 content-data bg-content">
             <ListHeader
               title={msg.get('material.title.list')}
-              count={listData?.length || 0}
+              count={listData?.total || 0}
               totalLabel={msg.get('material.title.total')}
               description={msg.get('material.title.description')}
               createHref="material/create"
@@ -49,7 +51,7 @@ export default function List({
                 categories={categoryData}
                 supplierData={supplierData}
                 msg={msg}
-                totalItems={listData.length}
+                totalItems={listData.total}
                 filters={{
                   search: '',
                   category_id: null,
@@ -63,15 +65,15 @@ export default function List({
                     <tr className="hover:bg-slate-50/80 transition group" key={item.id}>
                       {/* Фото и название */}
                       <td className="py-3.5 px-4 align-middle">
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center p-1 shrink-0 overflow-hidden shadow-xs">
+                        <div className="flex items-center gap-3 pl-[10px]">
+                          <div className="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0 flex items-center justify-center">
                             <img
                               src={
                                 item.image
                                   ? `/storage/materials/${item.id}/${item.image}`
                                   : '/images/no-photo.png'
                               }
-                              className="w-full h-full object-contain"
+                              className="w-full h-full object-cover"
                               alt={item.name}
                               onError={(e) => {
                                 e.currentTarget.src = '/images/no-photo.png';
@@ -79,21 +81,23 @@ export default function List({
                             />
                           </div>
                           <div className="min-w-0 flex-1">
-                            <div className="text-sm font-bold text-slate-900 group-hover:text-teal-600 transition">
+                            <div className="text-sm font-semibold text-slate-900 max-w-[550px]">
                               {item.name}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
-                              {item.producerName && <span>{item.producerName}</span>}
+                              {item.producerName && (
+                                <span className="font-bold">{item.producerName}</span>
+                              )}
                               {item.producerName && item.categoryName && (
                                 <span className="text-slate-300">•</span>
                               )}
                               {item.categoryName && (
-                                <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+                                <span className="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-slate-100 text-slate-600 border border-slate-200">
                                   {item.categoryName}
                                 </span>
                               )}
                               {item.unitName && (
-                                <span className="px-1.5 py-0.5 rounded text-[11px] font-semibold bg-pink-200 text-slate-900 border border-pink-200">
+                                <span className="px-1.5 py-0.5 rounded-md text-[11px] font-semibold bg-[#ecfdf5] text-[#17998d] border border-[#a7f3d0]">
                                   {item.unitName}
                                 </span>
                               )}
@@ -104,7 +108,7 @@ export default function List({
 
                       {/* Ціна закупівлі */}
                       <td className="py-3.5 px-4 align-middle whitespace-nowrap">
-                        <div className="text-xs text-slate-600">
+                        <div className="font-mono text-sm text-slate-600 tabular-nums">
                           {item.price} {currency}
                         </div>
                       </td>
@@ -112,21 +116,18 @@ export default function List({
                       {/* Роздрібна ціна та відсоток */}
                       <td className="py-3.5 px-4 align-middle whitespace-nowrap">
                         <div className="flex items-center gap-2.5">
-                          <span className="text-sm font-bold text-slate-900">
+                          <span className="font-mono text-sm font-semibold text-slate-900 tabular-nums">
                             {item.retail_price} {currency}
                           </span>
                           {item.percent ? (
                             <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <span className="material-symbols-outlined text-[13px]">
-                                trending_up
-                              </span>
-                              +{item.percent}%
+                              <TrendingUpDownIcon className="w-[14px] h-[14px]" />+{item.percent}%
                             </span>
                           ) : null}
                         </div>
                       </td>
                       <td>
-                        <div className="text-xs text-slate-600 font-medium">
+                        <div className="text-sm text-slate-600 tabular-nums">
                           {item.weight
                             ? `${parseFloat(item.weight)} ${item.weightUnitName || ''}`
                             : ''}
@@ -134,25 +135,21 @@ export default function List({
                       </td>
 
                       {/* Дії (Редагувати / Видалити) */}
-                      <td className="py-3.5 px-4 align-middle text-right">
-                        <div className="flex items-center justify-end gap-1.5">
+                      <td>
+                        <div className="tbl-actions-block">
                           <Link
                             className="actn-btns"
                             title={msg.get('filial.filial.edit') || 'Редагувати'}
                             href={`material/edit/${item.id}`}
                           >
-                            <span className="material-symbols-outlined text-[18px] block">
-                              edit
-                            </span>
+                            <Edit3Icon className="actn-icons" />
                           </Link>
                           <Link
-                            className="actn-btns hover:bg-rose-50 hover:text-rose-600"
+                            className="actn-btns"
                             title={msg.get('filial.filial.delete') || 'Видалити'}
                             href={`material/delete/${item.id}`}
                           >
-                            <span className="material-symbols-outlined text-[18px] block">
-                              delete
-                            </span>
+                            <TrashOffIcon className="actn-icons" />
                           </Link>
                         </div>
                       </td>

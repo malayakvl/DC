@@ -6,8 +6,7 @@ import lngPatient from '../../Lang/Patient/translation';
 import { useSelector, useDispatch } from 'react-redux';
 import { appLangSelector } from '../../Redux/Layout/selectors';
 import { Link } from '@inertiajs/react';
-import { useState } from 'react';
-import PSR from './PSR/index';
+import PSR from './PSRNew';
 
 import { getPsrDataSelector } from '../../Redux/Formula/selectors';
 import PrimaryButton from '../../Components/Form/PrimaryButton';
@@ -32,35 +31,34 @@ export default function EditPSR({
     messages: lngPatient,
     locale: appLang,
   });
-  // const msgFormula = new Lang({
-  //   messages: lngFormula,
-  //   locale: appLang,
-  // });
-  let psrData = useSelector(getPsrDataSelector);
-  const [values] = useState({
-    clinic_id: clinicData.id,
-    patientData: patientData,
-    treatmentData: psrData,
-  });
-
+  const psrData = useSelector(getPsrDataSelector);
   const dispatch = useDispatch<any>();
 
   useEffect(() => {
     if (treatmentData.psr) {
-      psrData = JSON.parse(treatmentData.psr);
-      dispatch(setPsrValues(psrData));
+      dispatch(setPsrValues(JSON.parse(treatmentData.psr)));
+    } else {
+      dispatch(setClearPSR());
     }
-  }, [treatmentData.psr]);
+  }, [dispatch, treatmentData.id, treatmentData.psr]);
 
-  const submit = (e: any) => {
+  const submit = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.preventDefault();
+    if (!treatmentData.id) return;
 
-    values['treatmentData'] = psrData;
-
-    dispatch(setClearPSR());
-    if (treatmentData.id) {
-      router.post(`/patient/update-psr?id=${treatmentData.id}`, values);
-    }
+    router.post(
+      `/patient/update-psr?id=${treatmentData.id}`,
+      {
+        clinic_id: clinicData.id,
+        patientData,
+        treatmentData: psrData,
+      },
+      {
+        onSuccess: () => {
+          dispatch(setClearPSR());
+        },
+      }
+    );
   };
 
   return (
@@ -84,7 +82,7 @@ export default function EditPSR({
               </div>
               <div className="bg-white rounded-xl p-4 shadow-md border border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-4 sticky bottom-4 z-40">
                 <Link
-                  className="btn-back"
+                  className="btn-back mr-3"
                   title={msg.get('patient.back')}
                   href={`/patient/view/${patientData.id}`}
                 >

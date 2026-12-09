@@ -3,6 +3,7 @@ import { createAction } from 'redux-actions';
 export const setTeethType: any = createAction('formula/SET_TEETH_TYPE');
 export const setAllTeeth: any = createAction('formula/SET_ALL_TEETH');
 export const setToothDiagnoze: any = createAction('formula/SET_TOOTH_DIAGNOZE');
+export const setToothDiagnozeNew: any = createAction('formula/SET_TOOTH_DIAGNOZE_NEW');
 export const setPerioDiagnoze: any = createAction('formula/SET_PERIO_DIAGNOZIS');
 export const setPerioDeepZond: any = createAction('formula/SET_PERIO_ZOND');
 export const setDeepZondData: any = createAction('formula/SET_PERIO_ZOND_DATA');

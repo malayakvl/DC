@@ -1,6 +1,7 @@
 import React from 'react';
 import ActionButton from '../Form/ActionButton';
 import NavLink from '../Links/NavLink';
+import { PlusCircle } from 'lucide-react';
 
 export default function ListHeader({
   title,
@@ -50,20 +51,15 @@ export default function ListHeader({
           {(createHref || onCreateClick) && (
             <div className="flex items-center shrink-0">
               {createHref ? (
-                <NavLink
-                  className="group relative inline-flex items-center justify-center gap-1.5 px-2 py-2 rounded-md bg-orange-500 hover:bg-orange-700 text-white font-bold text-sm"
-                  href={createHref}
-                >
-                  <span className="material-symbols-outlined text-[18px]">add</span>
+                <NavLink className="tbl-create-btn" href={createHref}>
+                  <PlusCircle className={`w-[22px] h-[22px]]`} />
                   <span className="text-[13px]">{createLabel}</span>
                 </NavLink>
               ) : (
                 <ActionButton
                   disabled={isCreateDisabled}
                   onClick={onCreateClick}
-                  icon={
-                    <span className="material-symbols-outlined text-[18px] mt-[-5px]">add</span>
-                  }
+                  icon={<PlusCircle className={`w-[14px h-[14px]]`} />}
                 >
                   <span className="text-[13px]">{createLabel}</span>
                 </ActionButton>

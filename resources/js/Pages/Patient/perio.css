@@ -1,0 +1,53 @@
+.pn-root{width:100%;font-size:12px;color:#334155}.pn-scroll{overflow-x:auto}.pn-table{table-layout:fixed;border-collapse:collapse;margin:0 0 24px;background:#fff}.pn-table th,.pn-table td{box-sizing:border-box;border:1px solid #e2e8f0;padding:0;height:28px;text-align:center}.pn-table th:first-child{position:sticky;left:0;z-index:2;background:#f8fafc;text-align:left;padding:4px 8px;font-weight:500}.pn-table thead th{background:#f1f5f9;font-weight:600}.pn-table select{width:100%;font-size:11px;background:transparent;border:0}.pn-points{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;align-items:center;width:100%}.pn-points button,.pn-mobility{border:0;background:transparent;cursor:pointer;height:24px;display:flex;align-items:center;justify-content:center}.pn-points button span{width:8px;height:8px;border:1.5px solid;border-radius:50%}.pn-mobility{width:100%;gap:3px}.pn-mobility span{width:4px;height:13px;border-radius:3px}.pn-input{box-sizing:border-box;width:100%;min-width:0;text-align:center;border:0;border-right:1px solid #e2e8f0;background:transparent;height:27px;font:inherit}.pn-input:focus{outline:2px solid #60a5fa;outline-offset:-2px}.pn-root :disabled{opacity:.35;cursor:not-allowed}.pn-chart-cell{padding:0!important;line-height:0}.pn-chart{display:block;max-width:none}.pn-table small{display:block;font-size:10px;color:#64748b}.pn-warning{padding:8px;background:#fff7ed;color:#9a3412}.pn-legend{display:flex;gap:20px;padding:10px 0}
+
+/* Keep measurement fields independent of global form styles. */
+.pn-root { font-family: Arial, Helvetica, sans-serif; }
+.pn-root .pn-table select { font-family: inherit; }
+.pn-root .pn-points { grid-auto-columns: minmax(0, 1fr); }
+.pn-root .pn-table input.pn-input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+  line-height: normal;
+  text-indent: 0;
+  text-align: center;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Schematic tooth status strip, aligned with the measurement columns. */
+.pn-tooth { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:5px 0; background:#f8fafc; }
+.pn-tooth svg { display:block; width:48px; height:61px; max-width:100%; }
+.pn-tooth-number { font:600 13px/1.2 Arial,Helvetica,sans-serif; font-variant-numeric:tabular-nums; color:#334155; }
+.pn-tooth-absent .pn-tooth-number { color:#64748b; }
+
+/* Fit all 16 teeth into the available desktop content width. */
+.pn-root { min-width:0; max-width:100%; }
+.pn-scroll { width:100%; min-width:0; max-width:100%; overflow-x:auto; }
+.pn-table { width:100%; min-width: 920px; }
+.pn-label-col { width:150px; }
+.pn-table th:first-child { padding:3px 5px; font-size:11px; overflow-wrap:anywhere; }
+.pn-table th,.pn-table td { height:25px; }
+.pn-root .pn-table select { display:block; box-sizing:border-box; min-width:0; max-width:100%; padding:0 12px 0 2px; height:29px; font-size:10px; background-position:right 1px center; background-size:10px; text-overflow:ellipsis; }
+.pn-root .pn-table input.pn-input { height:24px; font-size:12px; }
+.pn-points button,.pn-mobility { min-width:0; padding:0; height:22px; }
+.pn-chart { width:100%; max-width:100%; }
+.pn-tooth { padding:3px 0; }
+.pn-tooth svg { width:40px; height:50px; }
+.pn-tooth-number { font-size:12px; }
+
+/* Static viewer: no focusable editing controls. */
+.pn-readonly .pn-mobility {cursor:default}
+.pn-view-status {display:block;font-size:10px;line-height:1.2;overflow-wrap:anywhere;padding:2px}
+.pn-view-value {display:flex;align-items:center;justify-content:center;min-width:0;height:24px;border-right:1px solid #e2e8f0;font:500 12px Arial,Helvetica,sans-serif;font-variant-numeric:tabular-nums}
+.pn-view-value:last-child {border-right:0}
+.pn-view-point {display:flex;align-items:center;justify-content:center;height:22px}
+.pn-view-point > span {width:8px;height:8px;border:1.5px solid;border-radius:50%}
