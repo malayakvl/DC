@@ -3,62 +3,62 @@ import React from 'react';
 import { useSelector } from 'react-redux';
 import MaxilaryLeft from './MaxilaryLeft';
 import MaxilaryRight from './MaxilaryRight';
-import Tooth48 from './Tooth48New';
-import Tooth47 from './Tooth47New';
-import Tooth46 from './Tooth46New';
-import Tooth45 from './Tooth45New';
-import Tooth44 from './Tooth44New';
-import Tooth43 from './Tooth43New';
-import Tooth42 from './Tooth42New';
-import Tooth41 from './Tooth41New';
-import Tooth38 from './Tooth38New';
-import Tooth37 from './Tooth37New';
-import Tooth36 from './Tooth36New';
-import Tooth35 from './Tooth35New';
-import Tooth34 from './Tooth34New';
-import Tooth33 from './Tooth33New';
-import Tooth32 from './Tooth32New';
-import Tooth31 from './Tooth31New';
-import Tooth18 from './Tooth18New';
-import Tooth17 from './Tooth17New';
-import Tooth16 from './Tooth16New';
-import Tooth15 from './Tooth15New';
-import Tooth14 from './Tooth14New';
-import Tooth13 from './Tooth13New';
-import Tooth12 from './Tooth12New';
-import Tooth11 from './Tooth11New';
-import Tooth85 from './Tooth85New';
-import Tooth84 from './Tooth84New';
+import Tooth48 from './Tooth48';
+import Tooth47 from './Tooth47';
+import Tooth46 from './Tooth46';
+import Tooth45 from './Tooth45';
+import Tooth44 from './Tooth44';
+import Tooth43 from './Tooth43';
+import Tooth42 from './Tooth42';
+import Tooth41 from './Tooth41';
+import Tooth38 from './Tooth38';
+import Tooth37 from './Tooth37';
+import Tooth36 from './Tooth36';
+import Tooth35 from './Tooth35';
+import Tooth34 from './Tooth34';
+import Tooth33 from './Tooth33';
+import Tooth32 from './Tooth32';
+import Tooth31 from './Tooth31';
+import Tooth18 from './Tooth18';
+import Tooth17 from './Tooth17';
+import Tooth16 from './Tooth16';
+import Tooth15 from './Tooth15';
+import Tooth14 from './Tooth14';
+import Tooth13 from './Tooth13';
+import Tooth12 from './Tooth12';
+import Tooth11 from './Tooth11';
+import Tooth85 from './Tooth85';
+import Tooth84 from './Tooth84';
 import BoneR from './BoneR';
 import BoneRR from './BoneRR';
 import BoneL from './BoneL';
 import BoneLL from './BoneLL';
-import Tooth83 from './Tooth83New';
-import Tooth82 from './Tooth82New';
-import Tooth81 from './Tooth81New';
-import Tooth71 from './Tooth71New';
-import Tooth72 from './Tooth72New';
-import Tooth73 from './Tooth73New';
-import Tooth74 from './Tooth74New';
-import Tooth75 from './Tooth75New';
-import Tooth28 from './Tooth28New';
-import Tooth27 from './Tooth27New';
-import Tooth26 from './Tooth26New';
-import Tooth25 from './Tooth25New';
-import Tooth65New from './Tooth65New';
-import Tooth24 from './Tooth24New';
-import Tooth64New from './Tooth64New';
-import Tooth23 from './Tooth23New';
-import Tooth63New from './Tooth63New';
-import Tooth22 from './Tooth22New';
-import Tooth62New from './Tooth62New';
-import Tooth21 from './Tooth21New';
-import Tooth61New from './Tooth61New';
-import Tooth51 from './Tooth51New';
-import Tooth52 from './Tooth52New';
-import Tooth53 from './Tooth53New';
-import Tooth54 from './Tooth54New';
-import Tooth55 from './Tooth55New';
+import Tooth83 from './Tooth83';
+import Tooth82 from './Tooth82';
+import Tooth81 from './Tooth81';
+import Tooth71 from './Tooth71';
+import Tooth72 from './Tooth72';
+import Tooth73 from './Tooth73';
+import Tooth74 from './Tooth74';
+import Tooth75 from './Tooth75';
+import Tooth28 from './Tooth28';
+import Tooth27 from './Tooth27';
+import Tooth26 from './Tooth26';
+import Tooth25 from './Tooth25';
+import Tooth65 from './Tooth65';
+import Tooth24 from './Tooth24';
+import Tooth64 from './Tooth64';
+import Tooth23 from './Tooth23';
+import Tooth63 from './Tooth63';
+import Tooth22 from './Tooth22';
+import Tooth62 from './Tooth62';
+import Tooth21 from './Tooth21';
+import Tooth61 from './Tooth61';
+import Tooth51 from './Tooth51';
+import Tooth52 from './Tooth52';
+import Tooth53 from './Tooth53';
+import Tooth54 from './Tooth54';
+import Tooth55 from './Tooth55';
 import { getActiveToothNumberSelector } from '@/Redux/Formula/selectors';
 import FormulaDiagnozis from '../Partials/FormulaDiagnozis';
 import {
@@ -159,15 +159,15 @@ function FormulaDrawing() {
           <Tooth27 />
           <Tooth26 />
           <Tooth25 />
-          <Tooth65New />
+          <Tooth65 />
           <Tooth24 />
-          <Tooth64New />
+          <Tooth64 />
           <Tooth23 />
-          <Tooth63New />
+          <Tooth63 />
           <Tooth22 />
-          <Tooth62New />
+          <Tooth62 />
           <Tooth21 />
-          <Tooth61New />
+          <Tooth61 />
           <Tooth11 />
           <Tooth51 />
           <Tooth12 />
