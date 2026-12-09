@@ -1,0 +1,9 @@
+.tooth-unified {
+  .underlay.selected path { stroke: var(--tooth-selection); }
+}
+.tooth-unified {
+  pointer-events: visiblePainted !important;
+}
+.tooth-number-active {
+  pointer-events: visiblePainted !important;
+}

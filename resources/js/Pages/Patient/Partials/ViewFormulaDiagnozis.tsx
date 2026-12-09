@@ -14,8 +14,15 @@ export interface ToothMeta {
   isPrimary?: boolean;
 }
 
-export const JAW_UP_TEETH = [18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28];
-export const JAW_DOWN_TEETH = [48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38];
+export const JAW_UP_TEETH = [
+  18, 17, 16, 15, 14, 13, 12, 11, 21, 22, 23, 24, 25, 26, 27, 28, 55, 54, 53, 52, 51, 61, 62, 63,
+  64, 65,
+];
+
+export const JAW_DOWN_TEETH = [
+  48, 47, 46, 45, 44, 43, 42, 41, 31, 32, 33, 34, 35, 36, 37, 38, 85, 84, 83, 82, 81, 71, 72, 73,
+  74, 75,
+];
 
 export const D_ARRAY = [
   'absent',
@@ -162,9 +169,9 @@ export const calculateFormulaSummary = (
 };
 
 export default function ViewFormulaDiagnozis({
-                                               formulaData,
-                                               formulaId,
-                                             }: {
+  formulaData,
+  formulaId,
+}: {
   formulaData: any;
   formulaId: number;
 }) {
@@ -258,11 +265,8 @@ export default function ViewFormulaDiagnozis({
             </div>
           </div>
 
-          <div className="flex items-center space-x-1 opacity-70 group-hover:opacity-100 transition-opacity">
-            <button
-              type="button"
-              className="p-1 hover:text-teal-700 text-slate-400 rounded"
-            >
+          <div className="flex items-center space-x-1 opacity-70 group-hover:opacity-100 transition-opacity hidden">
+            <button type="button" className="p-1 hover:text-teal-700 text-slate-400 rounded">
               <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"
@@ -320,12 +324,16 @@ export default function ViewFormulaDiagnozis({
       {/* Шапка реестра и фильтры челюстей */}
       <div className="mb-3 pb-3 border-b border-slate-100">
         <div className="flex items-start justify-between gap-2">
+          <div className="w-7 h-7 rounded-lg bg-teal-50 border border-teal-200 flex items-center justify-center text-teal-700 text-sm">
+            📋
+          </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-800">Реєстр діагнозів та станів</h3>
+            <h3 className="text-sm font-bold text-slate-800 m-0 p-0 text-left">Реєстр діагнозів та станів</h3>
             <p className="text-xs text-slate-400 mt-0.5">
               Сформовано на основі поточної зубної формули
             </p>
           </div>
+
           <span className="px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200 whitespace-nowrap">
             {activeSummary.summaryLabel}
           </span>

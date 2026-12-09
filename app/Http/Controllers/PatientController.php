@@ -2120,8 +2120,50 @@ class PatientController extends Controller
         });
     }
 
+    public function updatePerio(Request $request)
+    {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
 
-    public function updatePerio(Request $request) {
+                abort_unless(
+                    $request->user()->canClinic('patient-edit'),
+                    403
+                );
+
+                $data = $request->validate([
+                    'id' => ['required', 'integer'],
+                    'treatmentData' => ['required', 'array'],
+                    'perioValues' => ['required', 'array'],
+                    'patientData.id' => ['required', 'integer'],
+                ]);
+
+                $patientTreatment = PatientTreatment::findOrFail(
+                    $data['id']
+                );
+
+                $patientTreatment->formula = json_encode(
+                    $data['treatmentData'],
+                    JSON_THROW_ON_ERROR
+                );
+
+                $patientTreatment->perioValues = json_encode(
+                    $data['perioValues'],
+                    JSON_THROW_ON_ERROR
+                );
+
+                $patientTreatment->save();
+
+                return redirect()->route('patient.view', [
+                    'id' => $data['patientData']['id'],
+                    'type' => 'medic_data',
+                ]);
+            }
+        );
+    }
+
+
+    public function updatePerioOld(Request $request) {
         return $this->withClinicSchema($request, function($clinicId) use ($request) {
             if ($request->user()->canClinic('patient-edit')) {
                 $requestData = $request->all();

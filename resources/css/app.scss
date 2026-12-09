@@ -31,6 +31,7 @@
 @use "components/dashboardselect";
 @use "components/chat";
 @use "components/plan";
+@use "tooth/tooth" as toothUnified;
 
 @tailwind base;
 @tailwind components;

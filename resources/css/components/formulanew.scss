@@ -1,5 +1,5 @@
-.stroke-t-color {
-  stroke: #cfd5dd;
+  .stroke-t-color {
+  stroke: #9c9c9c;
   stroke-width: 1.5;
 }
 .tooth-num-label {
@@ -22,7 +22,11 @@
 .pulp-channel {
   fill: white !important;
 }
-
+.contour {
+  fill: #fff5db;
+  stroke: #e5e7eb;
+  stroke-width: 0.8;
+}
 .apex {
   opacity: 1;
   fill: #fdde88;
@@ -38,26 +42,21 @@
   fill: #c7be9d !important;
   opacity: 0.7;
 }
+.fissure {
+  fill: none;
+  stroke: #cbd5e1;
+  stroke-width: 0.85;
+}
+.fissure.active {
+  stroke: #475569;
+  stroke-width: 1.85;
+}
 
 /* Когда включён change_color — делаем заливку полупрозрачной и серой */
 .dentin .change-color-dia {
   fill: #c7be9d;
   fill-opacity: 0.45; /* подбери 0.35–0.65 под вкус */
 }
-//.underlay {
-//  fill: rgba(94, 234, 212, 0.24); /* вместо очень бледной заливки */
-//  stroke: rgba(20, 184, 166, 0.55);
-//  stroke-width: 2;
-//  stroke-linejoin: round;
-//  vector-effect: non-scaling-stroke;
-//}
-//.underlay {
-//  fill: none;
-//  stroke: rgba(20, 184, 166, 0.55);
-//  stroke-width: 5;
-//  stroke-linejoin: round;
-//  vector-effect: non-scaling-stroke;
-//}
 .underlay {
   pointer-events: none;
 
@@ -76,4 +75,10 @@
       stroke: rgba(13, 148, 136, 0.9);
     }
   }
+}
+.bone {
+  opacity: 0.45;
+  fill: none;
+  stroke: #da1111;
+  stroke-width: 0.542;
 }

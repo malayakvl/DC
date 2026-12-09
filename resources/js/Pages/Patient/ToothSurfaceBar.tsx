@@ -1,11 +1,14 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import {
   getActiveToothNumberSelector,
   getDiagnosisSelector,
   getTeethDiagnozisSelector,
 } from '@/Redux/Formula/selectors';
-import { setToothDiagnoze, setChangeDia } from '@/Redux/Formula';
+import { setToothDiagnoze, setChangeDia, setToothDiagnozeNew } from '@/Redux/Formula';
+import Lang from 'lang.js';
+import lngFormula from '../../Lang/Formula/translation';
+import { appLangSelector } from '@/Redux/Layout/selectors';
 
 type SurfaceKey = 'top' | 'bottom' | 'left' | 'right' | 'center';
 
@@ -18,68 +21,71 @@ interface SurfaceZone {
   field: string;
 }
 
-const SURFACE_ZONES: SurfaceZone[] = [
-  {
-    key: 'top',
-    code: 'V',
-    physicalKeys: ['KeyV'],
-    title: 'Вестибулярна',
-    subtitle: 'Top / V',
-    field: 'caries_top',
-  },
-  {
-    key: 'bottom',
-    code: 'L',
-    physicalKeys: ['KeyL'],
-    title: 'Оральна',
-    subtitle: 'Bottom / L',
-    field: 'caries_bottom',
-  },
-  {
-    key: 'left',
-    code: 'M',
-    physicalKeys: ['KeyM'],
-    title: 'Медіальна',
-    subtitle: 'Left / M',
-    field: 'caries_left',
-  },
-  {
-    key: 'right',
-    code: 'D',
-    physicalKeys: ['KeyD'],
-    title: 'Дистальна',
-    subtitle: 'Right / D',
-    field: 'caries_right',
-  },
-  {
-    key: 'center',
-    code: 'O',
-    physicalKeys: ['KeyO'],
-    title: 'Оклюзійна',
-    subtitle: 'Center / O',
-    field: 'caries_center',
-  },
-];
-
-export default function ToothSurfaceBar(msg: any) {
+export default function ToothSurfaceBar() {
   const dispatch = useDispatch<any>();
   const diagnozis = useSelector(getDiagnosisSelector);
   const selectedTooth = useSelector(getActiveToothNumberSelector);
   const teethDiagnozis = useSelector(getTeethDiagnozisSelector);
-console.log(selectedTooth)
   const toothKey = selectedTooth ? `tooth${selectedTooth}` : null;
   const currentTooth = toothKey ? teethDiagnozis?.[toothKey] : null;
+  const [currentZone, setCurrentZone] = useState('');
+  const appLang = useSelector(appLangSelector);
+  const msgFormula = new Lang({
+    messages: lngFormula,
+    locale: appLang,
+  });
+  const SURFACE_ZONES: SurfaceZone[] = [
+    {
+      key: 'top',
+      code: 'V',
+      physicalKeys: ['KeyV'],
+      title: msgFormula.get('formula.zone_vest'),
+      subtitle: 'Top / V',
+      field: 'caries_top',
+    },
+    {
+      key: 'bottom',
+      code: 'L',
+      physicalKeys: ['KeyL'],
+      title: msgFormula.get('formula.zone_oral'),
+      subtitle: 'Bottom / L',
+      field: 'caries_bottom',
+    },
+    {
+      key: 'left',
+      code: 'M',
+      physicalKeys: ['KeyM'],
+      title: msgFormula.get('formula.zone_medial'),
+      subtitle: 'Left / M',
+      field: 'caries_left',
+    },
+    {
+      key: 'right',
+      code: 'D',
+      physicalKeys: ['KeyD'],
+      title: msgFormula.get('formula.zone_distal'),
+      subtitle: 'Right / D',
+      field: 'caries_right',
+    },
+    {
+      key: 'center',
+      code: 'O',
+      physicalKeys: ['KeyO'],
+      title: msgFormula.get('formula.zone_oclusal'),
+      subtitle: 'Center / O',
+      field: 'caries_center',
+    },
+  ];
 
   const toggleSurface = (zone: SurfaceZone) => {
-    alert(1);
     if (!toothKey || !currentTooth) return;
+    setCurrentZone(currentZone === zone.key ? '' : zone.key);
 
     const nextZoneValue = !currentTooth[zone.field];
     const updatedTooth = {
       ...currentTooth,
       [zone.field]: nextZoneValue,
     };
-
     // Если хотя бы одна зона кариеса активна — ставим общий флаг caries = true
     const hasAnyCaries =
       updatedTooth.caries_top ||
@@ -89,9 +95,8 @@ console.log(selectedTooth)
       updatedTooth.caries_center;
 
     updatedTooth.caries = Boolean(hasAnyCaries);
-
     dispatch(
-      setToothDiagnoze({
+      setToothDiagnozeNew({
         ...teethDiagnozis,
         [toothKey]: updatedTooth,
       })
@@ -99,8 +104,18 @@ console.log(selectedTooth)
     dispatch(setChangeDia(Math.random()));
   };
 
+  // const commitTooth = () => {
+  //   console
+  //   const newData = {
+  //     ...teethDiagnozis,
+  //     tooth48: nextTooth48,
+  //   };
+  //   dispatch(setToothDiagnozeNew(newData));
+  // };
+
   const resetToothSurfaces = () => {
     if (!toothKey || !currentTooth) return;
+    setCurrentZone('');
 
     dispatch(
       setToothDiagnoze({
@@ -148,10 +163,12 @@ console.log(selectedTooth)
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <span className="bg-emerald-50 text-teal-800 text-[11px] font-bold px-2 py-0.5 rounded-md border border-emerald-200">
-            {selectedTooth ? `Зуб #${selectedTooth}` : 'Оберіть зуб'}
+            {selectedTooth
+              ? `${msgFormula.get('formula.tooth')} #${selectedTooth}`
+              : msgFormula.get('formula.select_tooth')}
           </span>
           <span className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-            Зони поверхні (V / L / M / D / O)
+            {msgFormula.get('formula.zones')} (V / L / M / D / O)
           </span>
         </div>
 
@@ -161,7 +178,7 @@ console.log(selectedTooth)
             onClick={resetToothSurfaces}
             className="text-[11px] text-slate-500 hover:text-rose-600 font-medium transition-colors"
           >
-            Скинути зуб
+            {msgFormula.get('formula.unselect_tooth')}
           </button>
         )}
       </div>
@@ -176,7 +193,7 @@ console.log(selectedTooth)
               type="button"
               disabled={!selectedTooth}
               onClick={() => toggleSurface(zone)}
-              className={`caries-formula-button ${
+              className={`caries-formula-button  ${
                 !selectedTooth
                   ? 'opacity-50 cursor-not-allowed bg-white border-slate-200'
                   : isActive

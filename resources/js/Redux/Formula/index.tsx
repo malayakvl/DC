@@ -64,8 +64,8 @@ import {
 } from './actions';
 
 const initialState = {
-  teethType: 'adult',
-  schemaType: 'adult',
+  teethType: 'child',
+  schemaType: 'child',
   totalPrice: 0,
   curreny: '',
   diagnosis: '',
