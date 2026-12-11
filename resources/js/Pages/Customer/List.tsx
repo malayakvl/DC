@@ -6,9 +6,17 @@ import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import DataTable from '../../Components/Table/DataTable';
 import { PaginationType } from '@/Constants';
-import { Link } from '@inertiajs/react';
 import lngCustomer from '../../Lang/Customer/translation';
 import ListHeader from '../../Components/Common/ListHeader';
+import {
+  GraduationCap,
+  CassetteTapeIcon,
+  Edit3Icon,
+  TrashOffIcon,
+  Settings2,
+  EyeIcon,
+} from 'lucide-react';
+import RowActionMenu, { RowActionItem } from '@/Pages/Patient/Partials/RowActionMenu';
 
 export default function List({ customerData }: { customerData: any }) {
   const appLang = useSelector(appLangSelector);
@@ -16,6 +24,45 @@ export default function List({ customerData }: { customerData: any }) {
     messages: lngCustomer,
     locale: appLang,
   });
+
+  const getRowActions = (item: any): RowActionItem[] => [
+    {
+      key: 'edit',
+      label: msg.get('customer.edit'),
+      href: `/customer/edit/${item.id}`,
+      icon: <Edit3Icon className="w-4 h-4" />,
+    },
+    {
+      key: 'view',
+      label: msg.get('customer.view'),
+      href: `/customer/view/${item.id}`,
+      icon: <EyeIcon className="w-4 h-4" />,
+    },
+    {
+      key: 'attach',
+      label: msg.get('customer.attach'),
+      href: `/customer/assign/${item.id}`,
+      icon: <CassetteTapeIcon className="w-4 h-4" />,
+    },
+    {
+      key: 'qualification',
+      label: 'Освіта та кваліфікація',
+      href: `/customer/${item.id}/qualification`,
+      icon: <GraduationCap className="w-4 h-4" />,
+    },
+    {
+      key: 'salary-settings',
+      label: 'Налаштування оплати праці',
+      href: '/salary/settings',
+      icon: <Settings2 className="w-4 h-4" />,
+    },
+    {
+      key: 'delete',
+      label: msg.get('customer.delete'),
+      href: `/customer/delete/${item.id}`,
+      icon: <TrashOffIcon className="w-4 h-4" />,
+    },
+  ];
 
   return (
     <AuthenticatedLayout header={<Head title="Customers" />}>
@@ -62,37 +109,36 @@ export default function List({ customerData }: { customerData: any }) {
                     <td>{item.last_name}</td>
                     <td>{item.phone}</td>
                     <td>{item.inn}</td>
-                    <td className="text-right">
-                      <Link
-                        className="actn-btns"
-                        title={msg.get('customer.edit')}
-                        href={`customer/edit/${item.id}`}
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">edit</span>
-                      </Link>
-                      <Link
-                        className="actn-btns"
-                        title={msg.get('customer.attach')}
-                        href={`customer/assign/${item.id}`}
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">
-                          person_shield
-                        </span>
-                      </Link>
-                      <Link
-                        className="actn-btns"
-                        title={msg.get('customer.salary')}
-                        href={`customer/calculate-salary/${item.id}`}
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">money</span>
-                      </Link>
-                      <Link
-                        className="actn-btns"
-                        title={msg.get('customer.delete')}
-                        href={`customer/delete/${item.id}`}
-                      >
-                        <span className="material-symbols-outlined text-[18px] block">delete</span>
-                      </Link>
+                    <td className="list-actn-cell">
+                      <RowActionMenu items={getRowActions(item)} />
+                      {/*<Link*/}
+                      {/*  className="actn-btns"*/}
+                      {/*  title={msg.get('customer.edit')}*/}
+                      {/*  href={`customer/edit/${item.id}`}*/}
+                      {/*>*/}
+                      {/*  <Edit3Icon className="list-actn-icon" />*/}
+                      {/*</Link>*/}
+                      {/*<Link*/}
+                      {/*  className="actn-btns"*/}
+                      {/*  title={msg.get('customer.attach')}*/}
+                      {/*  href={`customer/assign/${item.id}`}*/}
+                      {/*>*/}
+                      {/*  <CassetteTapeIcon className="list-actn-icon" />*/}
+                      {/*</Link>*/}
+                      {/*<Link*/}
+                      {/*  className="actn-btns"*/}
+                      {/*  title={msg.get('customer.salary')}*/}
+                      {/*  href={`customer/calculate-salary/${item.id}`}*/}
+                      {/*>*/}
+                      {/*  <Wallet size={18} className="list-actn-icon" />*/}
+                      {/*</Link>*/}
+                      {/*<Link*/}
+                      {/*  className="actn-btns delete"*/}
+                      {/*  title={msg.get('customer.delete')}*/}
+                      {/*  href={`customer/delete/${item.id}`}*/}
+                      {/*>*/}
+                      {/*  <TrashOffIcon className="list-actn-icon" />*/}
+                      {/*</Link>*/}
                     </td>
                   </tr>
                 ))}

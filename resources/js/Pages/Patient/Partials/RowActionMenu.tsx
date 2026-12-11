@@ -17,10 +17,7 @@ interface RowActionMenuProps {
   ariaLabel?: string;
 }
 
-export default function RowActionMenu({
-  items,
-  ariaLabel = 'Більше дій',
-}: RowActionMenuProps) {
+export default function RowActionMenu({ items, ariaLabel = 'Більше дій' }: RowActionMenuProps) {
   const [open, setOpen] = useState(false);
   const [coords, setCoords] = useState<{ top: number; left: number } | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -43,9 +40,7 @@ export default function RowActionMenu({
     const spaceBelow = window.innerHeight - rect.bottom;
     const openUpward = spaceBelow < menuHeight + GAP && rect.top > menuHeight + GAP;
 
-    const top = openUpward
-      ? rect.top - menuHeight - GAP
-      : rect.bottom + GAP;
+    const top = openUpward ? rect.top - menuHeight - GAP : rect.bottom + GAP;
 
     setCoords({ top, left });
   };
@@ -60,10 +55,7 @@ export default function RowActionMenu({
 
     const handleClickOutside = (e: MouseEvent) => {
       const target = e.target as Node;
-      if (
-        !buttonRef.current?.contains(target) &&
-        !menuRef.current?.contains(target)
-      ) {
+      if (!buttonRef.current?.contains(target) && !menuRef.current?.contains(target)) {
         setOpen(false);
       }
     };
@@ -110,7 +102,7 @@ export default function RowActionMenu({
         className={`p-1.5 rounded-lg transition-colors ${
           open
             ? 'bg-slate-200 text-slate-900'
-            : 'bg-slate-100 text-slate-700 hover:bg-slate-200 hover:text-slate-900'
+            : 'bg-slate-100 text-slate-700 hover:bg-[#0d9488] hover:text-white'
         }`}
       >
         <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
@@ -129,9 +121,7 @@ export default function RowActionMenu({
           >
             {items.map((item) => {
               const itemClasses = `w-full flex items-center gap-2.5 px-3.5 py-2 text-xs font-medium transition-colors text-left ${
-                item.danger
-                  ? 'text-rose-600 hover:bg-rose-50'
-                  : 'text-slate-700 hover:bg-slate-50'
+                item.danger ? 'text-rose-600 hover:bg-rose-50' : 'text-slate-700 hover:bg-green-50'
               }`;
 
               const iconClasses = item.danger

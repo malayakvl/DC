@@ -27,5 +27,22 @@ return Application::configure(basePath: dirname(__DIR__))
         //
     })
     ->withExceptions(function (Exceptions $exceptions) {
-        //
+
+        $exceptions->render(function (
+            \Throwable $e,
+            \Illuminate\Http\Request $request
+        ) {
+            if (!app()->environment('local')) {
+                return null;
+            }
+
+            dd([
+                'exception' => get_class($e),
+                'message' => $e->getMessage(),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+        });
+
     })->create();

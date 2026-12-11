@@ -10,7 +10,7 @@ import { PaginationType } from '@/Constants';
 import { Link } from '@inertiajs/react';
 import { Filters } from './Partials/Filters';
 import ListHeader from '../../Components/Common/ListHeader';
-import { Edit3Icon, TrashOffIcon, TrendingUpDownIcon } from 'lucide-react';
+import { Edit3Icon, TrashOffIcon, TrendingUpIcon } from 'lucide-react';
 
 export default function List({
   listData,
@@ -121,7 +121,7 @@ export default function List({
                           </span>
                           {item.percent ? (
                             <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                              <TrendingUpDownIcon className="w-[14px] h-[14px]" />+{item.percent}%
+                              <TrendingUpIcon className="w-[14px] h-[14px]" />+{item.percent}%
                             </span>
                           ) : null}
                         </div>

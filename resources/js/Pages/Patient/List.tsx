@@ -36,12 +36,13 @@ export default function List({
     locale: appLang,
   });
 
-  // const handleDeletePatient = (item: any) => {
-  //   // Підключіть тут вашу логіку підтвердження та видалення пацієнта
-  //   console.log('Delete patient:', item.id);
-  // };
-
   const getRowActions = (item: any): RowActionItem[] => [
+    {
+      key: 'edit',
+      label: msg.get('patient.list.edit'),
+      href: `/patient/edit/${item.id}`,
+      icon: <Edit3Icon className="w-4 h-4" />,
+    },
     {
       key: 'actn_medic',
       label: msg.get('patient.actn_medic'),
@@ -184,11 +185,6 @@ export default function List({
                             >
                               {item.primary_phone}
                             </a>
-                            {/*<div className="flex items-center gap-1 text-slate-400 text-[11px]">*/}
-                            {/*  <span className="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-medium">*/}
-                            {/*    Viber*/}
-                            {/*  </span>*/}
-                            {/*</div>*/}
                           </div>
                         </td>
 
@@ -253,16 +249,16 @@ export default function List({
                         {/* Дії */}
                         <td className="py-3.5 px-4 align-middle text-right">
                           <div className="flex items-center justify-end gap-1.5">
-                            <Link
-                              href={`/patient/edit/${item.id}`}
-                              onClick={() => {
-                                sessionStorage.setItem('patient_return_url', window.location.href);
-                              }}
-                              className="actn-btns"
-                              title={msg.get('patient.list.edit')}
-                            >
-                              <Edit3Icon className="w-[14px] h-[14px]" />
-                            </Link>
+                            {/*<Link*/}
+                            {/*  href={`/patient/edit/${item.id}`}*/}
+                            {/*  onClick={() => {*/}
+                            {/*    sessionStorage.setItem('patient_return_url', window.location.href);*/}
+                            {/*  }}*/}
+                            {/*  className="actn-btns"*/}
+                            {/*  title={msg.get('patient.list.edit')}*/}
+                            {/*>*/}
+                            {/*  <Edit3Icon className="w-[14px] h-[14px]" />*/}
+                            {/*</Link>*/}
                             <RowActionMenu items={getRowActions(item)} />
                           </div>
                         </td>

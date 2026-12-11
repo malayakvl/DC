@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from '@inertiajs/react';
 import { Transition } from '@headlessui/react';
 import PrimaryButton from '../Form/PrimaryButton'; // Проверьте правильность пути к вашей кнопке
+import { SaveIcon, LoaderPinwheel, LucideCircleCheck } from 'lucide-react';
 
 export default function StickyFormFooter({
   backUrl,
@@ -28,10 +29,9 @@ export default function StickyFormFooter({
         {backUrl && (
           <Link
             href={backUrl}
-            className="btn-new-back"
+            className="btn-back"
             /* Если используете отдельный класс, замените классы выше на className="btn-new-back" */
           >
-            <span className="material-symbols-outlined text-[18px]">arrow_back</span>
             <span>{backLabel}</span>
           </Link>
         )}
@@ -48,7 +48,7 @@ export default function StickyFormFooter({
           leaveTo="opacity-0 translate-y-1"
         >
           <p className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
-            <span className="material-symbols-outlined text-[16px]">check_circle</span>
+            <LucideCircleCheck className="w-4 h-4" />
             {successMessage}
           </p>
         </Transition>
@@ -59,9 +59,7 @@ export default function StickyFormFooter({
           onClick={onSave}
           className="w-full sm:w-auto justify-center px-6"
         >
-          <span className="material-symbols-outlined text-[18px]">
-            {processing ? 'sync' : 'save'}
-          </span>
+          {processing ? <LoaderPinwheel className="w-4 h-4" /> : <SaveIcon className="w-4 h-4" />}
           <span className={processing ? 'animate-pulse' : ''}>
             {processing ? processingLabel : saveLabel}
           </span>

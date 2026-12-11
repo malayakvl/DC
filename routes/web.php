@@ -32,6 +32,7 @@ use App\Http\Controllers\VisitScheduleStatusController;
 use App\Http\Controllers\MoneyInController;
 use App\Http\Controllers\MoneyOutController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\SalaryController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -277,6 +278,21 @@ Route::middleware('auth')->group(function () {
     Route::post('/act/fifo-preview', [ActController::class, 'fifoPreview'])->name('act.fifo-preview');
     Route::post('/act/fifo-preview-func', [ActController::class, 'fifoPreview'])->name('act.fifo-preview');
     Route::post('/material/find', [ActController::class, 'findMaterial'])->name('act.findMaterial');
+
+    Route::prefix('salary')->name('salary.')->group(function () {
+
+        Route::get('/employee/{userId}', [
+            SalaryController::class,
+            'employee'
+        ])->whereNumber('userId')->name('employee');
+
+        Route::get('/settings', [SalaryController::class, 'settings'])
+            ->name('settings');
+
+        Route::post('/settings', [SalaryController::class, 'storeSettings'])
+            ->name('settings.store');
+
+    });
 
     // REPORTS ROUTES
     Route::get('/report-balance', [ReportController::class, 'balance'])->name('report.balance');
