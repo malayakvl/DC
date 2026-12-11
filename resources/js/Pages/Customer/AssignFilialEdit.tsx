@@ -11,12 +11,12 @@ import { InputColor } from '../../Components/Form/InputColor';
 import Checkbox from '@/Components/Form/Checkbox';
 
 export default function AssignFilialEdit({
-                                           clinicData,
-                                           filialData,
-                                           rolesData,
-                                           customer,
-                                           assignedData,
-                                         }: {
+  clinicData,
+  filialData,
+  rolesData,
+  customer,
+  assignedData,
+}: {
   clinicData: any;
   filialData: any;
   rolesData: any;

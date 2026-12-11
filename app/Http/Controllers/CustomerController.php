@@ -54,7 +54,6 @@ class CustomerController extends Controller
     {
         return $this->withClinicSchema($request, function($clinicId) use ($request) {
             $clinicData = $request->user()->clinicByFilial($clinicId);
-
             // Проверка прав
             if (!$request->user()->canClinic('customer-view')) {
                 return Inertia::render('Customer/List', ['error' => 'Insufficient permissions']);
@@ -62,20 +61,26 @@ class CustomerController extends Controller
 
             // 1️⃣ Получаем филиалы клиники (уже ОК, они в clinic_{id})
             $filialData = ClinicFilial::where('clinic_id', $clinicId)->get();
+            $filialId = $request->session()->get('filial_id');
 
             // 2️⃣ Получаем сотрудников через core.clinic_user
             $customerData = DB::table('core.clinic_user as cu')
                         ->join('core.users as u', 'cu.user_id', '=', 'u.id')
                         ->leftJoin("clinic_{$clinicId}.patients as pt", 'pt.user_id', '=', 'u.id')
+                        ->leftJoin("clinic_{$clinicId}.clinic_filial_user as cf", 'cf.user_id', '=', 'u.id')
                         ->where('cu.clinic_id', $clinicId)
+                        ->where('cf.filial_id', $filialId)
                         ->whereNull('pt.id') // 💥 вот ключевая строка
                         ->select(
                             'u.id',
                 'u.first_name',
                 'u.last_name',
                 'u.email',
-                'cu.avatar'
+                'cu.avatar',
+                'cf.inn',
+                'cf.phone',
             )
+            ->groupBy('u.id', 'u.first_name', 'u.last_name', 'u.email', 'cu.avatar', 'cf.inn', 'cf.phone')
             ->orderBy('u.last_name')
             ->get();
 
@@ -83,6 +88,7 @@ class CustomerController extends Controller
                 'clinicData'   => $clinicData,
                 'filialData'   => $filialData,
                 'customerData' => $customerData,
+                'canInvite' => auth()->user()->canClinic('customer-invite'),
             ]);
         });
     }
@@ -305,13 +311,13 @@ class CustomerController extends Controller
         $filialId = $request->session()->get('filial_id');
         $clinicId = $request->session()->get('clinic_id');
         $user = User::find($request->id);
-        
+        $data = $request->all();
 
         return $this->withClinicSchema($request, function () use (
             $service, $request, $user, $clinicId, $filialId
         ) {
             if (!$request->user()->canClinic('customer-edit')) {
-                return Inertia::render('Currency/List', ['error' => 'Insufficient permissions']);
+                return Inertia::render('Layout/Per', ['error' => 'Insufficient permissions']);
             }
             DB::transaction(function () use ($request, $service, &$user, $clinicId) {
             

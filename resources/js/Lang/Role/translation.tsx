@@ -100,6 +100,7 @@ const lngRole = {
     'customer-delete': 'Видалити Користувача',
     'customer-edit': 'Редагувати Користувача',
     'customer-view': 'Переглядати Користувача',
+    'customer-invite': 'Керування запрошеннями',
 
     'filial-all': 'Дивитись Філіали',
     'filial-create': 'Створити Філіал',

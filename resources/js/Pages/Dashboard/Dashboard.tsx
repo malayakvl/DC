@@ -6,6 +6,22 @@ import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import lngDashboard from '../../Lang/Dashboard/translation';
 import { format, parseISO } from 'date-fns';
+import {
+  Calendar,
+  WalletCards,
+  ImagePlusIcon,
+  Wallet,
+  FolderClosed,
+  TrendingUpIcon,
+  DownloadCloud,
+  CreditCardMinus,
+  Boxes,
+  Search,
+  UserPlus,
+  CalendarCheck,
+  FilterIcon
+} from 'lucide-react';
+import { ViewAgenda } from '@mui/icons-material';
 
 export default function Dashboard({ visitCount }: { visitCount: number }) {
   const appLang = useSelector(appLangSelector);
@@ -35,14 +51,12 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
               </div>
               <div className="flex items-center gap-4 text-slate-500 text-sm flex-wrap">
                 <div className="flex items-center gap-1.5">
-                  <span className="material-symbols-outlined text-[18px] text-teal-600">
-                    calendar_today
-                  </span>
+                  <Calendar className="w-4 h-4" />
                   <span>{format(parseISO('2026-11-04'), 'yyyy-MM-dd')}</span>
                 </div>
                 <span className="inline-block w-1 h-1 rounded-full bg-slate-300"></span>
                 <div className="flex items-center gap-1.5 text-teal-700 font-semibold">
-                  <span className="material-symbols-outlined text-[18px]">payments</span>
+                  <WalletCards className="w-4 h-4" />
                   <span>Каса дня: 48,250 ₴</span>
                 </div>
               </div>
@@ -73,7 +87,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-br from-teal-800 to-teal-950 text-white text-sm font-semibold hover:bg-teal-700 transition-all shadow-sm active:scale-95"
                 type="button"
               >
-                <span className="material-symbols-outlined text-[20px]">add</span>
+                <ImagePlusIcon className="w-4 h-4" />
                 <span>Записати пацієнта</span>
               </button>
             </div>
@@ -89,15 +103,13 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                     Дохід за сьогодні
                   </span>
                   <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center border border-teal-100">
-                    <span className="material-symbols-outlined text-[20px]">
-                      account_balance_wallet
-                    </span>
+                    <Wallet className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-2 mb-1">
                   <span className="text-2xl font-extrabold text-slate-900">42,850 ₴</span>
                   <span className="inline-flex items-center text-emerald-600 text-xs font-bold">
-                    <span className="material-symbols-outlined text-[16px]">trending_up</span>
+                    <TrendingUpIcon className="w-4 h-4" />
                     +14%
                   </span>
                 </div>
@@ -113,7 +125,10 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                   </span>
                 </div>
                 <div className="w-full h-2 rounded-full bg-slate-200 flex overflow-hidden">
-                  <div className="bg-gradient-to-br from-teal-800 to-teal-950 h-full" style={{ width: '42.5%' }}></div>
+                  <div
+                    className="bg-gradient-to-br from-teal-800 to-teal-950 h-full"
+                    style={{ width: '42.5%' }}
+                  ></div>
                   <div className="bg-emerald-400 h-full" style={{ width: '57.5%' }}></div>
                 </div>
               </div>
@@ -127,7 +142,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                     Прийоми сьогодні
                   </span>
                   <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center border border-emerald-100">
-                    <span className="material-symbols-outlined text-[20px]">groups</span>
+                    <FolderClosed className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-2 mb-1">
@@ -165,9 +180,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                     Завантаженість кабінетів
                   </span>
                   <div className="w-9 h-9 rounded-xl bg-slate-100 text-teal-600 flex items-center justify-center">
-                    <span className="material-symbols-outlined text-[20px]">
-                      airline_seat_recline_extra
-                    </span>
+                    <DownloadCloud className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-2 mb-1">
@@ -215,7 +228,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                     Неоплачені акти / Заборгованість
                   </span>
                   <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100">
-                    <span className="material-symbols-outlined text-[20px]">receipt_long</span>
+                    <CreditCardMinus className="w-4 h-4" />
                   </div>
                 </div>
                 <div className="flex items-baseline gap-2 mb-1">
@@ -250,7 +263,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center border border-rose-100 shrink-0">
-                      <span className="material-symbols-outlined text-[22px]">inventory_2</span>
+                      <Boxes className="w-4 h-4" />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
@@ -328,16 +341,14 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                         placeholder="Пошук пацієнта..."
                         type="text"
                       />
-                      <span className="material-symbols-outlined text-[18px] text-slate-400 absolute left-2.5 top-2">
-                        search
-                      </span>
+                      <Search className="w-4 h-4" />
                     </div>
                     <button
-                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors"
+                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 transition-colors mt-[-10px]"
                       title="Фільтр"
                       type="button"
                     >
-                      <span className="material-symbols-outlined text-[18px]">filter_list</span>
+                      <FilterIcon className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
@@ -385,9 +396,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                           <span className="material-symbols-outlined text-[18px]">description</span>
                         </button>
                         <button className="p-2 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-teal-600 hover:border-teal-300 transition-colors">
-                          <span className="material-symbols-outlined text-[18px]">
-                            folder_shared
-                          </span>
+                          <FolderClosed className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -435,9 +444,7 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                           <span className="material-symbols-outlined text-[18px]">description</span>
                         </button>
                         <button className="p-2 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-teal-600 hover:border-teal-300 transition-colors">
-                          <span className="material-symbols-outlined text-[18px]">
-                            folder_shared
-                          </span>
+                          <FolderClosed className="w-4 h-4" />
                         </button>
                       </div>
                     </div>
@@ -481,12 +488,10 @@ export default function Dashboard({ visitCount }: { visitCount: number }) {
                       </div>
                       <div className="flex items-center gap-1">
                         <button className="p-2 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-teal-600 hover:border-teal-300 transition-colors">
-                          <span className="material-symbols-outlined text-[18px]">description</span>
+                          <ViewAgenda className="w-4 h-4" />
                         </button>
                         <button className="p-2 rounded-lg bg-white border border-slate-200 text-slate-500 hover:text-teal-600 hover:border-teal-300 transition-colors">
-                          <span className="material-symbols-outlined text-[18px]">
-                            folder_shared
-                          </span>
+                          <FolderClosed className="w-4 h-4" />
                         </button>
                       </div>
                     </div>

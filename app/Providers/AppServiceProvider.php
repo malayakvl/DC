@@ -4,6 +4,11 @@ namespace App\Providers;
 
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
+use App\Models\ProfessionalEducation;
+use Illuminate\Database\Eloquent\Relations\Relation;
+use App\Models\ProfessionalQualification;
+use App\Models\ProfessionalCertificate;
+use App\Models\ProfessionalDocument;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -21,6 +26,12 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Vite::prefetch(concurrency: 3);
+        Relation::morphMap([
+            'education' => ProfessionalEducation::class,
+            'qualification' => ProfessionalQualification::class,
+            'certificate' => ProfessionalCertificate::class,
+            'document' => ProfessionalDocument::class,
+        ]);
     }
 
     protected function registerUserAccessToGates()

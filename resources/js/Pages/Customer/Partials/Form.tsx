@@ -143,10 +143,12 @@ export default function CustomerForm({ formData, clinicData, photoPath = null }:
 
   const submit = (e: any) => {
     e.preventDefault();
+    formData.inn = values.inn;
+    formData.phone = values.phone;
     if (selectedFile && !formData.file) {
       formData.file = selectedFile;
     }
-    console.log(formData.file);
+
     if (formData.id) {
       router.post(route('customer.update'), formData, { preserveScroll: true });
     } else {

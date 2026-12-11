@@ -1,12 +1,7 @@
-import InputError from '../../../Components/Form/InputError';
-import InputLabel from '../../../Components/Form/InputLabel';
-import PrimaryButton from '../../../Components/Form/PrimaryButton';
-import TextInput from '../../../Components/Form/TextInput';
-import { Transition } from '@headlessui/react';
-import { Link, router, useForm, usePage } from '@inertiajs/react';
+import { useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
-import { appLangSelector } from '../../../Redux/Layout/selectors';
+import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import lngStore from '../../../Lang/Store/translation';
 import InputText from '../../../Components/Form/InputText';
@@ -19,8 +14,11 @@ export default function Form({
   filialData,
   customerData,
   formData,
-  stampPath = null,
-  className = '',
+}: {
+  clinicData: any;
+  filialData: any;
+  customerData: any;
+  formData: any;
 }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
@@ -31,7 +29,7 @@ export default function Form({
   const [isSameAddress, setIsSameAddress] = useState(
     formData?.address && formData?.uraddress ? formData.address === formData.uraddress : true
   );
-  const [values, setValues] = useState({
+  const [values] = useState({
     name: formData.name || '',
     address: formData.address || '',
     uraddress: formData.uraddress || '',
@@ -59,15 +57,15 @@ export default function Form({
     clinic_id: clinicData.id,
   });
 
-  const handleChangeSelect = (e) => {
+  const handleChangeSelect = (e: any) => {
     setData(e.target.name, e.target.value);
   };
 
-  const handleChange = (e) => {
+  const handleChange = (e: any) => {
     setData(e.target.id, e.target.value);
   };
 
-  const handleToggleSameAddress = (e) => {
+  const handleToggleSameAddress = (e: any) => {
     const checked = e.target.checked;
     setIsSameAddress(checked);
     if (checked) {
@@ -76,7 +74,7 @@ export default function Form({
   };
 
   // Автосинхронізація фактичної адреси в юридичну, якщо чекбокс активний
-  const handleAddressChange = (e) => {
+  const handleAddressChange = (e: any) => {
     const value = e.target.value;
     setData('address', value);
     if (isSameAddress) {
@@ -84,7 +82,7 @@ export default function Form({
     }
   };
 
-  const submit = (e) => {
+  const submit = (e: any) => {
     e.preventDefault();
     post('/store/update');
   };
@@ -96,8 +94,6 @@ export default function Form({
           title={formData?.id ? msg.get('store.title.edit') : msg.get('store.title.create')}
           description={msg.get('store.title.description')}
           backUrl="/filials"
-          processing={processing}
-          saveText={msg.get('store.save') || 'Зберегти зміни'}
         />
       </div>
       {/* Main Form */}
@@ -136,8 +132,7 @@ export default function Form({
                   name={'name'}
                   values={data}
                   onChange={handleChange}
-                  required
-                  label={null}
+                  label={''}
                   className="w-full input-text"
                   error={errors.name}
                 />
@@ -204,11 +199,8 @@ export default function Form({
                 <InputText
                   name={'phone'}
                   values={data}
-                  dataValue={data.phone}
-                  value={data.phone}
                   onChange={handleChange}
-                  required
-                  label={null}
+                  label={''}
                   error={errors.phone}
                 />
               </div>
@@ -345,6 +337,7 @@ export default function Form({
           successMessage={msg.get('store.saved') || 'Збережено успішно!'}
           processing={processing}
           recentlySuccessful={recentlySuccessful}
+          onSave={undefined}
         />
       </form>
     </section>
