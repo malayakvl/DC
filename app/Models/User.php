@@ -2,15 +2,18 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
+use Illuminate\Contracts\Translation\HasLocalePreference;
+use App\Notifications\VerifyEmailNotification;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\DB;
 use Spatie\Permission\Traits\HasRoles;
 use Chatify\Traits\InteractsWithChatify;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail, HasLocalePreference
 {
     use HasFactory, Notifiable, HasRoles, InteractsWithChatify;
 
@@ -19,7 +22,8 @@ class User extends Authenticatable
         'email',
         'password',
         'first_name',
-        'last_name'
+        'last_name',
+        'locale'
     ];
 
     protected $hidden = [
@@ -31,6 +35,18 @@ class User extends Authenticatable
         'email_verified_at' => 'datetime',
         'password' => 'hashed',
     ];
+
+    public function preferredLocale(): string
+    {
+        return in_array($this->locale, ['uk', 'en'], true)
+            ? $this->locale
+            : 'uk';
+    }
+
+    public function sendEmailVerificationNotification(): void
+    {
+        $this->notify(new VerifyEmailNotification());
+    }
 
     // 🔹 Добавляем атрибуты для сериализации
     protected $appends = ['clinic_id', 'filial_id', 'current_clinic', 'current_filial'];
@@ -123,7 +139,7 @@ class User extends Authenticatable
         } else {
             // Save current search_path
             $originalSearchPath = DB::select("SHOW search_path")[0]->search_path;
-            
+
             try {
                 // Switch to core schema to find the clinic
                 DB::statement("SET search_path TO core");
@@ -166,5 +182,10 @@ class User extends Authenticatable
     public function clinicUser()
     {
         return $this->hasOne(ClinicUser::class, 'user_id', 'id');
+    }
+
+    public function professionalProfile(): HasOne
+    {
+        return $this->hasOne(ProfessionalProfile::class, 'user_id');
     }
 }

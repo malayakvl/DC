@@ -48,10 +48,208 @@ class AuthenticatedSessionController extends Controller
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
+    public function store(LoginRequest $request)
+    {
+        $request->authenticate();
+        $request->session()->regenerate();
+
+        /** @var \App\Models\User $logUser */
+        $logUser = Auth::user();
+
+        // Очищаємо попередній контекст клініки
+        $request->session()->forget([
+            'clinic_id',
+            'filial_id',
+            'auth_roles',
+            'auth_permissions',
+        ]);
+
+        // Перевіряємо, чи користувач прийшов
+        // за посиланням підтвердження email
+        $intendedUrl = $request->session()->pull('url.intended');
+
+        if (is_string($intendedUrl)) {
+            $verificationPath = route(
+                'verification.verify',
+                [
+                    'id' => $logUser->getKey(),
+                    'hash' => sha1(
+                        $logUser->getEmailForVerification()
+                    ),
+                ],
+                absolute: false
+            );
+
+            $intendedPath = parse_url(
+                $intendedUrl,
+                PHP_URL_PATH
+            );
+
+            if ($intendedPath === $verificationPath) {
+                $query = parse_url(
+                    $intendedUrl,
+                    PHP_URL_QUERY
+                );
+
+                $relativeUrl = $verificationPath
+                    . ($query ? '?' . $query : '');
+
+                $verificationRequest = Request::create(
+                    $request->getSchemeAndHttpHost() . $relativeUrl,
+                    'GET'
+                );
+
+                // Перевіряємо підпис та термін дії посилання
+                if (URL::hasValidSignature($verificationRequest)) {
+                    return response()->json([
+                        'dashboardSelect' => false,
+                        'redirect_url' => $relativeUrl,
+                    ]);
+                }
+
+                // Посилання недійсне або термін дії закінчився
+                return response()->json([
+                    'dashboardSelect' => false,
+                    'redirect_url' => $logUser->hasVerifiedEmail()
+                        ? route('professional-profile.index', absolute: false)
+                        : route('verification.notice', absolute: false),
+                ]);
+            }
+        }
+
+        // Отримуємо клініки користувача
+        $userClinics = DB::table('core.clinic_user')
+            ->where('user_id', $logUser->id)
+            ->get();
+
+        /*
+        |--------------------------------------------------------------------------
+        | 1. Незалежний користувач — без клініки
+        |--------------------------------------------------------------------------
+        */
+
+        if ($userClinics->isEmpty()) {
+            return response()->json([
+                'dashboardSelect' => false,
+                'select_clinic' => false,
+                'select_filial' => false,
+                'clinic_id' => null,
+                'filial_id' => null,
+
+                'redirect_url' => $logUser->hasVerifiedEmail()
+                    ? route('professional-profile.index', absolute: false)
+                    : route('verification.notice', absolute: false),
+            ]);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 2. Користувач працює в декількох клініках
+        |--------------------------------------------------------------------------
+        */
+
+        if ($userClinics->count() > 1) {
+            $clinics = DB::table('core.clinics')
+                ->whereIn('id', $userClinics->pluck('clinic_id'))
+                ->select('id', 'name')
+                ->get();
+
+            return response()->json([
+                'dashboardSelect' => true,
+                'clinics' => $clinics,
+            ]);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 3. Користувач працює в одній клініці
+        |--------------------------------------------------------------------------
+        */
+
+        $clinicId = (int) $userClinics->first()->clinic_id;
+
+        $schemaName = "clinic_{$clinicId}";
+
+        // Отримуємо тільки призначені користувачу філії
+        $assignedFilials = DB::table(
+            "{$schemaName}.clinic_filial_user as assignment"
+        )
+            ->join(
+                "{$schemaName}.clinic_filials as filial",
+                'filial.id',
+                '=',
+                'assignment.filial_id'
+            )
+            ->where('assignment.user_id', $logUser->id)
+            ->where('assignment.clinic_id', $clinicId)
+            ->select(
+                'filial.id',
+                'filial.name'
+            )
+            ->distinct()
+            ->get();
+
+        /*
+        |--------------------------------------------------------------------------
+        | 4. Філії ще не призначені
+        |--------------------------------------------------------------------------
+        */
+
+        if ($assignedFilials->isEmpty()) {
+            return response()->json([
+                'dashboardSelect' => false,
+                'select_clinic' => false,
+                'select_filial' => false,
+                'clinic_id' => null,
+                'filial_id' => null,
+
+                'redirect_url' => $logUser->hasVerifiedEmail()
+                    ? route('professional-profile.index', absolute: false)
+                    : route('verification.notice', absolute: false),
+            ]);
+        }
+
+        $request->session()->put('clinic_id', $clinicId);
+
+        /*
+        |--------------------------------------------------------------------------
+        | 5. Декілька філій — вибір філії
+        |--------------------------------------------------------------------------
+        */
+
+        if ($assignedFilials->count() > 1) {
+            return response()->json([
+                'dashboardSelect' => true,
+            ]);
+        }
+
+        /*
+        |--------------------------------------------------------------------------
+        | 6. Одна філія — автоматичний вибір
+        |--------------------------------------------------------------------------
+        */
+
+        $filial = $assignedFilials->first();
+
+        $request->session()->put(
+            'filial_id',
+            $filial->id
+        );
+
+        return response()->json([
+            'dashboardSelect' => false,
+            'select_clinic' => false,
+            'select_filial' => false,
+            'clinic_id' => $clinicId,
+            'filial_id' => $filial->id,
+            'filial_name' => $filial->name,
+        ]);
+    }
+
     /**
      * Handle an incoming authentication request.
      */
-    public function store(LoginRequest $request)
+    public function storeOld(LoginRequest $request)
     {
         $request->authenticate();
         $request->session()->regenerate();
@@ -169,7 +367,7 @@ class AuthenticatedSessionController extends Controller
         // ]);
     }
 
-    public function storeOld(LoginRequest $request)
+    public function storeOldLatest(LoginRequest $request)
     {
         $request->authenticate();
         $request->session()->regenerate();

@@ -694,3 +694,16 @@ label.float-label {
     height: 550px;
     overflow-y: scroll;
 }
+.tab-view-green.register-role-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+}
+
+.tab-view-green.register-role-tabs .tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    text-align: center;
+}

@@ -10,52 +10,59 @@ import { User, Network, KeySquare, LucideMailBadge, KeyRound } from 'lucide-reac
 
 type RegistrationRole = 'clinic' | 'user' | 'patient';
 
-const ROLE_OPTIONS: { value: RegistrationRole; label: string; hint: string }[] = [
-  {
-    value: 'clinic',
-    label: 'Клініка',
-    hint: 'Створення клініки або мережі з філіями, складами та персоналом.',
-  },
-  {
-    value: 'user',
-    label: 'Користувач',
-    hint: 'Акаунт лікаря або співробітника для подальшого приєднання до клініки.',
-  },
-  {
-    value: 'patient',
-    label: 'Пацієнт',
-    hint: 'Особистий доступ до записів, планів лікування та документів.',
-  },
-];
-
 export default function Register() {
-  const { data, setData, post, processing, errors, reset } = useForm<{
-    role: RegistrationRole;
+  const appLang = useSelector(appLangSelector);
+
+  const { data, setData, post, processing, errors, reset, transform } = useForm<{
+    registration_type: RegistrationRole;
     first_name: string;
     last_name: string;
     email: string;
     password: string;
     password_confirmation: string;
+    locale: string;
   }>({
-    role: 'user',
+    registration_type: 'user',
     first_name: '',
     last_name: '',
     email: '',
     password: '',
     password_confirmation: '',
+    locale: appLang,
   });
 
-  const appLang = useSelector(appLangSelector);
   const msg = new Lang({
     messages: lngAuth,
     locale: appLang,
   });
+  const ROLE_OPTIONS: { value: RegistrationRole; label: string; hint: string }[] = [
+    {
+      value: 'clinic',
+      label: msg.get('auth.clinic_role'),
+      hint: msg.get('auth.clinic_role_title'),
+    },
+    {
+      value: 'user',
+      label: msg.get('auth.customer_role'),
+      hint: msg.get('auth.customer_role_title'),
+    },
+    {
+      value: 'patient',
+      label: msg.get('auth.patient_role'),
+      hint: msg.get('auth.patient_role_title'),
+    },
+  ];
 
   const activeRole =
-    ROLE_OPTIONS.find((item) => item.value === data.role) ?? ROLE_OPTIONS[1];
+    ROLE_OPTIONS.find((item) => item.value === data.registration_type) ?? ROLE_OPTIONS[1];
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
+
+    transform((data: any) => ({
+      ...data,
+      locale: appLang,
+    }));
 
     post(route('register'), {
       onFinish: () => reset('password', 'password_confirmation'),
@@ -88,7 +95,7 @@ export default function Register() {
             aria-label="Тип облікового запису"
           >
             {ROLE_OPTIONS.map((option) => {
-              const isSelected = data.role === option.value;
+              const isSelected = data.registration_type === option.value;
               return (
                 <label
                   key={option.value}
@@ -99,7 +106,7 @@ export default function Register() {
                     name="role"
                     value={option.value}
                     checked={isSelected}
-                    onChange={() => setData('role', option.value)}
+                    onChange={() => setData('registration_type', option.value)}
                     className="sr-only"
                   />
                   <span>{option.label}</span>
@@ -107,8 +114,10 @@ export default function Register() {
               );
             })}
           </nav>
-          <p className="mt-1.5 px-0.5 text-xs text-slate-500">{activeRole.hint}</p>
-          {errors.role && <p className="mt-1 text-xs text-rose-600">{errors.role}</p>}
+          <p className="reg-form-role-title">{activeRole.hint}</p>
+          {errors.registration_type && (
+            <p className="mt-1 text-xs text-rose-600">{errors.registration_type}</p>
+          )}
         </div>
 
         <div>
