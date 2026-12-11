@@ -42,6 +42,7 @@ use App\Http\Controllers\ProfessionalQualificationController;
 use App\Http\Controllers\ProfessionalCertificateController;
 use App\Http\Controllers\ProfessionalDocumentController;
 use App\Http\Controllers\ClinicInvitationController;
+use App\Http\Controllers\ProfessionalInvitationController;
 
 use Inertia\Inertia;
 
@@ -73,6 +74,14 @@ Route::get('/dashboard-select', [DashboardController::class, 'index'])
 
 Route::get('/clinic/accept', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'accept'])
     ->name('clinic.accept');
+
+Route::get(
+    '/invitations/{token}',
+    [ProfessionalInvitationController::class, 'open']
+)
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:30,1')
+    ->name('invitations.open');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/professional-profile', [
@@ -183,6 +192,25 @@ Route::middleware(['auth', 'verified'])->group(function () {
             Route::delete('/{document}', 'destroy')
                 ->whereNumber('document')
                 ->name('destroy');
+        });
+
+    Route::get(
+        '/professional-profile/invitations',
+        [ProfessionalInvitationController::class, 'index']
+    )->name('professional-profile.invitations.index');
+
+    Route::prefix('professional-profile/invitations')
+        ->name('professional-profile.invitations.')
+        ->group(function () {
+            Route::patch(
+                '/{invitation}/accept',
+                [ProfessionalInvitationController::class, 'accept']
+            )->whereNumber('invitation')->name('accept');
+
+            Route::patch(
+                '/{invitation}/reject',
+                [ProfessionalInvitationController::class, 'reject']
+            )->whereNumber('invitation')->name('reject');
         });
 });
 

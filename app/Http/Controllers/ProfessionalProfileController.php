@@ -10,9 +10,16 @@ use App\Http\Requests\ProfessionalProfileUpdateRequest;
 use Illuminate\Http\RedirectResponse;
 use App\Http\Requests\ProfessionalAvatarRequest;
 use Illuminate\Support\Facades\Storage;
+use App\Services\ClinicInvitationService;
+use App\Services\ProfessionalClinicService;
 
 class ProfessionalProfileController extends Controller
 {
+    public function __construct(
+        private readonly ClinicInvitationService $invitationService,
+        private readonly ProfessionalClinicService $clinicService
+    ) {}
+
     public function index(Request $request): Response
     {
         $user = $request->user();
@@ -50,9 +57,15 @@ class ProfessionalProfileController extends Controller
             'documents.attachments' => fn ($query) => $query
                 ->orderByDesc('id'),
         ]);
+        $invitationData = $this->invitationService->getForUser($user);
+        $clinics = $this->clinicService->getForUser($user);
+
 
         return Inertia::render('ProfessionalProfile/Index', [
             'profile' => $profile,
+            'invitations' => $invitationData['invitations'],
+            'pendingInvitationsCount' => $invitationData['pending_count'],
+            'clinics' => $clinics,
             'user' => $user->only([
                 'id',
                 'first_name',

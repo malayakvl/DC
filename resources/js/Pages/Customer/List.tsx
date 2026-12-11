@@ -1,6 +1,6 @@
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
-import React from 'react';
+import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
@@ -8,6 +8,7 @@ import DataTable from '../../Components/Table/DataTable';
 import { PaginationType } from '@/Constants';
 import lngCustomer from '../../Lang/Customer/translation';
 import ListHeader from '../../Components/Common/ListHeader';
+
 import {
   GraduationCap,
   CassetteTapeIcon,
@@ -15,15 +16,43 @@ import {
   TrashOffIcon,
   Settings2,
   EyeIcon,
+  Users,
+  MailPlus,
 } from 'lucide-react';
+
 import RowActionMenu, { RowActionItem } from '@/Pages/Patient/Partials/RowActionMenu';
 
-export default function List({ customerData }: { customerData: any }) {
+import ClinicInvitations from './Components/ClinicInvitations';
+
+type TabType = 'employees' | 'invitations';
+
+interface Props {
+  customerData: any;
+  canInvite?: boolean;
+}
+
+export default function List({ customerData, canInvite = false }: Props) {
   const appLang = useSelector(appLangSelector);
+
+  const [activeTab, setActiveTab] = useState<TabType>('employees');
+
   const msg = new Lang({
     messages: lngCustomer,
     locale: appLang,
   });
+
+  const tabs = [
+    {
+      key: 'employees' as const,
+      label: 'Співробітники',
+      icon: Users,
+    },
+    {
+      key: 'invitations' as const,
+      label: 'Запрошення',
+      icon: MailPlus,
+    },
+  ];
 
   const getRowActions = (item: any): RowActionItem[] => [
     {
@@ -67,28 +96,71 @@ export default function List({ customerData }: { customerData: any }) {
   return (
     <AuthenticatedLayout header={<Head title="Customers" />}>
       <Head title="Customers" />
+
       <div className="py-0">
-        <div>
-          <div className="p-4 sm:p-4 mb-8 content-data bg-content">
-            <ListHeader
-              title={msg.get('customer.title.list')}
-              count={customerData?.length || 0}
-              totalLabel={msg.get('customer.title.total')}
-              description={msg.get('customer.title.description')}
-              createHref="customer/create"
-              createLabel={msg.get('customer.title.create')}
-              isCreateDisabled={false}
-              onCreateClick={null}
-            />
+        <div className="p-4 sm:p-4 mb-8 content-data bg-content">
+          {/* Заголовок сторінки */}
+          <ListHeader
+            title={msg.get('customer.title.list')}
+            count={customerData?.length || 0}
+            totalLabel={msg.get('customer.title.total')}
+            description={msg.get('customer.title.description')}
+            createHref="customer/create"
+            createLabel={msg.get('customer.title.create')}
+            isCreateDisabled={false}
+            onCreateClick={null}
+          />
+
+          {/* Tabs */}
+          <div
+            className="mb-6 flex items-center gap-6
+                          overflow-x-auto border-b
+                          border-slate-200"
+          >
+            {tabs.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeTab === tab.key;
+
+              return (
+                <button
+                  key={tab.key}
+                  type="button"
+                  aria-pressed={isActive}
+                  onClick={() => setActiveTab(tab.key)}
+                  className={`
+                    relative flex shrink-0 items-center
+                    gap-2 whitespace-nowrap px-1 py-3
+                    text-sm font-medium transition-colors
+                    border-b-2
+                    ${
+                      isActive
+                        ? 'border-teal-600 text-teal-600'
+                        : 'border-transparent text-slate-500 hover:text-teal-600'
+                    }
+                  `}
+                >
+                  <Icon size={18} />
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Співробітники */}
+          {activeTab === 'employees' && (
             <section className="table-card">
               <DataTable paginationType={PaginationType.CUSTOMERS}>
                 {customerData?.map((item: any) => (
                   <tr
-                    className="hover:bg-surface-container-low/40 transition-colors group"
+                    className="hover:bg-surface-container-low/40
+                               transition-colors group"
                     key={item.id}
                   >
                     <td className="py-3 pl-6 pr-3" style={{ width: '100px' }}>
-                      <div className="flex items-center gap-space-md justify-center">
+                      <div
+                        className="flex items-center
+                                      gap-space-md justify-center"
+                      >
                         <div className="relative shrink-0">
                           <img
                             src={
@@ -96,55 +168,33 @@ export default function List({ customerData }: { customerData: any }) {
                             }
                             width={40}
                             height={40}
-                            className="w-15 h-15 rounded object-cover shadow-sm"
+                            className="w-15 h-15 rounded
+                                       object-cover shadow-sm"
                             alt={`${item.first_name} ${item.last_name}`}
-                            onError={(e) => {
-                              e.currentTarget.src = '/images/no-image.png';
+                            onError={(event) => {
+                              event.currentTarget.src = '/images/no-image.png';
                             }}
                           />
                         </div>
                       </div>
                     </td>
+
                     <td>{item.first_name}</td>
                     <td>{item.last_name}</td>
                     <td>{item.phone}</td>
                     <td>{item.inn}</td>
+
                     <td className="list-actn-cell">
                       <RowActionMenu items={getRowActions(item)} />
-                      {/*<Link*/}
-                      {/*  className="actn-btns"*/}
-                      {/*  title={msg.get('customer.edit')}*/}
-                      {/*  href={`customer/edit/${item.id}`}*/}
-                      {/*>*/}
-                      {/*  <Edit3Icon className="list-actn-icon" />*/}
-                      {/*</Link>*/}
-                      {/*<Link*/}
-                      {/*  className="actn-btns"*/}
-                      {/*  title={msg.get('customer.attach')}*/}
-                      {/*  href={`customer/assign/${item.id}`}*/}
-                      {/*>*/}
-                      {/*  <CassetteTapeIcon className="list-actn-icon" />*/}
-                      {/*</Link>*/}
-                      {/*<Link*/}
-                      {/*  className="actn-btns"*/}
-                      {/*  title={msg.get('customer.salary')}*/}
-                      {/*  href={`customer/calculate-salary/${item.id}`}*/}
-                      {/*>*/}
-                      {/*  <Wallet size={18} className="list-actn-icon" />*/}
-                      {/*</Link>*/}
-                      {/*<Link*/}
-                      {/*  className="actn-btns delete"*/}
-                      {/*  title={msg.get('customer.delete')}*/}
-                      {/*  href={`customer/delete/${item.id}`}*/}
-                      {/*>*/}
-                      {/*  <TrashOffIcon className="list-actn-icon" />*/}
-                      {/*</Link>*/}
                     </td>
                   </tr>
                 ))}
               </DataTable>
             </section>
-          </div>
+          )}
+
+          {/* Запрошення */}
+          {activeTab === 'invitations' && <ClinicInvitations canInvite={canInvite} />}
         </div>
       </div>
     </AuthenticatedLayout>

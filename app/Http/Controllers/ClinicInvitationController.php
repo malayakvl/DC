@@ -8,6 +8,9 @@ use App\Services\ClinicInvitationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use App\Mail\ClinicInvitationMail;
+use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class ClinicInvitationController extends Controller
 {
@@ -61,12 +64,56 @@ class ClinicInvitationController extends Controller
 
         $invitation = $result['invitation'];
 
-        // Тут підключимо відправлення email
-        // $result['token'] — оригінальний токен
+        $clinicName = DB::table('core.clinics')
+            ->where('id', $clinicId)
+            ->value('name');
+
+        $recipientLocale = $invitation->user_id
+            ? DB::table('core.users')
+                ->where('id', $invitation->user_id)
+                ->value('locale')
+            : 'uk';
+
+        $locale = in_array($recipientLocale, ['uk', 'en'], true)
+            ? $recipientLocale
+            : 'uk';
+
+        $invitationUrl = route('invitations.open', [
+            'token' => $result['token'],
+        ]);
+
+        $inviterName = trim(
+            $request->user()->first_name . ' ' .
+            $request->user()->last_name
+        );
+
+        $mailSent = false;
+
+        try {
+            Mail::to($invitation->email)
+                ->locale($locale)
+                ->send(new ClinicInvitationMail(
+                    clinicName: $clinicName,
+                    inviterName: $inviterName,
+                    invitationUrl: $invitationUrl,
+                    expiresAt: $invitation->expires_at
+                        ->format('d.m.Y H:i'),
+                    invitationMessage: $invitation->message,
+                ));
+
+            $mailSent = true;
+
+        } catch (Throwable $e) {
+            report($e);
+        }
 
         return response()->json([
-            'message' => 'Запрошення успішно створено.',
+            'message' => $mailSent
+                ? 'Запрошення успішно надіслано.'
+                : 'Запрошення створено, але не вдалося надіслати лист.',
+
             'invitation' => $invitation,
+            'mail_sent' => $mailSent,
         ], 201);
     }
 

@@ -88,6 +88,7 @@ class CustomerController extends Controller
                 'clinicData'   => $clinicData,
                 'filialData'   => $filialData,
                 'customerData' => $customerData,
+                'canInvite' => auth()->user()->canClinic('customer-invite'),
             ]);
         });
     }

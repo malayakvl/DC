@@ -21,6 +21,10 @@ import Education from './Components/Education';
 import Qualifications from './Components/Qualifications';
 import Certificates from './Components/Certificates';
 import Documents from './Components/Documents';
+import Invitations, { type ProfessionalInvitation } from './Components/Invitations';
+import Clinics, {
+  type ProfessionalClinic,
+} from './Components/Clinics';
 
 export type ProfessionalUser = {
   id: number;
@@ -125,11 +129,17 @@ export type ProfessionalProfile = {
   qualifications: ProfessionalQualification[];
   certificates: ProfessionalCertificate[];
   documents: ProfessionalDocument[];
+  invitations: ProfessionalInvitation[];
+  pendingInvitationsCount: number;
+  clinics: ProfessionalClinic[];
 };
 
 type Props = {
   user: ProfessionalUser;
   profile: ProfessionalProfile;
+  invitations: ProfessionalInvitation[];
+  pendingInvitationsCount: number;
+  clinics: ProfessionalClinic[];
 };
 
 const TABS = [
@@ -172,7 +182,7 @@ const TABS = [
 
 type TabKey = (typeof TABS)[number]['key'];
 
-export default function Index({ user, profile }: Props) {
+export default function Index({ user, profile, invitations, clinics }: Props) {
   const { auth } = usePage<any>().props;
 
   const [activeTab, setActiveTab] = useState<TabKey>('general');
@@ -264,6 +274,10 @@ export default function Index({ user, profile }: Props) {
               <Certificates certificates={profile.certificates ?? []} />
             ) : activeTab === 'documents' ? (
               <Documents documents={profile.documents ?? []} />
+            ) : activeTab === 'invitations' ? (
+              <Invitations invitations={invitations} />
+            ) : activeTab === 'clinics' ? (
+              <Clinics clinics={clinics} />
             ) : (
               <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
                 {currentTab && <currentTab.icon className="mb-4 h-10 w-10 text-slate-300" />}
