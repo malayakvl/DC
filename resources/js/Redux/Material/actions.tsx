@@ -78,7 +78,7 @@ export const generateStoreReportAction: any = createAction(
         .then(async (res) => {
           dispatch({
             type: 'material/GENERATE_STORE_REPORT',
-            payload: res.data.results
+            payload: res.data.results,
           });
           return res.data.results;
         });

@@ -26,19 +26,10 @@ export default function InputRoleSelect({
     <div className="relative">
       <InputLabel htmlFor={name} value={label} />
       {props.options.length > 0 && (
-        <select
-          id={name}
-          name={name}
-          className="input-text"
-          onChange={onChange}
-        >
+        <select id={name} name={name} className="input-text" onChange={onChange}>
           <option value="-1">Select</option>
           {props.options.map((option: any) => (
-            <option
-              key={option.id}
-              value={option.id}
-              selected={defaultValue === option.id}
-            >
+            <option key={option.id} value={option.id} selected={defaultValue === option.id}>
               {option.clinic_id ? option.name : msg.get(`role.${option.name}`)}
             </option>
           ))}

@@ -19,7 +19,7 @@ export const PERMISSION_CATEGORIES = [
   'patient',
   'settings',
   'act',
-  'role'
+  'role',
 ];
 
 // Default permissions created for each clinic

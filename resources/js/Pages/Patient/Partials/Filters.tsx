@@ -25,7 +25,6 @@ export default function Filters({
   });
   const searchInputRef = useRef(null);
 
-
   const handleFieldChange = (key: any, value: any) => {
     const updated = { ...filtersData, [key]: value };
     dispatch(setFilters(updated));
@@ -66,7 +65,6 @@ export default function Filters({
   //   window.addEventListener('keydown', handleKeyDown, true);
   //   return () => window.removeEventListener('keydown', handleKeyDown, true);
   // }, []);
-
 
   const handleClear = () => {
     // 1. Очищаем стейт в Redux

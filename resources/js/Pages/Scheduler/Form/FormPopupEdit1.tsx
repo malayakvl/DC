@@ -337,7 +337,9 @@ export default function SchedulerFormEdit({
             📌 {msg.get('scheduler.btn.add')}
           </div>
           <div className="mt-0 ml-4 text-sm">
-            {popupServices?.map((item, index) => <>{renderService(item, index)}</>)}
+            {popupServices?.map((item, index) => (
+              <>{renderService(item, index)}</>
+            ))}
           </div>
           <div className={'clearfix'} />
         </div>

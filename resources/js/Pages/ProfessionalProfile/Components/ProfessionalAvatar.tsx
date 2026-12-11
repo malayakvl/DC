@@ -32,6 +32,10 @@ export default function ProfessionalAvatar({ avatar, initials }: Props) {
     return () => URL.revokeObjectURL(url);
   }, [data.avatar]);
 
+  // const avatarUrl = profile.avatar
+  //   ? `${route('professional-profile.avatar.show')}?v=${encodeURIComponent(profile.avatar)}`
+  //   : null;
+
   const avatarUrl = avatar
     ? `${route('professional-profile.avatar.show')}?v=${encodeURIComponent(avatar)}`
     : null;

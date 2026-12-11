@@ -10,12 +10,7 @@ import InputSelect from '../../../Components/Form/InputSelect';
 import StickyFormFooter from '../../../Components/Common/StickyFormFooter';
 import FormHeader from '../../../Components/Common/FormHeader';
 
-export default function FilialForm({
-  clinicData,
-  filialData,
-  storeData,
-  employeesData,
-}) {
+export default function FilialForm({ clinicData, filialData, storeData, employeesData }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
     messages: lngFilial,
@@ -38,23 +33,25 @@ export default function FilialForm({
     ceo_id: null,
   });
   const [isSameAddress, setIsSameAddress] = useState(
-    filialData?.address && filialData?.uraddress ? filialData.address === filialData.uraddress : true
+    filialData?.address && filialData?.uraddress
+      ? filialData.address === filialData.uraddress
+      : true
   );
 
   const { processing, recentlySuccessful } = useForm();
-  const handleChange = e => {
+  const handleChange = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
   };
 
-  const handleChangeSelect = e => {
+  const handleChangeSelect = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
@@ -80,7 +77,7 @@ export default function FilialForm({
     }
   };
 
-  const submit = e => {
+  const submit = (e) => {
     e.preventDefault();
     if (filialData.id) {
       router.post(`/filial/update?id=${filialData.id}`, values);

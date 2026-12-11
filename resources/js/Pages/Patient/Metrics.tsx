@@ -1,4 +1,4 @@
-import React from "react";
+import React from 'react';
 
 type Props = {
   ykVest: (number | null)[];
@@ -8,13 +8,7 @@ type Props = {
   calCorrectionMm?: number; // корекція в міліметрах (наприклад 0.235)
 };
 
-const Metrics: React.FC<Props> = ({
-  ykVest,
-  zVest,
-  ykOral,
-  zOral,
-  calCorrectionMm = 0,
-}) => {
+const Metrics: React.FC<Props> = ({ ykVest, zVest, ykOral, zOral, calCorrectionMm = 0 }) => {
   const ykAll = [...ykVest, ...ykOral];
   const zAll = [...zVest, ...zOral];
 
@@ -49,8 +43,12 @@ const Metrics: React.FC<Props> = ({
 
   return (
     <div>
-      <p>Середня глибина зондування: <b>{(adjustedAvgZ / 10).toFixed(2)}</b></p>
-      <p>Середня висота прикріплення (CAL): <b>{(avgCAL / 10).toFixed(2)}</b></p>
+      <p>
+        Середня глибина зондування: <b>{(adjustedAvgZ / 10).toFixed(2)}</b>
+      </p>
+      <p>
+        Середня висота прикріплення (CAL): <b>{(avgCAL / 10).toFixed(2)}</b>
+      </p>
     </div>
   );
 };

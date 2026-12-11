@@ -1,19 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import InputText from '../../../Components/Form/InputText';
-import {
-  emptyProducersAutocompleteAction,
-  findProducersAction,
-} from '../../../Redux/Clinic';
+import { emptyProducersAutocompleteAction, findProducersAction } from '../../../Redux/Clinic';
 import { useDispatch, useSelector } from 'react-redux';
 import { userSearchResultsSelector } from '../../../Redux/Clinic/selectors';
 import { findMaterialAction } from '../../../Redux/Clinic/actions';
 import { setInvoiceItems, setShowTableError } from '../../../Redux/Incominginvoice';
 import { invoiceTaxSelector } from '../../../Redux/Incominginvoice/selectors';
 
-export default function AddDynamicInputFields({
-  formRowData = null,
-  lastRow = null,
-}) {
+export default function AddDynamicInputFields({ formRowData = null, lastRow = null }) {
   const [inputs, setInputs] = useState(formRowData);
   const dispatch = useDispatch();
   const [hideFields, setHideFields] = useState(false);
@@ -40,8 +34,8 @@ export default function AddDynamicInputFields({
 
   const handleChange = (event, index, type = '') => {
     dispatch(setShowTableError(false));
-    let { name, value } = event.target;
-    let onChangeValue = [...inputs];
+    const { name, value } = event.target;
+    const onChangeValue = [...inputs];
     onChangeValue[index][name] = value;
     setNumRow(index);
     if (name === 'product') {
@@ -54,21 +48,18 @@ export default function AddDynamicInputFields({
     } else if (name === 'plusBtn') {
       inputs[index].quantity = inputs[index].quantity + 1;
       inputs[index].total =
-        parseFloat(String(inputs[index].quantity)) *
-        parseFloat(String(inputs[index].price));
+        parseFloat(String(inputs[index].quantity)) * parseFloat(String(inputs[index].price));
     } else if (name === 'minusBtn') {
-      inputs[index].quantity =
-        inputs[index].quantity > 1 ? inputs[index].quantity - 1 : 1;
+      inputs[index].quantity = inputs[index].quantity > 1 ? inputs[index].quantity - 1 : 1;
       inputs[index].total =
-        parseFloat(String(inputs[index].quantity)) *
-        parseFloat(String(inputs[index].price));
+        parseFloat(String(inputs[index].quantity)) * parseFloat(String(inputs[index].price));
     }
     setInputs(onChangeValue);
   };
 
   useEffect(() => {
     const taxData = documentTax.split('_');
-    inputs.map(_input => {
+    inputs.map((_input) => {
       _input.tax_amount = taxData[1] ? (_input.price * taxData[1]) / 100 : 0;
     });
     setTaxPercent(parseInt(taxData[1]));
@@ -78,7 +69,7 @@ export default function AddDynamicInputFields({
     console.log('reaclculate nds', taxPercent);
   }, [taxPercent]);
 
-  const handleDeleteInput = index => {
+  const handleDeleteInput = (index) => {
     const newArray = [...inputs];
     newArray.splice(index, 1);
     setInputs(newArray);
@@ -88,7 +79,7 @@ export default function AddDynamicInputFields({
     dispatch(setInvoiceItems(inputs));
   }, [inputs]);
 
-  const renderSearchProducerResult = index => {
+  const renderSearchProducerResult = (index) => {
     if (serchResults.length > 0) {
       return (
         <div
@@ -96,7 +87,7 @@ export default function AddDynamicInputFields({
           style={{ top: index * 50 + 75 + 'px', width: '500px' }}
         >
           <ul>
-            {serchResults.map(_res => (
+            {serchResults.map((_res) => (
               <li
                 className="cursor-pointer py-1"
                 onClick={() => {
@@ -134,7 +125,7 @@ export default function AddDynamicInputFields({
                 className="input-text"
                 type="text"
                 value={item.product}
-                onChange={event => handleChange(event, index)}
+                onChange={(event) => handleChange(event, index)}
               />
             </div>
           </td>
@@ -142,7 +133,7 @@ export default function AddDynamicInputFields({
             <div className="row flex ml-[40px]">
               <button
                 name="minusBtn"
-                onClick={event => {
+                onClick={(event) => {
                   handleChange(event, index, 'minus');
                 }}
                 className="btn-qty-minus"
@@ -155,12 +146,12 @@ export default function AddDynamicInputFields({
                 name="qty"
                 type="text"
                 value={item.quantity}
-                onChange={event => handleChange(event, index)}
+                onChange={(event) => handleChange(event, index)}
               />
 
               <button
                 name="plusBtn"
-                onClick={event => {
+                onClick={(event) => {
                   handleChange(event, index, 'plus');
                 }}
                 className="btn-qty-plus"
@@ -176,7 +167,7 @@ export default function AddDynamicInputFields({
               name="price"
               type="text"
               value={item.price}
-              onChange={event => handleChange(event, index)}
+              onChange={(event) => handleChange(event, index)}
             />
           </td>
           <td className="w-price text-center pb-2">
@@ -199,10 +190,7 @@ export default function AddDynamicInputFields({
           </td>
           <td className="w-btn pb-2">
             {inputs.length > 1 && (
-              <button
-                onClick={() => handleDeleteInput(index)}
-                className="btn-delete"
-              />
+              <button onClick={() => handleDeleteInput(index)} className="btn-delete" />
             )}
           </td>
           <td className="w-btn pb-2">

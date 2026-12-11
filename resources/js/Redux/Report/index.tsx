@@ -1,8 +1,5 @@
 import { handleActions } from 'redux-actions';
-import {
-  generateBalanceReportAction,
-  emptyBalanceReportAction,
-} from './actions';
+import { generateBalanceReportAction, emptyBalanceReportAction } from './actions';
 import { findMaterialQtyAction } from '../Material/actions';
 
 const initialState = {
@@ -28,10 +25,6 @@ const ACTION_HANDLERS = {
   },
 };
 
-export {
-  generateBalanceReportAction,
-  findMaterialQtyAction,
-  emptyBalanceReportAction,
-};
+export { generateBalanceReportAction, findMaterialQtyAction, emptyBalanceReportAction };
 
 export default handleActions(ACTION_HANDLERS, initialState);

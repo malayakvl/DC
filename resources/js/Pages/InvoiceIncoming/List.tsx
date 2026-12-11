@@ -410,7 +410,6 @@ export default function List({
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 text-xs text-gray-500 mt-1">
-
                                 <span>
                                   {msg.get('invoice_incoming.doc_name')}{' '}
                                   <b>№ {paymentDocument.invoice_number}</b> •{' '}

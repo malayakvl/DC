@@ -290,7 +290,8 @@ export default function View({
                   {msg.get('invoice_incoming.fin_total_text')}
                 </h3>
                 <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded">
-                  {msg.get('invoice_incoming.currency')}: {currencyData.name} ({currencyData.symbol})
+                  {msg.get('invoice_incoming.currency')}: {currencyData.name} ({currencyData.symbol}
+                  )
                 </span>
               </div>
               <div className="space-y-2.5 my-4">

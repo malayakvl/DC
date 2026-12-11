@@ -3,17 +3,17 @@ import React, { useEffect, useState, useRef } from 'react';
 import { usePage } from '@inertiajs/react';
 
 export default function InputTreeSelect({
-                                          className = '',
-                                          elId = '',
-                                          name,
-                                          label,
-                                          values = {}, // Ставим дефолтное значение пустой объект
-                                          onChange,
-                                          options = [],
-                                          defaultTips = 'Select',
-                                          selectedLabelClass = '',
-                                          ...props
-                                        }: {
+  className = '',
+  elId = '',
+  name,
+  label,
+  values = {}, // Ставим дефолтное значение пустой объект
+  onChange,
+  options = [],
+  defaultTips = 'Select',
+  selectedLabelClass = '',
+  ...props
+}: {
   className?: string;
   elId?: string;
   name?: string;

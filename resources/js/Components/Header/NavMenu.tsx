@@ -16,7 +16,6 @@ import NavPayments from './Menu/NavPayments';
 import NavReports from './Menu/NavReports';
 import { LayoutDashboard } from 'lucide-react';
 
-
 export default function NavMenu() {
   const [isOpen, setIsOpen] = useState(false);
 

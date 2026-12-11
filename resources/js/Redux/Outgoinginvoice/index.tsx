@@ -1,10 +1,5 @@
 import { handleActions } from 'redux-actions';
-import {
-  setInvoiceItems,
-  setInvoiceTax,
-  setInvoiceCurrency,
-  setShowTableError,
-} from './actions';
+import { setInvoiceItems, setInvoiceTax, setInvoiceCurrency, setShowTableError } from './actions';
 
 const initialState = {
   invoiceItems: [],
@@ -43,11 +38,6 @@ const ACTION_HANDLERS = {
   },
 };
 
-export {
-  setInvoiceItems,
-  setInvoiceTax,
-  setInvoiceCurrency,
-  setShowTableError,
-};
+export { setInvoiceItems, setInvoiceTax, setInvoiceCurrency, setShowTableError };
 
 export default handleActions(ACTION_HANDLERS, initialState);

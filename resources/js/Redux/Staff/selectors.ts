@@ -4,13 +4,13 @@ import { createSelector } from 'reselect';
 // Selectors
 // ------------------------------------
 const rootSelector = createSelector(
-    (state: State.Root) => state.staffs,
-    (staffs: State.Staffs): State.Staffs => staffs
+  (state: State.Root) => state.staffs,
+  (staffs: State.Staffs): State.Staffs => staffs
 );
 
 export const paginatedProductsSelector = createSelector(
-    rootSelector,
-    (staffs: State.Staffs): Staffs.DataItem[] => staffs.items
+  rootSelector,
+  (staffs: State.Staffs): Staffs.DataItem[] => staffs.items
 );
 export const paletterDataSelector = (state) => state.staff.staffColor;
 // export const staffByRoleSelector = createSelector(

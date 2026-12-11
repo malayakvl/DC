@@ -707,7 +707,6 @@ const ActRows = forwardRef<ActRowsRef, any>(({ rows, onChange }, ref) => {
   };
   console.log('selector rows', actItemRows);
 
-
   useEffect(() => {
     if (rowUpdateTrigger) {
       validateActRows(actItemRows, 'updateRowQty', dispatch, 1);

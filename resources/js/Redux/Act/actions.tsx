@@ -93,7 +93,6 @@ export const updateServiceQuantityAction: any = createAction(
       });
 
       dispatch(setupActStoreErrorAction(response.data.deficits_map || {}));
-
     } catch (error) {
       console.error('Error updating service quantity:', error);
       throw error;

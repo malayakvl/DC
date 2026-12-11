@@ -161,7 +161,6 @@ export default function Index3Days({
     }));
   });
 
-
   useEffect(() => {
     if (eventsChangesData.length) {
       setLocalEvents(
@@ -276,18 +275,20 @@ export default function Index3Days({
         return finalStartDate < evEnd && finalEndDate > evStart;
       });
 
-// 2. Проверяем, не занят ли сам врач в это время
+      // 2. Проверяем, не занят ли сам врач в это время
       const isDoctorBusy = overlappingEvents.some(
         (ev) => Number(ev.doctor_id) === Number(finalDoctorId)
       );
 
-// 3. Проверяем лимит кресел (мест) в целевом кабинете
+      // 3. Проверяем лимит кресел (мест) в целевом кабинете
       const targetCabinet = cabinetData.find(
         (cab: any) => Number(cab.id) === Number(finalCabinetId)
       );
       const maxChairs = Number(targetCabinet?.place_count ?? 1);
-// ⚠️ Проверь точное имя поля в объекте cabinetData (например: places_count, chairs_count, places или seats)
-      const cabinetCapacity = Number(targetCabinet?.places_count ?? targetCabinet?.places_count ?? 1);
+      // ⚠️ Проверь точное имя поля в объекте cabinetData (например: places_count, chairs_count, places или seats)
+      const cabinetCapacity = Number(
+        targetCabinet?.places_count ?? targetCabinet?.places_count ?? 1
+      );
 
       const cabinetEventsCount = overlappingEvents.filter(
         (ev) => Number(ev.cabinet_id) === Number(finalCabinetId)
