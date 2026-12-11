@@ -16,7 +16,9 @@ import NoticeMenu from '../Components/Header/NoticeMenu';
 import { ToastContainer } from 'react-toastify';
 import Footer from '@/Components/Footer/Footer';
 import FloatingDentalChat from '@/Components/Chat/FloatingDentalChat'; // <--- 1. Імпортуємо наш чат
+import Header from '../Components/Header/Header';
 
+// @ts-ignore
 export default function AuthenticatedLayout({ header, children }: { header: any; children: any }) {
   const appLang = useSelector(appLangSelector);
   const isLoading = useSelector(isDataLoadingSelector);
@@ -27,16 +29,19 @@ export default function AuthenticatedLayout({ header, children }: { header: any;
   const showOverlay = useSelector(isShowOverlaySelector);
   const [isNavCollapsed, setIsNavCollapsed] = useState(true);
 
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-expect-error
-  const user = usePage().props.auth.user;
+  const { auth } = usePage<any>().props;
+  const user = auth.user;
+
+  const isProfessional = !user?.filial_id;
+
   const handleNavCollapse = () => {
     setIsNavCollapsed(!isNavCollapsed);
   };
 
   return (
     <div className="min-h-screen" style={{ overflowY: showOverlay ? 'hidden' : 'visible' }}>
-      {header && (
+      {header && isProfessional && <Header auth={auth} professional={true} />}
+      {header && !isProfessional && (
         <header className="top-site-header">
           <div className="flex px-4 top-header font-sans h-[75px] tracking-wide relative z-50 header-fixed">
             <div className="relative flex w-full">

@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
-import { Head, useForm, router } from '@inertiajs/react';
+import { Head, useForm, router, Link, usePage } from '@inertiajs/react';
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { appLangSelector } from '@/Redux/Layout/selectors';
@@ -7,14 +7,18 @@ import Lang from 'lang.js';
 import lngProfile from '../../Lang/Profile/translation';
 import PrimaryButton from '../../Components/Form/PrimaryButton';
 import ListHeader from '../../Components/Common/ListHeader';
-import { KeyRound, LucideMailBadge, Network, User } from 'lucide-react';
-
+import { ArrowLeft, KeyRound, LucideMailBadge, Network, User } from 'lucide-react';
 export default function Edit({ profile }: { profile: any }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
     messages: lngProfile,
     locale: appLang,
   });
+  const { auth } = usePage<any>().props;
+
+  const isProfessional = !auth.user?.filial_id;
+
+  const backUrl = isProfessional ? route('professional-profile.index') : '/dashboard';
 
   const { data, setData, processing, errors, setError, clearErrors } = useForm({
     id: profile.id,
@@ -62,6 +66,16 @@ export default function Edit({ profile }: { profile: any }) {
     <AuthenticatedLayout header={<Head title={'Taxes'} />}>
       <Head title={msg.get('profile.title')} />
       <div className="mx-auto px-2 sm:px-4 mt-[30px]">
+        <Link
+          href={backUrl}
+          className="mb-4 inline-flex items-center gap-2
+    rounded-lg px-3 py-2 text-sm font-medium
+    text-teal-700 transition-colors hover:bg-teal-50"
+        >
+          <ArrowLeft className="h-4 w-4" />
+
+          {appLang === 'uk' ? 'Повернутися до кабінету' : 'Back to dashboard'}
+        </Link>
         <ListHeader
           title={msg.get('profile.information')}
           count={null}

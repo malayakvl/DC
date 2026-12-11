@@ -22,9 +22,7 @@ import Qualifications from './Components/Qualifications';
 import Certificates from './Components/Certificates';
 import Documents from './Components/Documents';
 import Invitations, { type ProfessionalInvitation } from './Components/Invitations';
-import Clinics, {
-  type ProfessionalClinic,
-} from './Components/Clinics';
+import Clinics, { type ProfessionalClinic } from './Components/Clinics';
 
 export type ProfessionalUser = {
   id: number;
@@ -192,15 +190,19 @@ export default function Index({ user, profile, invitations, clinics }: Props) {
     .join('')
     .toUpperCase();
 
+  const avatarUrl = profile.avatar
+    ? `${route('professional-profile.avatar.show')}?v=${encodeURIComponent(profile.avatar)}`
+    : null;
+
   const currentTab = TABS.find((tab) => tab.key === activeTab);
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50/50">
       <Head title="Професійний кабінет" />
 
-      <Header auth={auth} />
+      <Header auth={auth} professional={true} avatarUrl={avatarUrl} />
 
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-10 pt-32 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full  flex-1 px-4 pb-10 pt-24 sm:px-6 lg:px-8">
         {/* Заголовок */}
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">Професійний кабінет</h1>

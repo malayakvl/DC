@@ -4,7 +4,7 @@ import Dropdown from '../../Components/Form/Dropdown';
 import { changeLangAction } from '@/Redux/Layout';
 import { usePage } from '@inertiajs/react';
 
-export default function LangMenu() {
+export default function LangMenu({ professional = false }: { professional?: boolean }) {
   const dispatch = useDispatch();
   const appLang = useSelector(appLangSelector);
   const user = (usePage().props as any).auth.user;
@@ -12,7 +12,13 @@ export default function LangMenu() {
   const formattedLang = appLang?.toUpperCase() === 'UK' ? 'UA' : appLang?.toUpperCase();
 
   return (
-    <div className={`lang-block-new ${user ? 'user-lang' : ''}`}>
+    <div
+      className={
+        professional
+          ? 'relative flex shrink-0 items-center'
+          : `lang-block-new ${user ? 'user-lang' : ''}`
+      }
+    >
       <Dropdown>
         <Dropdown.Trigger>
           <button
