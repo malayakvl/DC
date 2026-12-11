@@ -38,7 +38,7 @@ export default function Form({
   const invoiceItems = useSelector(invoiceItemsSelector);
   const documentTax = useSelector(invoiceTaxSelector);
   const showTableError = useSelector(tableErrorSelector);
-  console.log(msg)
+  console.log(msg);
   const [values, setValues] = useState({
     invoice_number: formData.invoice_number ? formData.invoice_number : '',
     invoice_date: formData.invoice_date,
@@ -54,32 +54,31 @@ export default function Form({
 
   const { processing, recentlySuccessful } = useForm();
 
-  const handleChangeSelect = e => {
+  const handleChangeSelect = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
-      ...values,
-      [key]: value,
-    }));
-
-  };
-
-  const handleChange = e => {
-    const key = e.target.id;
-    const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
   };
 
-  const submit = e => {
+  const handleChange = (e) => {
+    const key = e.target.id;
+    const value = e.target.value;
+    setValues((values) => ({
+      ...values,
+      [key]: value,
+    }));
+  };
+
+  const submit = (e) => {
     e.preventDefault();
 
     values['rows'] = invoiceItems;
     values['invoice_date'] = new Date();
     let haveErrorInRow = false;
-    invoiceItems.forEach(_row => {
+    invoiceItems.forEach((_row) => {
       if (!_row.product_id) {
         haveErrorInRow = true;
       }
@@ -123,16 +122,10 @@ export default function Form({
           <Link className="icon-back" href={'/money-in'}>
             &nbsp;
           </Link>
-          {formData?.id
-            ? msg.get('money_in.title.edit')
-            : msg.get('money_in.title.create')}
+          {formData?.id ? msg.get('money_in.title.edit') : msg.get('money_in.title.create')}
         </h2>
       </header>
-      <form
-        onSubmit={submit}
-        className="mt-0 space-y-4"
-        encType="multipart/form-data"
-      >
+      <form onSubmit={submit} className="mt-0 space-y-4" encType="multipart/form-data">
         <div className="flex flex-col md:flex-row w-full">
           <div className="w-full md:w-1/2 px-2">
             <div className="mb-2 flex gap-2">
@@ -170,7 +163,6 @@ export default function Form({
                   required
                   label={msg.get('money_in.status')}
                 />
-
               </div>
             </div>
             <div className="mb-2 flex flex-row gap-2">
@@ -223,7 +215,6 @@ export default function Form({
               </div>
             </div>
           </div>
-
         </div>
 
         {/* <div className="relative">
@@ -260,23 +251,14 @@ export default function Form({
         </div> */}
         <div>
           <div style={{ clear: 'both' }}></div>
-          <div
-            className={`mb-4 clearfix row-invoice-error ${showTableError ? 'block' : 'hidden'}`}
-          >
+          <div className={`mb-4 clearfix row-invoice-error ${showTableError ? 'block' : 'hidden'}`}>
             {msg.get('invoice.rows.error')}
           </div>
           <div className="row w-full">
-            <Link
-              className="btn-back"
-              title={msg.get('money_in.back')}
-              href={`/money-in`}
-            >
+            <Link className="btn-back" title={msg.get('money_in.back')} href={`/money-in`}>
               {msg.get('money_in.back')}
             </Link>
-            <Link
-              disabled={processing}
-              className="btn-submit"
-              onClick={e => submit(e)} href={''}            >
+            <Link disabled={processing} className="btn-submit" onClick={(e) => submit(e)} href={''}>
               {msg.get('money_in.save')}
             </Link>
 
@@ -287,13 +269,11 @@ export default function Form({
               leave="transition ease-in-out"
               leaveTo="opacity-0"
             >
-              <p className="text-sm text-gray-600">
-                {msg.get('invoice.saved')}
-              </p>
+              <p className="text-sm text-gray-600">{msg.get('invoice.saved')}</p>
             </Transition>
           </div>
         </div>
       </form>
-    </section >
+    </section>
   );
 }

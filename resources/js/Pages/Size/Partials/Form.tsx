@@ -24,33 +24,33 @@ export default function Form({ clinicData, formData, className = '' }) {
 
   const { processing, recentlySuccessful, errors } = useForm();
 
-  const handleChangeSelect = e => {
+  const handleChangeSelect = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
   };
 
-  const handleChange = e => {
+  const handleChange = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
   };
 
-  const handleChangeFile = e => {
+  const handleChangeFile = (e) => {
     const key = e.target.id;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: e.target.files[0],
     }));
   };
 
-  const submit = e => {
+  const submit = (e) => {
     e.preventDefault();
     if (formData.id) {
       router.post(`/size/update?id=${formData.id}`, values);
@@ -66,17 +66,11 @@ export default function Form({ clinicData, formData, className = '' }) {
           <Link className="icon-back" href={'/sizes'}>
             &nbsp;
           </Link>
-          {formData?.id
-            ? msg.get('size.title.edit')
-            : msg.get('size.title.create')}
+          {formData?.id ? msg.get('size.title.edit') : msg.get('size.title.create')}
         </h2>
       </header>
 
-      <form
-        onSubmit={submit}
-        className="mt-0 space-y-4"
-        encType="multipart/form-data"
-      >
+      <form onSubmit={submit} className="mt-0 space-y-4" encType="multipart/form-data">
         <InputText
           name={'name'}
           values={values}
@@ -87,16 +81,10 @@ export default function Form({ clinicData, formData, className = '' }) {
           label={msg.get('size.name')}
         />
         <div className="flex items-center">
-          <Link
-            className="btn-back"
-            title={msg.get('size.back')}
-            href={`/sizes`}
-          >
+          <Link className="btn-back" title={msg.get('size.back')} href={`/sizes`}>
             {msg.get('size.back')}
           </Link>
-          <PrimaryButton disabled={processing}>
-            {msg.get('size.save')}
-          </PrimaryButton>
+          <PrimaryButton disabled={processing}>{msg.get('size.save')}</PrimaryButton>
 
           <Transition
             show={recentlySuccessful}

@@ -78,7 +78,7 @@ const lngMaterial = {
     apply: 'Застосувати',
     all_suppliers: 'Всі постачальники',
     all_categories: 'Всі категорії',
-    search_tips: 'Пошук за назвою, брендом, категорією...'
+    search_tips: 'Пошук за назвою, брендом, категорією...',
   },
 };
 export default lngMaterial;

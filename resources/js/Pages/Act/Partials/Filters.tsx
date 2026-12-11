@@ -155,8 +155,7 @@ export default function Filters({
         {/* Права частина: Знайдено + Очистити */}
         <div className="flex items-center gap-4 text-xs ml-auto">
           <span className="text-slate-500">
-            {msg.get('act.found_filter')}:{' '}
-            <strong className="text-slate-800">{totalCount}</strong>
+            {msg.get('act.found_filter')}: <strong className="text-slate-800">{totalCount}</strong>
           </span>
           <button
             type="button"

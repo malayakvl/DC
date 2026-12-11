@@ -255,14 +255,12 @@ export default function SchedulerFormEdit({
   };
 
   const totalEstimate = popupServices.reduce(
-    (acc: number, item: any) =>
-      acc + Number(item.total_price ?? item.price ?? 0) * (item.qty ?? 1),
+    (acc: number, item: any) => acc + Number(item.total_price ?? item.price ?? 0) * (item.qty ?? 1),
     0
   );
 
   const totalDuration = popupServices.reduce(
-    (acc: number, item: any) =>
-      acc + Number(item.duration || item.time || 0) * (item.qty ?? 1),
+    (acc: number, item: any) => acc + Number(item.duration || item.time || 0) * (item.qty ?? 1),
     0
   );
 

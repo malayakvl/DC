@@ -4,12 +4,8 @@ import axios from 'axios';
 
 export const addUploadedFile = createAction('clinic/ADD_FILIAL_UPLOADED_FILE');
 
-export const removeUploadedFile = createAction(
-  'clinic/REMOVE_FILIAL_UPLOADED_FILE'
-);
-export const emptyUserAutocompleteAction = createAction(
-  'clinic/REMOVE_USERS_AUTOCOMPLETE'
-);
+export const removeUploadedFile = createAction('clinic/REMOVE_FILIAL_UPLOADED_FILE');
+export const emptyUserAutocompleteAction = createAction('clinic/REMOVE_USERS_AUTOCOMPLETE');
 export const emptyProducersAutocompleteAction = createAction(
   'clinic/REMOVE_PRODUCERS_AUTOCOMPLETE'
 );
@@ -22,11 +18,9 @@ export const findUserByEmailAction: any = createAction(
   async (data: any) =>
     (dispatch: Type.Dispatch, getState: () => State.Root): Promise<void> => {
       const state = getState();
-      return axios
-        .post(`/customer/findByEmail`, { searchEmail: data }, {})
-        .then(async res => {
-          return res.data.items;
-        });
+      return axios.post(`/customer/findByEmail`, { searchEmail: data }, {}).then(async (res) => {
+        return res.data.items;
+      });
     }
 );
 
@@ -35,11 +29,9 @@ export const findProducersAction: any = createAction(
   async (data: any) =>
     (dispatch: Type.Dispatch, getState: () => State.Root): Promise<void> => {
       const state = getState();
-      return axios
-        .post(`/clinic/findProducers`, { searchName: data }, {})
-        .then(async res => {
-          return res.data.items;
-        });
+      return axios.post(`/clinic/findProducers`, { searchName: data }, {}).then(async (res) => {
+        return res.data.items;
+      });
     }
 );
 export const findMaterialAction: any = createAction(
@@ -47,10 +39,8 @@ export const findMaterialAction: any = createAction(
   async (data: any) =>
     (dispatch: Type.Dispatch, getState: () => State.Root): Promise<void> => {
       const state = getState();
-      return axios
-        .post(`/material/findMaterial`, { searchName: data }, {})
-        .then(async res => {
-          return res.data.items;
-        });
+      return axios.post(`/material/findMaterial`, { searchName: data }, {}).then(async (res) => {
+        return res.data.items;
+      });
     }
 );

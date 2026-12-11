@@ -46,11 +46,7 @@ export default function InputTextarea({
           id={name}
           rows={rows ? rows : 4}
         />
-        <i
-          role="presentation"
-          className="input-close cursor-pointer"
-          onClick={() => clear()}
-        />
+        <i role="presentation" className="input-close cursor-pointer" onClick={() => clear()} />
         {errors[name] && <div className="form-error">{errors[name]}</div>}
       </div>
     </div>

@@ -1,6 +1,5 @@
 const lngLayouts = {
-  'en.layouts': {
-  },
+  'en.layouts': {},
   'uk.layouts': {
     'pagination.show': 'Показано сторінок ',
     'pagination.of': 'з',

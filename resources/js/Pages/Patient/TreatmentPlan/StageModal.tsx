@@ -46,8 +46,6 @@ interface StageModalProps {
   currency?: string;
 }
 
-
-
 const ADULT_UPPER_TEETH = [
   '18',
   '17',

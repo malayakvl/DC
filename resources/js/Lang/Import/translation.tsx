@@ -6,7 +6,7 @@ const lngImport = {
     save: 'Upload',
     dia: 'Diagnosis Import',
     success_message: 'File uploaded successfully!',
-    error_message: 'File upload failed!'
+    error_message: 'File upload failed!',
   },
   'uk.import': {
     'title.list': 'Імпорт даних',
@@ -15,7 +15,7 @@ const lngImport = {
     save: 'Завантажити',
     dia: 'Імпорт діагнозів',
     success_message: 'Файл успішно завантажено!',
-    error_message: 'Помилка завантаження файлу!'
+    error_message: 'Помилка завантаження файлу!',
   },
 };
 export default lngImport;

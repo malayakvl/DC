@@ -16,10 +16,7 @@ import {
   invoiceTaxSelector,
   tableErrorSelector,
 } from '../../../Redux/Incominginvoice/selectors';
-import {
-  setInvoiceTax,
-  setShowTableError,
-} from '../../../Redux/Incominginvoice';
+import { setInvoiceTax, setShowTableError } from '../../../Redux/Incominginvoice';
 import InputTaxSelect from '../../../Components/Form/InputTaxSelect';
 import { setWarehouse } from '../../../Redux/Changeinvoice';
 
@@ -31,7 +28,7 @@ export default function Form({
   formData,
   formRowData = null,
   className = '',
-  unitsData
+  unitsData,
 }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
@@ -58,10 +55,10 @@ export default function Form({
 
   const { processing, recentlySuccessful } = useForm();
 
-  const handleChangeSelect = e => {
+  const handleChangeSelect = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
@@ -70,26 +67,26 @@ export default function Form({
     }
   };
 
-  const handleChange = e => {
+  const handleChange = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
   };
 
-  const handleChangeCalendar = data => {
+  const handleChangeCalendar = (data) => {
     console.log(data);
     const key = 'invoice_date';
     const value = data;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: data,
     }));
   };
 
-  const submit = e => {
+  const submit = (e) => {
     e.preventDefault();
     values['rows'] = invoiceItems;
     if (!values['invoice_date']) {
@@ -97,7 +94,7 @@ export default function Form({
     }
     // values['invoice_date'] = new Date();
     let haveErrorInRow = false;
-    invoiceItems.forEach(_row => {
+    invoiceItems.forEach((_row) => {
       if (!_row.product_id) {
         haveErrorInRow = true;
       }
@@ -139,16 +136,10 @@ export default function Form({
           <Link className="icon-back" href={'/invoice-incoming'}>
             &nbsp;
           </Link>
-          {formData?.id
-            ? msg.get('invoice.title.edit')
-            : msg.get('invoice.title.create')}
+          {formData?.id ? msg.get('invoice.title.edit') : msg.get('invoice.title.create')}
         </h2>
       </header>
-      <form
-        onSubmit={submit}
-        className="mt-0 space-y-4"
-        encType="multipart/form-data"
-      >
+      <form onSubmit={submit} className="mt-0 space-y-4" encType="multipart/form-data">
         <div className="flex flex-col md:flex-row w-full">
           <div className="flex flex-col md:flex-row w-full">
             <div className="w-full md:w-full px-2">
@@ -263,25 +254,15 @@ export default function Form({
         </div>
         <div>
           <div style={{ clear: 'both' }}></div>
-          <div
-            className={`mb-4 clearfix row-invoice-error ${showTableError ? 'block' : 'hidden'}`}
-          >
+          <div className={`mb-4 clearfix row-invoice-error ${showTableError ? 'block' : 'hidden'}`}>
             {msg.get('invoice.rows.error')}
           </div>
           <div className="row w-full">
-            <Link
-              className="btn-back"
-              title={msg.get('invoice.back')}
-              href={`/invoice-incoming`}
-            >
+            <Link className="btn-back" title={msg.get('invoice.back')} href={`/invoice-incoming`}>
               {msg.get('invoice.back')}
             </Link>
             {formData.status_id != 2 && (
-              <Link
-                disabled={processing}
-                className="btn-submit"
-                onClick={e => submit(e)}
-              >
+              <Link disabled={processing} className="btn-submit" onClick={(e) => submit(e)}>
                 {msg.get('invoice.save')}
               </Link>
             )}
@@ -293,9 +274,7 @@ export default function Form({
               leave="transition ease-in-out"
               leaveTo="opacity-0"
             >
-              <p className="text-sm text-gray-600">
-                {msg.get('invoice.saved')}
-              </p>
+              <p className="text-sm text-gray-600">{msg.get('invoice.saved')}</p>
             </Transition>
           </div>
         </div>

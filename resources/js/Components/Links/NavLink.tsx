@@ -5,12 +5,7 @@ interface Props extends InertiaLinkProps {
   active?: boolean;
 }
 
-export default function NavLink({
-  active = false,
-  className = '',
-  children,
-  ...props
-}: Props) {
+export default function NavLink({ active = false, className = '', children, ...props }: Props) {
   return (
     <Link {...props} className={className}>
       {children}

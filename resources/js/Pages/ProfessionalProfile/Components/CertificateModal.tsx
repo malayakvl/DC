@@ -5,29 +5,17 @@ import { Award, X } from 'lucide-react';
 import PrimaryButton from '../../../Components/Form/PrimaryButton';
 import type { ProfessionalCertificate } from '../Index';
 
-import {
-  CERTIFICATE_EVENT_TYPES,
-} from '../utils/certificateTypes';
+import { CERTIFICATE_EVENT_TYPES } from '../utils/certificateTypes';
 
 type Props = {
   certificate: ProfessionalCertificate | null;
   onClose: () => void;
 };
 
-export default function CertificateModal({
-                                           certificate,
-                                           onClose,
-                                         }: Props) {
+export default function CertificateModal({ certificate, onClose }: Props) {
   const isEdit = Boolean(certificate);
 
-  const {
-    data,
-    setData,
-    post,
-    patch,
-    processing,
-    errors,
-  } = useForm({
+  const { data, setData, post, patch, processing, errors } = useForm({
     title: certificate?.title ?? '',
     event_type: certificate?.event_type ?? '',
     organizer: certificate?.organizer ?? '',
@@ -60,10 +48,7 @@ export default function CertificateModal({
     return () => {
       document.body.style.overflow = previousOverflow;
 
-      window.removeEventListener(
-        'keydown',
-        handleKeyDown
-      );
+      window.removeEventListener('keydown', handleKeyDown);
     };
   }, [onClose, processing]);
 
@@ -76,18 +61,9 @@ export default function CertificateModal({
     };
 
     if (certificate) {
-      patch(
-        route(
-          'professional-profile.certificate.update',
-          certificate.id
-        ),
-        options
-      );
+      patch(route('professional-profile.certificate.update', certificate.id), options);
     } else {
-      post(
-        route('professional-profile.certificate.store'),
-        options
-      );
+      post(route('professional-profile.certificate.store'), options);
     }
   };
 
@@ -122,9 +98,7 @@ export default function CertificateModal({
       >
         {label}
 
-        {options.required && (
-          <span className="ml-1 text-red-500">*</span>
-        )}
+        {options.required && <span className="ml-1 text-red-500">*</span>}
       </label>
 
       <input
@@ -137,18 +111,12 @@ export default function CertificateModal({
         max={options.max}
         step={options.step}
         disabled={processing}
-        onChange={(event) =>
-          setData(key, event.target.value)
-        }
+        onChange={(event) => setData(key, event.target.value)}
         className={`${inputClassName}
                     ${errors[key] ? 'border-red-400' : ''}`}
       />
 
-      {errors[key] && (
-        <div className="mt-1 text-xs text-red-500">
-          {errors[key]}
-        </div>
-      )}
+      {errors[key] && <div className="mt-1 text-xs text-red-500">{errors[key]}</div>}
     </div>
   );
 
@@ -178,22 +146,21 @@ export default function CertificateModal({
       >
         {/* Header */}
 
-        <div className="flex items-center justify-between
-                                border-b border-slate-100 p-5">
+        <div
+          className="flex items-center justify-between
+                                border-b border-slate-100 p-5"
+        >
           <div className="flex items-center gap-3">
-            <div className="flex h-11 w-11 items-center
+            <div
+              className="flex h-11 w-11 items-center
                                         justify-center rounded-xl
-                                        bg-teal-50 text-teal-600">
+                                        bg-teal-50 text-teal-600"
+            >
               <Award className="h-5 w-5" />
             </div>
 
-            <div
-              id="certificate-modal-title"
-              className="text-lg font-semibold text-slate-800"
-            >
-              {isEdit
-                ? 'Редагування сертифіката'
-                : 'Новий сертифікат'}
+            <div id="certificate-modal-title" className="text-lg font-semibold text-slate-800">
+              {isEdit ? 'Редагування сертифіката' : 'Новий сертифікат'}
             </div>
           </div>
 
@@ -210,9 +177,10 @@ export default function CertificateModal({
         </div>
 
         <form onSubmit={submit}>
-          <div className="grid grid-cols-1
-                                    sm:grid-cols-2 gap-4 p-5">
-
+          <div
+            className="grid grid-cols-1
+                                    sm:grid-cols-2 gap-4 p-5"
+          >
             {renderInput('title', 'Назва заходу', {
               required: true,
               fullWidth: true,
@@ -234,31 +202,17 @@ export default function CertificateModal({
                 id="certificate-event-type"
                 value={data.event_type}
                 disabled={processing}
-                onChange={(event) =>
-                  setData(
-                    'event_type',
-                    event.target.value
-                  )
-                }
+                onChange={(event) => setData('event_type', event.target.value)}
                 className={`${inputClassName}
-                                    ${errors.event_type
-                  ? 'border-red-400'
-                  : ''}`}
+                                    ${errors.event_type ? 'border-red-400' : ''}`}
               >
-                <option value="">
-                  Оберіть тип заходу
-                </option>
+                <option value="">Оберіть тип заходу</option>
 
-                {data.event_type &&
-                  !(data.event_type in CERTIFICATE_EVENT_TYPES) && (
-                    <option value={data.event_type}>
-                      {data.event_type}
-                    </option>
-                  )}
+                {data.event_type && !(data.event_type in CERTIFICATE_EVENT_TYPES) && (
+                  <option value={data.event_type}>{data.event_type}</option>
+                )}
 
-                {Object.entries(
-                  CERTIFICATE_EVENT_TYPES
-                ).map(([value, label]) => (
+                {Object.entries(CERTIFICATE_EVENT_TYPES).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
@@ -266,16 +220,11 @@ export default function CertificateModal({
               </select>
 
               {errors.event_type && (
-                <div className="mt-1 text-xs text-red-500">
-                  {errors.event_type}
-                </div>
+                <div className="mt-1 text-xs text-red-500">{errors.event_type}</div>
               )}
             </div>
 
-            {renderInput(
-              'certificate_number',
-              'Номер сертифіката'
-            )}
+            {renderInput('certificate_number', 'Номер сертифіката')}
 
             {renderInput('organizer', 'Організатор', {
               fullWidth: true,
@@ -302,18 +251,17 @@ export default function CertificateModal({
 
             {renderInput('valid_until', 'Дійсний до', {
               type: 'date',
-              min: data.issued_at
-                || data.end_date
-                || undefined,
+              min: data.issued_at || data.end_date || undefined,
             })}
 
             {/* BPR */}
 
-            <div className="sm:col-span-2 grid
+            <div
+              className="sm:col-span-2 grid
                                         grid-cols-1 sm:grid-cols-2
                                         gap-4 rounded-xl
-                                        bg-teal-50/50 p-4">
-
+                                        bg-teal-50/50 p-4"
+            >
               {renderInput('bpr_points', 'Бали БПР', {
                 type: 'number',
                 min: '0',
@@ -322,24 +270,20 @@ export default function CertificateModal({
                 placeholder: '0',
               })}
 
-              {renderInput(
-                'duration_hours',
-                'Кількість годин',
-                {
-                  type: 'number',
-                  min: '0',
-                  max: '999999.99',
-                  step: '0.01',
-                  placeholder: '0',
-                }
-              )}
+              {renderInput('duration_hours', 'Кількість годин', {
+                type: 'number',
+                min: '0',
+                max: '999999.99',
+                step: '0.01',
+                placeholder: '0',
+              })}
 
-              <div className="sm:col-span-2 text-xs
-                                            leading-relaxed text-slate-500">
-                Бали БПР враховуються у річній
-                статистиці за датою завершення заходу.
-                Якщо кількість балів не зазначено,
-                залиште поле порожнім.
+              <div
+                className="sm:col-span-2 text-xs
+                                            leading-relaxed text-slate-500"
+              >
+                Бали БПР враховуються у річній статистиці за датою завершення заходу. Якщо кількість
+                балів не зазначено, залиште поле порожнім.
               </div>
             </div>
 
@@ -359,24 +303,20 @@ export default function CertificateModal({
                 rows={3}
                 value={data.notes}
                 disabled={processing}
-                onChange={(event) =>
-                  setData('notes', event.target.value)
-                }
+                onChange={(event) => setData('notes', event.target.value)}
                 className={inputClassName}
               />
 
-              {errors.notes && (
-                <div className="mt-1 text-xs text-red-500">
-                  {errors.notes}
-                </div>
-              )}
+              {errors.notes && <div className="mt-1 text-xs text-red-500">{errors.notes}</div>}
             </div>
           </div>
 
           {/* Footer */}
 
-          <div className="flex items-center justify-end
-                                    gap-3 border-t border-slate-100 p-5">
+          <div
+            className="flex items-center justify-end
+                                    gap-3 border-t border-slate-100 p-5"
+          >
             <button
               type="button"
               disabled={processing}
@@ -389,9 +329,7 @@ export default function CertificateModal({
             </button>
 
             <PrimaryButton disabled={processing}>
-              {processing
-                ? 'Збереження...'
-                : 'Зберегти'}
+              {processing ? 'Збереження...' : 'Зберегти'}
             </PrimaryButton>
           </div>
         </form>

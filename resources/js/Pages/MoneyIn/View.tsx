@@ -7,7 +7,6 @@ import Lang from 'lang.js';
 import lngMoneyIn from '../../Lang/MoneyIn/translation';
 import lngDropdown from '../../Lang/Dropdown/translation';
 
-
 export function numberToWordsUa(amount: number | string): string {
   if (amount === null || amount === undefined || amount === '') return '';
 
@@ -180,8 +179,6 @@ export default function View({
     window.print();
   };
 
-
-
   // Функция для парсинга даты вида "2026-10-12"
   const parseDocumentDate = (dateString: string) => {
     if (!dateString) {
@@ -189,8 +186,6 @@ export default function View({
     }
 
     const [year, monthNum, day] = dateString.split('-');
-
-
 
     const monthsNames: { [key: string]: string } = {
       '01': 'січня',

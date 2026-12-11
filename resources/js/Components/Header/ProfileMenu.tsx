@@ -14,9 +14,15 @@ import {
   IconReceiptTax,
   IconUser,
   IconLogout,
+  IconIdBadge2,
 } from '@tabler/icons-react';
 
-export default function ProfileMenu() {
+interface ProfileMenuProps {
+  professional?: boolean;
+  avatarUrl?: string | null;
+}
+
+export default function ProfileMenu({ professional = false, avatarUrl = null }: ProfileMenuProps) {
   const { auth } = usePage<{
     auth: {
       user: any;
@@ -32,10 +38,37 @@ export default function ProfileMenu() {
     locale: appLang,
   });
   const permissions = auth.can;
-  const source = user?.name || '';
-  const array = source.split(' ');
-  const fioResult =
-    array[0] + ' ' + (array[1] ? array[1][0] : '') + '. ' + (array[2] ? array[2][0] : '') + '.';
+  const fullName =
+    [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.name || '';
+  const [first, ...rest] = fullName.trim().split(/\s+/);
+  const fioResult = [first, ...rest.map((part: any) => `${part[0]}.`)].filter(Boolean).join(' ');
+  const initials = fullName
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part: string) => part[0] || '')
+    .join('')
+    .toUpperCase();
+  const avatarSrc = professional
+    ? avatarUrl
+    : user?.clinic_user?.avatar
+      ? `/storage/users/${user.clinic_user.avatar}`
+      : null;
+
+  const renderAvatar = (size: string) =>
+    avatarSrc ? (
+      <img
+        src={avatarSrc}
+        alt={fullName}
+        className={`${size} rounded-full object-cover ring-2 ring-slate-100`}
+      />
+    ) : (
+      <span
+        className={`${size} inline-flex items-center justify-center rounded-full bg-teal-50 text-teal-700 text-sm font-semibold`}
+      >
+        {initials || <IconUser className="w-4 h-4" />}
+      </span>
+    );
 
   return (
     <div>
@@ -50,23 +83,19 @@ export default function ProfileMenu() {
                     {/*<div className="icon-user"></div>*/}
                     <div className="flex items-center pl-1 pr-3 py-1 cursor-pointer smooth-transition">
                       <div className="h-avatar-user">
-                        <img
-                          src={
-                            user?.clinic_user?.avatar
-                              ? '/storage/users/' + user.clinic_user.avatar
-                              : ''
-                          }
-                          alt={user?.name}
-                          className="w-[32px] h-[32px] rounded-full ring-2"
-                        />
+                        {renderAvatar('w-[32px] h-[32px]')}
                         <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
                       </div>
                       <div className="text-left leading-tight mr-2 hidden sm:block">
-                        <span className="user-profile-name">
-                          {fioResult} {auth.role ?? <span className="role-tips">{auth.role}</span>}
-                        </span>
+                        <span className="user-profile-name">{fioResult}</span>
                         <small className="user-profile-role">
-                          {auth.role?.length > 0 ? (
+                          {professional ? (
+                            appLang === 'en' ? (
+                              'Personal cabinet'
+                            ) : (
+                              'Особистий кабінет'
+                            )
+                          ) : auth.role?.length > 0 ? (
                             <>
                               <span className="header-filial-name">{user?.current_filial}</span>
                               <div style={{ display: 'inline-flex', alignItems: 'center' }}>
@@ -93,13 +122,7 @@ export default function ProfileMenu() {
               {/* User Card Highlight */}
               <div className="p-5 pb-4 border-b border-slate-100 flex items-start space-x-3.5 bg-white">
                 <div className="relative flex-shrink-0">
-                  <img
-                    src={
-                      user?.clinic_user?.avatar ? '/storage/users/' + user.clinic_user.avatar : ''
-                    }
-                    alt={user?.name}
-                    className="w-12 h-12 rounded-full object-cover ring-2 ring-slate-100 shadow-sm"
-                  />
+                  {renderAvatar('w-12 h-12')}
                   <span className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
                 </div>
 
@@ -109,9 +132,11 @@ export default function ProfileMenu() {
                     <h4 className="text-base font-bold text-slate-900 tracking-tight">
                       {user?.first_name} {user?.last_name}
                     </h4>
-                    <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded flex-shrink-0">
-                      {user?.clinic_user?.role_title || 'Owner'}
-                    </span>
+                    {!professional && user?.clinic_user?.role_title && (
+                      <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded flex-shrink-0">
+                        {user.clinic_user.role_title}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-500 truncate font-normal mt-1.5">
                     {user?.email}
@@ -122,7 +147,7 @@ export default function ProfileMenu() {
               {/* Scrollable Action Groups */}
               <div className="max-h-[calc(100vh-230px)] overflow-y-auto custom-scroll divide-y divide-slate-100">
                 {/* Group 1: Клініка та Локації */}
-                {auth?.user?.roles?.length > 0 && (
+                {!professional && auth?.user?.roles?.length > 0 && (
                   <div className="py-2 px-2">
                     <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       {lng.get('menu.menu_tip_clinic')}
@@ -217,7 +242,7 @@ export default function ProfileMenu() {
                 )}
 
                 {/* Group 2: Фінанси та налаштування обліку */}
-                {auth?.user?.roles?.length > 0 && (
+                {!professional && auth?.user?.roles?.length > 0 && (
                   <div className="py-2 px-2">
                     <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                       {lng.get('menu.tip_finances')}
@@ -302,6 +327,28 @@ export default function ProfileMenu() {
                   <div className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider text-slate-400">
                     Безпека та кабінет
                   </div>
+                  <Link
+                    href={route('professional-profile.index')}
+                    className="group flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-teal-50 transition"
+                  >
+                    <div className="flex items-center space-x-3">
+                      <div className="w-8 h-8 rounded-lg bg-teal-50 text-teal-700 flex items-center justify-center group-hover:bg-teal-100 transition">
+                        <IconIdBadge2 className="w-4 h-4" />
+                      </div>
+
+                      <div>
+                        <span className="text-sm font-semibold text-slate-800 group-hover:text-teal-700 transition block leading-tight">
+                          {appLang === 'en' ? 'Professional cabinet' : 'Професійний кабінет'}
+                        </span>
+
+                        <span className="text-[11px] text-slate-400">
+                          {appLang === 'en'
+                            ? 'Education, qualifications, documents'
+                            : 'Освіта, кваліфікації, документи'}
+                        </span>
+                      </div>
+                    </div>
+                  </Link>
 
                   <Link
                     className="group flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 transition"

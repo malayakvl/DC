@@ -26,16 +26,16 @@ export default function LoginInvite({ status, clinicData }) {
     remember: false,
   });
 
-  const handleChange = e => {
+  const handleChange = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
   };
 
-  const submit = e => {
+  const submit = (e) => {
     e.preventDefault();
 
     router.post(`/login-clinic`, values);
@@ -49,9 +49,7 @@ export default function LoginInvite({ status, clinicData }) {
     <InviteLayout>
       <Head title="Log in" />
 
-      {status && (
-        <div className="mb-4 text-sm font-medium text-green-600">{status}</div>
-      )}
+      {status && <div className="mb-4 text-sm font-medium text-green-600">{status}</div>}
       <div>
         <h3>
           {msg.get('clinic.title.login')} «{clinicData.name}»
@@ -91,16 +89,14 @@ export default function LoginInvite({ status, clinicData }) {
             <Checkbox
               name="remember"
               checked={values.remember}
-              onChange={e =>
-                setValues(values => ({
+              onChange={(e) =>
+                setValues((values) => ({
                   ...values,
                   ['remember']: e.target.checked,
                 }))
               }
             />
-            <span className="ms-2 text-sm text-gray-600">
-              {msg.get('clinic.remember')}
-            </span>
+            <span className="ms-2 text-sm text-gray-600">{msg.get('clinic.remember')}</span>
           </label>
         </div>
 

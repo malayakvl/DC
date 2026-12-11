@@ -99,7 +99,6 @@ const LATERAL_ZONES: { key: Exclude<ToothZone, 'top'>; d: string; className: str
   },
 ];
 
-
 // New inner crown field, aligned to the existing 47 crown.
 const CROWN_DISCOLORATION_CONTOUR =
   'M 25,38 C 36,30 49,32 60,35 C 71,32 85,30 95,38 L 92,69 C 74,79 46,79 28,69 Z';

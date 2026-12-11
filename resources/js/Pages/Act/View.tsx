@@ -7,7 +7,6 @@ import Lang from 'lang.js';
 import lngAct from '../../Lang/Act/translation';
 import { useSelector } from 'react-redux';
 
-
 export default function View({
   clinicData,
   formData,

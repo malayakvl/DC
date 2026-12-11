@@ -34,7 +34,9 @@ export const findServiceItemsAction: any = createAction(
   }
 );
 export const emptyServicesAutocompleteAction: any = createAction('service/EMPTY_AUTOCOMPLETE');
-export const emptyServicesQtyAutocompleteAction: any = createAction('service/REMOVE_AUTOCOMPLETE_QTY');
+export const emptyServicesQtyAutocompleteAction: any = createAction(
+  'service/REMOVE_AUTOCOMPLETE_QTY'
+);
 
 export const updateServiceItemQtyAction: any = createAction(
   'service/UPDATE_SERVICE_ITEM_QTY',

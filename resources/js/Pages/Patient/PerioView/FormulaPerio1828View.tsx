@@ -16,7 +16,7 @@ import Tooth16 from './Tooth16';
 import Tooth17 from './Tooth17';
 import Tooth18 from './Tooth18';
 
-export default function FormulaPerio1828View({pDia}) {
+export default function FormulaPerio1828View({ pDia }) {
   return (
     <section className="f-prerio">
       <svg
@@ -62,7 +62,6 @@ export default function FormulaPerio1828View({pDia}) {
         <Tooth26 className={'bottom'} tDia={pDia.tooth26} />
         <Tooth27 className={'bottom'} tDia={pDia.tooth27} />
         <Tooth28 className={'bottom'} tDia={pDia.tooth28} />
-
       </svg>
     </section>
   );

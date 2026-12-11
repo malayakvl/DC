@@ -60,7 +60,6 @@ interface TreatmentStage {
   items: StageService[];
 }
 
-
 const STAGE_TITLE_PRESETS = [
   'Обстеження та діагностика',
   'Профілактичні проходження',
@@ -168,7 +167,6 @@ export default function Create({
 
   const [processing, setProcessing] = useState(false);
   const [recentlySuccessful, setRecentlySuccessful] = useState(false);
-
 
   const PLAN_PRESETS = [
     {

@@ -19,7 +19,7 @@ import {
   Search,
   UserPlus,
   CalendarCheck,
-  FilterIcon
+  FilterIcon,
 } from 'lucide-react';
 import { ViewAgenda } from '@mui/icons-material';
 

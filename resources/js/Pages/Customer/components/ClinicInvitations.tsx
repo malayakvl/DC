@@ -1,8 +1,4 @@
-import React, {
-  useCallback,
-  useEffect,
-  useState,
-} from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import axios from 'axios';
 import {
   MailPlus,
@@ -20,12 +16,7 @@ import {
 
 import ClinicInvitationModal from './ClinicInvitationModal';
 
-type InvitationStatus =
-  | 'pending'
-  | 'accepted'
-  | 'rejected'
-  | 'cancelled'
-  | 'expired';
+type InvitationStatus = 'pending' | 'accepted' | 'rejected' | 'cancelled' | 'expired';
 
 interface ClinicInvitation {
   id: number;
@@ -100,38 +91,26 @@ const formatDate = (value: string | null) => {
   }).format(new Date(value));
 };
 
-const getStatus = (
-  invitation: ClinicInvitation
-): InvitationStatus => {
-  if (
-    invitation.status === 'pending' &&
-    new Date(invitation.expires_at).getTime() <= Date.now()
-  ) {
+const getStatus = (invitation: ClinicInvitation): InvitationStatus => {
+  if (invitation.status === 'pending' && new Date(invitation.expires_at).getTime() <= Date.now()) {
     return 'expired';
   }
 
   return invitation.status;
 };
 
-export default function ClinicInvitations({
-                                            canInvite,
-                                          }: Props) {
-  const [invitations, setInvitations] = useState<
-    ClinicInvitation[]
-  >([]);
+export default function ClinicInvitations({ canInvite }: Props) {
+  const [invitations, setInvitations] = useState<ClinicInvitation[]>([]);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [filter, setFilter] =
-    useState<StatusFilter>('all');
+  const [filter, setFilter] = useState<StatusFilter>('all');
 
   const [modalOpen, setModalOpen] = useState(false);
 
-  const [cancellingId, setCancellingId] =
-    useState<number | null>(null);
+  const [cancellingId, setCancellingId] = useState<number | null>(null);
 
-  const [cancelTarget, setCancelTarget] =
-    useState<ClinicInvitation | null>(null);
+  const [cancelTarget, setCancelTarget] = useState<ClinicInvitation | null>(null);
 
   const [notice, setNotice] = useState<{
     message: string;
@@ -143,20 +122,16 @@ export default function ClinicInvitations({
     setError('');
 
     try {
-      const { data } = await axios.get(
-        '/customer/invitations',
-        {
-          headers: {
-            Accept: 'application/json',
-          },
-        }
-      );
+      const { data } = await axios.get('/customer/invitations', {
+        headers: {
+          Accept: 'application/json',
+        },
+      });
 
       setInvitations(data.invitations || []);
     } catch (error) {
       setError(
-        axios.isAxiosError(error) &&
-        error.response?.status === 403
+        axios.isAxiosError(error) && error.response?.status === 403
           ? 'У вас немає дозволу на перегляд запрошень.'
           : 'Не вдалося завантажити запрошення.'
       );
@@ -169,13 +144,10 @@ export default function ClinicInvitations({
     void loadInvitations();
   }, [loadInvitations]);
 
-  const pendingCount = invitations.filter(
-    (item) => getStatus(item) === 'pending'
-  ).length;
+  const pendingCount = invitations.filter((item) => getStatus(item) === 'pending').length;
 
   const filteredInvitations = invitations.filter(
-    (item) =>
-      filter === 'all' || getStatus(item) === filter
+    (item) => filter === 'all' || getStatus(item) === filter
   );
 
   const cancelInvitation = async () => {
@@ -211,8 +183,7 @@ export default function ClinicInvitations({
 
       setError(
         axios.isAxiosError(error)
-          ? error.response?.data?.message ||
-          'Не вдалося скасувати запрошення.'
+          ? error.response?.data?.message || 'Не вдалося скасувати запрошення.'
           : 'Не вдалося скасувати запрошення.'
       );
     } finally {
@@ -222,28 +193,28 @@ export default function ClinicInvitations({
 
   return (
     <div className="space-y-5">
-
       {/* Header */}
-      <div className="flex flex-wrap items-center
-                      justify-between gap-4">
+      <div
+        className="flex flex-wrap items-center
+                      justify-between gap-4"
+      >
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold">
-              Запрошення до співпраці
-            </h2>
+            <h2 className="text-lg font-semibold">Запрошення до співпраці</h2>
 
             {pendingCount > 0 && (
-              <span className="rounded-full bg-amber-50
+              <span
+                className="rounded-full bg-amber-50
                                px-3 py-1 text-xs
-                               font-medium text-amber-700">
+                               font-medium text-amber-700"
+              >
                 {pendingCount} очікують
               </span>
             )}
           </div>
 
           <p className="mt-1 text-sm text-slate-500">
-            Керуйте запрошеннями співробітників
-            до вашої клініки
+            Керуйте запрошеннями співробітників до вашої клініки
           </p>
         </div>
 
@@ -259,10 +230,7 @@ export default function ClinicInvitations({
                        hover:bg-slate-50
                        disabled:opacity-50"
           >
-            <RefreshCw
-              size={18}
-              className={loading ? 'animate-spin' : ''}
-            />
+            <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
           </button>
 
           {canInvite && (
@@ -287,24 +255,16 @@ export default function ClinicInvitations({
           role="status"
           className={`flex items-center gap-3
                       rounded-xl p-4 text-sm ${
-            notice.type === 'success'
-              ? 'bg-emerald-50 text-emerald-700'
-              : 'bg-amber-50 text-amber-700'
-          }`}
+                        notice.type === 'success'
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-amber-50 text-amber-700'
+                      }`}
         >
-          {notice.type === 'success' ? (
-            <CheckCircle2 size={18} />
-          ) : (
-            <AlertCircle size={18} />
-          )}
+          {notice.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
 
           <span className="flex-1">{notice.message}</span>
 
-          <button
-            type="button"
-            aria-label="Закрити повідомлення"
-            onClick={() => setNotice(null)}
-          >
+          <button type="button" aria-label="Закрити повідомлення" onClick={() => setNotice(null)}>
             <XCircle size={16} />
           </button>
         </div>
@@ -324,12 +284,10 @@ export default function ClinicInvitations({
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-2">
         {FILTERS.map((item) => {
-          const count = item.value === 'all'
-            ? invitations.length
-            : invitations.filter(
-              (invitation) =>
-                getStatus(invitation) === item.value
-            ).length;
+          const count =
+            item.value === 'all'
+              ? invitations.length
+              : invitations.filter((invitation) => getStatus(invitation) === item.value).length;
 
           return (
             <button
@@ -340,16 +298,14 @@ export default function ClinicInvitations({
               className={`inline-flex items-center gap-2
                           rounded-lg px-3 py-2 text-sm
                           transition-colors ${
-                filter === item.value
-                  ? 'bg-teal-50 text-teal-700 font-medium'
-                  : 'text-slate-500 hover:bg-slate-50'
-              }`}
+                            filter === item.value
+                              ? 'bg-teal-50 text-teal-700 font-medium'
+                              : 'text-slate-500 hover:bg-slate-50'
+                          }`}
             >
               {item.label}
 
-              <span className="text-xs opacity-60">
-                {count}
-              </span>
+              <span className="text-xs opacity-60">{count}</span>
             </button>
           );
         })}
@@ -357,22 +313,27 @@ export default function ClinicInvitations({
 
       {/* Loading */}
       {loading ? (
-        <div className="flex items-center justify-center
-                        gap-3 py-16 text-sm text-slate-400">
+        <div
+          className="flex items-center justify-center
+                        gap-3 py-16 text-sm text-slate-400"
+        >
           <Loader2 size={22} className="animate-spin" />
           Завантаження...
         </div>
       ) : filteredInvitations.length === 0 ? (
-
         /* Empty state */
-        <div className="flex flex-col items-center
+        <div
+          className="flex flex-col items-center
                         justify-center rounded-2xl
                         border border-dashed border-slate-200
-                        px-6 py-14 text-center">
-          <div className="mb-4 flex h-16 w-16
+                        px-6 py-14 text-center"
+        >
+          <div
+            className="mb-4 flex h-16 w-16
                           items-center justify-center
                           rounded-2xl bg-slate-50
-                          text-slate-400">
+                          text-slate-400"
+          >
             <Inbox size={30} />
           </div>
 
@@ -393,73 +354,64 @@ export default function ClinicInvitations({
           </p>
         </div>
       ) : (
-
         /* Table */
         <section className="table-card overflow-x-auto">
           <table className="w-full min-w-[850px] text-sm">
             <thead>
-            <tr className="border-b border-slate-100
-                             text-left text-xs text-slate-500">
-              <th className="px-4 py-4 font-medium">
-                Співробітник
-              </th>
-              <th className="px-4 py-4 font-medium">
-                Статус
-              </th>
-              <th className="px-4 py-4 font-medium">
-                Створено
-              </th>
-              <th className="px-4 py-4 font-medium">
-                Дійсне до
-              </th>
-              <th className="px-4 py-4 text-right font-medium">
-                Дії
-              </th>
-            </tr>
+              <tr
+                className="border-b border-slate-100
+                             text-left text-xs text-slate-500"
+              >
+                <th className="px-4 py-4 font-medium">Співробітник</th>
+                <th className="px-4 py-4 font-medium">Статус</th>
+                <th className="px-4 py-4 font-medium">Створено</th>
+                <th className="px-4 py-4 font-medium">Дійсне до</th>
+                <th className="px-4 py-4 text-right font-medium">Дії</th>
+              </tr>
             </thead>
 
             <tbody>
-            {filteredInvitations.map((item) => {
-              const status = getStatus(item);
-              const config = STATUS_CONFIG[status];
-              const StatusIcon = config.icon;
+              {filteredInvitations.map((item) => {
+                const status = getStatus(item);
+                const config = STATUS_CONFIG[status];
+                const StatusIcon = config.icon;
 
-              return (
-                <tr
-                  key={item.id}
-                  className="border-b border-slate-100
+                return (
+                  <tr
+                    key={item.id}
+                    className="border-b border-slate-100
                                last:border-0
                                hover:bg-slate-50/50"
-                >
-                  <td className="px-4 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10
+                  >
+                    <td className="px-4 py-4">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="flex h-10 w-10
                                         shrink-0 items-center
                                         justify-center rounded-xl
-                                        bg-teal-50 text-teal-600">
-                        <Mail size={18} />
-                      </div>
-
-                      <div className="min-w-0">
-                        <div className="font-medium">
-                          {item.email}
+                                        bg-teal-50 text-teal-600"
+                        >
+                          <Mail size={18} />
                         </div>
 
-                        {item.message && (
-                          <div
-                            title={item.message}
-                            className="mt-1 max-w-[260px]
+                        <div className="min-w-0">
+                          <div className="font-medium">{item.email}</div>
+
+                          {item.message && (
+                            <div
+                              title={item.message}
+                              className="mt-1 max-w-[260px]
                                          truncate text-xs
                                          text-slate-400"
-                          >
-                            {item.message}
-                          </div>
-                        )}
+                            >
+                              {item.message}
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  </td>
+                    </td>
 
-                  <td className="px-4 py-4">
+                    <td className="px-4 py-4">
                       <span
                         className={`inline-flex items-center
                                     gap-1.5 whitespace-nowrap
@@ -470,42 +422,44 @@ export default function ClinicInvitations({
                         <StatusIcon size={14} />
                         {config.label}
                       </span>
-                  </td>
+                    </td>
 
-                  <td className="whitespace-nowrap
-                                   px-4 py-4 text-slate-500">
-                    {formatDate(item.created_at)}
-                  </td>
+                    <td
+                      className="whitespace-nowrap
+                                   px-4 py-4 text-slate-500"
+                    >
+                      {formatDate(item.created_at)}
+                    </td>
 
-                  <td className="whitespace-nowrap
-                                   px-4 py-4 text-slate-500">
-                    {formatDate(item.expires_at)}
-                  </td>
+                    <td
+                      className="whitespace-nowrap
+                                   px-4 py-4 text-slate-500"
+                    >
+                      {formatDate(item.expires_at)}
+                    </td>
 
-                  <td className="px-4 py-4 text-right">
-                    {status === 'pending' && canInvite ? (
-                      <button
-                        type="button"
-                        disabled={cancellingId !== null}
-                        onClick={() => setCancelTarget(item)}
-                        className="inline-flex items-center
+                    <td className="px-4 py-4 text-right">
+                      {status === 'pending' && canInvite ? (
+                        <button
+                          type="button"
+                          disabled={cancellingId !== null}
+                          onClick={() => setCancelTarget(item)}
+                          className="inline-flex items-center
                                      gap-1.5 rounded-lg px-3 py-2
                                      text-xs text-red-500
                                      hover:bg-red-50
                                      disabled:opacity-50"
-                      >
-                        <Ban size={14} />
-                        Скасувати
-                      </button>
-                    ) : (
-                      <span className="text-slate-300">
-                          —
-                        </span>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
+                        >
+                          <Ban size={14} />
+                          Скасувати
+                        </button>
+                      ) : (
+                        <span className="text-slate-300">—</span>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </section>
@@ -521,9 +475,7 @@ export default function ClinicInvitations({
 
             setNotice({
               message: result.message,
-              type: result.mail_sent
-                ? 'success'
-                : 'warning',
+              type: result.mail_sent ? 'success' : 'warning',
             });
 
             void loadInvitations();
@@ -533,9 +485,11 @@ export default function ClinicInvitations({
 
       {/* Cancellation confirmation */}
       {cancelTarget && (
-        <div className="fixed inset-0 z-50 flex
+        <div
+          className="fixed inset-0 z-50 flex
                         items-center justify-center
-                        bg-slate-900/40 backdrop-blur-sm p-4">
+                        bg-slate-900/40 backdrop-blur-sm p-4"
+        >
           <div
             role="dialog"
             aria-modal="true"
@@ -543,27 +497,25 @@ export default function ClinicInvitations({
             className="w-full max-w-md rounded-2xl
                        bg-white p-6 shadow-xl"
           >
-            <div className="mb-4 flex h-12 w-12
+            <div
+              className="mb-4 flex h-12 w-12
                             items-center justify-center
-                            rounded-xl bg-red-50 text-red-500">
+                            rounded-xl bg-red-50 text-red-500"
+            >
               <Ban size={24} />
             </div>
 
-            <h3
-              id="cancel-invitation-title"
-              className="text-lg font-semibold"
-            >
+            <h3 id="cancel-invitation-title" className="text-lg font-semibold">
               Скасувати запрошення?
             </h3>
 
-            <p className="mt-3 text-sm leading-relaxed
-                          text-slate-500">
+            <p
+              className="mt-3 text-sm leading-relaxed
+                          text-slate-500"
+            >
               Запрошення для{' '}
-              <strong className="break-all text-slate-700">
-                {cancelTarget.email}
-              </strong>{' '}
-              стане недійсним. Співробітник більше не
-              зможе його прийняти.
+              <strong className="break-all text-slate-700">{cancelTarget.email}</strong> стане
+              недійсним. Співробітник більше не зможе його прийняти.
             </p>
 
             <div className="mt-6 flex justify-end gap-3">
@@ -587,12 +539,7 @@ export default function ClinicInvitations({
                            hover:bg-red-600
                            disabled:opacity-50"
               >
-                {cancellingId !== null && (
-                  <Loader2
-                    size={16}
-                    className="animate-spin"
-                  />
-                )}
+                {cancellingId !== null && <Loader2 size={16} className="animate-spin" />}
                 Скасувати запрошення
               </button>
             </div>

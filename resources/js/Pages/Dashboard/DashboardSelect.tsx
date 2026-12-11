@@ -5,7 +5,13 @@ import lngDashboard from '../../Lang/Dashboard/translation';
 import { useSelector } from 'react-redux';
 import { appLangSelector } from '@/Redux/Layout/selectors';
 import React from 'react';
-import { Calendar, FileUser, UserRoundGroupIcon, BuildingComplex, LucideMapPinXInside } from 'lucide-react';
+import {
+  Calendar,
+  FileUser,
+  UserRoundGroupIcon,
+  BuildingComplex,
+  LucideMapPinXInside,
+} from 'lucide-react';
 export default function Dashboard({ clinicsData }: { clinicsData: any }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({

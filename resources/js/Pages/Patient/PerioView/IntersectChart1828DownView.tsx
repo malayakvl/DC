@@ -32,7 +32,6 @@ ChartJS.register(
 );
 
 export default function IntersectChart1828DownView({ zondData, yasenData, barData }) {
-
   const options = {
     layout: {
       padding: 0,
@@ -183,10 +182,7 @@ export default function IntersectChart1828DownView({ zondData, yasenData, barDat
 
   return (
     <>
-      <div
-        style={{ width: '1070px', height: '100px' }}
-        className="chart-intersect-down"
-      >
+      <div style={{ width: '1070px', height: '100px' }} className="chart-intersect-down">
         <Line data={data} options={options} height={100} />
       </div>
     </>
