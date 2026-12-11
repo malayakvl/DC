@@ -57,11 +57,22 @@ export default function Login({
     axios
       .post('/login', values)
       .then((response) => {
-        if (response.data.dashboardSelect) {
-          window.location.href = '/dashboard-select';
-        } else {
-          window.location.href = '/dashboard';
+        const { redirect_url, dashboardSelect } = response.data;
+
+        // Персональний кабінет або підтвердження email
+        if (redirect_url) {
+          window.location.href = redirect_url;
+          return;
         }
+
+        // Вибір клініки або філії
+        if (dashboardSelect) {
+          window.location.href = '/dashboard-select';
+          return;
+        }
+
+        // Кабінет клініки
+        window.location.href = '/dashboard';
       })
       .catch((error) => {
         setProcessing(false);

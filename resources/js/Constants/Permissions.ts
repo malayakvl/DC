@@ -38,6 +38,7 @@ export const DEFAULT_PERMISSIONS = [
   'customer-view',
   'customer-edit',
   'customer-delete',
+  'customer-invite',
   'customer-all',
   'store-create',
   'store-view',

@@ -21,6 +21,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 use Spatie\Permission\Models\Role;
 
+
 class RegisteredUserController extends Controller
 {
     protected ClinicSchemaService $schemaService;
@@ -40,6 +41,68 @@ class RegisteredUserController extends Controller
         return Inertia::render('Auth/Register');
     }
 
+    private function registerClinic(Request $request)
+    {
+        // Существующий код регистрации клиники
+    }
+
+    private function registerUser(Request $request)
+    {
+        $validated = $request->validate([
+            'first_name' => 'required|string|max:255',
+            'last_name' => 'required|string|max:255',
+            'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
+            'locale' => 'required|string|in:uk,en',
+            'password' => [
+                'required',
+                'confirmed',
+                Rules\Password::defaults()
+            ],
+        ]);
+        $originalSearchPath = DB::select(
+            "SHOW search_path"
+        )[0]->search_path;
+        try {
+            DB::statement("SET search_path TO core");
+
+            $user = User::create([
+                'first_name' => $validated['first_name'],
+                'last_name' => $validated['last_name'],
+                'name' => $validated['first_name'].' '.$validated['last_name'],
+                'email' => $validated['email'],
+                'password' => Hash::make($validated['password']),
+                'locale' => $validated['locale'],
+            ]);
+
+        } finally {
+            DB::statement(
+                "SET search_path TO {$originalSearchPath}"
+            );
+        }
+
+        Auth::login($user);
+
+        $request->session()->forget([
+            'clinic_id',
+            'filial_id',
+            'auth_roles',
+            'auth_permissions',
+        ]);
+
+        $request->session()->regenerate();
+
+        // Отправляем письмо подтверждения регистрации
+        event(new Registered($user));
+
+        // Перенаправляем на страницу подтверждения email
+        return redirect()->route('verification.notice');
+    }
+
+    private function registerPatient(Request $request)
+    {
+        // В дальнейшем регистрация пациента
+    }
+
     /**
      * Handle an incoming registration request.
      *
@@ -48,11 +111,26 @@ class RegisteredUserController extends Controller
     public function store(Request $request)
     {
         $request->validate([
+            'registration_type' => 'required|in:clinic,user,patient',
+            'locale' => 'required|string|in:uk,en',
+        ]);
+
+        return match ($request->registration_type) {
+            'clinic' => $this->registerClinic($request),
+            'user' => $this->registerUser($request),
+            'patient' => $this->registerPatient($request),
+        };
+    }
+
+    public function storeOld(Request $request)
+    {
+        $request->validate([
             'first_name' => 'required|string|max:255',
             'last_name' => 'required|string|max:255',
             'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
+        dd('TUT');exit;
 
         // 1️⃣ Создаём пользователя
         $user = User::create([

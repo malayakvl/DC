@@ -17,6 +17,8 @@ class CustomerUpdateRequest extends FormRequest
     {
         return [
             'last_name' => ['required', 'string', 'max:255'],
+            'inn' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', 'max:255'],
             'email' => [
                 'required',
                 'string',

@@ -50,6 +50,9 @@ class ClinicSchemaService
             // Create default documents
             $this->createDefaultDocuments();
 
+            // Create payroll tables
+            $this->createSalaryTables();
+
             // Create default roles
             $this->createDefaultRoles();
             
@@ -170,6 +173,63 @@ class ClinicSchemaService
                 PRIMARY KEY (permission_id, model_id, model_type)
             )
         ");
+
+//        DB::statement("
+//            CREATE TABLE IF NOT EXISTS employee_educations (
+//                id BIGSERIAL PRIMARY KEY,
+//                user_id BIGINT NOT NULL,
+//
+//                institution VARCHAR(255) NOT NULL,
+//                education_level VARCHAR(255) DEFAULT NULL,
+//                speciality VARCHAR(255) DEFAULT NULL,
+//                qualification VARCHAR(255) DEFAULT NULL,
+//
+//                start_year SMALLINT DEFAULT NULL,
+//                graduation_year SMALLINT DEFAULT NULL,
+//
+//                diploma_number VARCHAR(255) DEFAULT NULL,
+//                issued_at DATE DEFAULT NULL,
+//
+//                notes TEXT DEFAULT NULL,
+//
+//                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+//                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+//
+//                FOREIGN KEY (user_id)
+//                    REFERENCES core.users(id)
+//                    ON DELETE RESTRICT
+//            )
+//        ");
+//
+//        DB::statement("
+//            CREATE INDEX IF NOT EXISTS idx_employee_educations_user_id
+//            ON employee_educations (user_id)
+//        ");
+//
+//        DB::statement("
+//            CREATE TABLE IF NOT EXISTS employee_education_documents (
+//                id BIGSERIAL PRIMARY KEY,
+//                education_id BIGINT NOT NULL,
+//
+//                name VARCHAR(255) NOT NULL,
+//                original_name VARCHAR(255) NOT NULL,
+//                file_path TEXT NOT NULL,
+//                mime_type VARCHAR(100) DEFAULT NULL,
+//                file_size BIGINT DEFAULT NULL,
+//
+//                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+//                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+//
+//                FOREIGN KEY (education_id)
+//                    REFERENCES employee_educations(id)
+//                    ON DELETE CASCADE
+//            )
+//        ");
+//
+//        DB::statement("
+//            CREATE INDEX IF NOT EXISTS idx_education_documents_education_id
+//            ON employee_education_documents (education_id)
+//        ");
         
         // Create currencies table
         DB::statement("
@@ -690,7 +750,7 @@ class ClinicSchemaService
         DB::statement("
             CREATE TABLE IF NOT EXISTS service_components (
                 id BIGSERIAL PRIMARY KEY,
-                service_id BIGINT NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+//                service_id BIGINT NOT NULL REFERENCES services(id) ON DELETE CASCADE,
                 component_type VARCHAR(50) NOT NULL,   -- 'material' или 'work'
                 component_id BIGINT,                   -- material_id или null для работы врача
                 qty NUMERIC(12,2) DEFAULT 1,          -- количество материала/работы
@@ -1557,6 +1617,116 @@ class ClinicSchemaService
                     ON DELETE CASCADE,
                     
                 CONSTRAINT emp_category_unique UNIQUE (employee_salary_setting_id, category_id)
+            );
+        ");
+    }
+
+
+    protected function createSalaryTables(): void
+    {
+        // General payroll settings for each branch
+        DB::statement("
+        CREATE TABLE IF NOT EXISTS salary_settings (
+            id BIGSERIAL PRIMARY KEY,
+
+            filial_id BIGINT NOT NULL
+                REFERENCES clinic_filials(id),
+
+            shift_minutes INTEGER NOT NULL DEFAULT 240
+                CHECK (shift_minutes > 0 AND shift_minutes <= 1440),
+
+            deduct_material_cost BOOLEAN NOT NULL DEFAULT FALSE,
+
+            admin_time_source VARCHAR(20) NOT NULL DEFAULT 'clinic_hours'
+                CHECK (
+                    admin_time_source IN (
+                        'clinic_hours',
+                        'appointments'
+                    )
+                ),
+
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+            CONSTRAINT salary_settings_filial_unique
+                UNIQUE (filial_id)
+        );
+    ");
+
+        // Individual employee salary conditions
+        DB::statement("
+            CREATE TABLE IF NOT EXISTS salary_contracts (
+                id BIGSERIAL PRIMARY KEY,
+        
+                user_id BIGINT NOT NULL
+                    REFERENCES core.users(id),
+
+                filial_id BIGINT NOT NULL
+                    REFERENCES clinic_filials(id),
+        
+                fixed_salary NUMERIC(12,2)
+                    CHECK (fixed_salary >= 0),
+        
+                fixed_salary_period VARCHAR(20)
+                    CHECK (fixed_salary_period IN ('month', 'shift')),
+        
+                hourly_rate NUMERIC(12,2)
+                    CHECK (hourly_rate >= 0),
+        
+                overtime_rate NUMERIC(12,2)
+                    CHECK (overtime_rate >= 0),
+        
+                shift_minutes INTEGER
+                    CHECK (shift_minutes > 0 AND shift_minutes <= 1440),
+        
+                service_percent_enabled BOOLEAN NOT NULL DEFAULT FALSE,
+        
+                deduct_material_cost BOOLEAN,
+        
+                valid_from DATE NOT NULL DEFAULT CURRENT_DATE,
+                valid_to DATE,
+        
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        
+                CHECK (valid_to IS NULL OR valid_to >= valid_from),
+        
+                CHECK (
+                    (fixed_salary IS NULL AND fixed_salary_period IS NULL)
+                    OR
+                    (fixed_salary IS NOT NULL AND fixed_salary_period IS NOT NULL)
+                )
+            );
+        ");
+
+        DB::statement("
+            CREATE UNIQUE INDEX IF NOT EXISTS salary_contracts_active_unique
+                ON salary_contracts (user_id, filial_id)
+            WHERE valid_to IS NULL;;
+        ");
+
+        // Individual service commission rates
+        DB::statement("
+            CREATE TABLE IF NOT EXISTS salary_service_rates (
+                id BIGSERIAL PRIMARY KEY,
+        
+                salary_contract_id BIGINT NOT NULL
+                    REFERENCES salary_contracts(id),
+        
+                pricing_id BIGINT NOT NULL
+                    REFERENCES pricings(id),
+        
+                doctor_percent NUMERIC(5,2)
+                    CHECK (doctor_percent BETWEEN 0 AND 100),
+        
+                assistant_percent NUMERIC(5,2)
+                    CHECK (assistant_percent BETWEEN 0 AND 100),
+        
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        
+                CONSTRAINT salary_service_rates_unique
+                    UNIQUE (salary_contract_id, service_id)
             );
         ");
     }

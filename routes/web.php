@@ -32,8 +32,18 @@ use App\Http\Controllers\VisitScheduleStatusController;
 use App\Http\Controllers\MoneyInController;
 use App\Http\Controllers\MoneyOutController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\SalaryController;
 use Illuminate\Foundation\Application;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ProfessionalProfileController;
+use App\Http\Controllers\ProfessionalEducationController;
+use App\Http\Controllers\ProfessionalAttachmentController;
+use App\Http\Controllers\ProfessionalQualificationController;
+use App\Http\Controllers\ProfessionalCertificateController;
+use App\Http\Controllers\ProfessionalDocumentController;
+use App\Http\Controllers\ClinicInvitationController;
+use App\Http\Controllers\ProfessionalInvitationController;
+
 use Inertia\Inertia;
 
 Route::get('/', function () {
@@ -64,6 +74,145 @@ Route::get('/dashboard-select', [DashboardController::class, 'index'])
 
 Route::get('/clinic/accept', [App\Http\Controllers\Auth\AuthenticatedSessionController::class, 'accept'])
     ->name('clinic.accept');
+
+Route::get(
+    '/invitations/{token}',
+    [ProfessionalInvitationController::class, 'open']
+)
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->middleware('throttle:30,1')
+    ->name('invitations.open');
+
+Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/professional-profile', [
+        ProfessionalProfileController::class,
+        'index',
+    ])->name('professional-profile.index');
+
+    Route::patch('/professional-profile', [
+        ProfessionalProfileController::class,
+        'update',
+    ])->name('professional-profile.update');
+
+    Route::post('/professional-profile/avatar', [
+        ProfessionalProfileController::class,
+        'updateAvatar',
+    ])->name('professional-profile.avatar.update');
+
+    Route::get('/professional-profile/avatar', [
+        ProfessionalProfileController::class,
+        'showAvatar',
+    ])->name('professional-profile.avatar.show');
+
+    Route::delete('/professional-profile/avatar', [
+        ProfessionalProfileController::class,
+        'destroyAvatar',
+    ])->name('professional-profile.avatar.destroy');
+
+    Route::prefix('professional-profile/education')
+        ->name('professional-profile.education.')
+        ->controller(ProfessionalEducationController::class)
+        ->group(function () {
+            Route::post('/', 'store')
+                ->name('store');
+
+            Route::patch('/{education}', 'update')
+                ->whereNumber('education')
+                ->name('update');
+
+            Route::delete('/{education}', 'destroy')
+                ->whereNumber('education')
+                ->name('destroy');
+        });
+    Route::prefix('professional-profile/attachments')
+        ->name('professional-profile.attachments.')
+        ->controller(ProfessionalAttachmentController::class)
+        ->group(function () {
+
+            Route::post('/{type}/{attachable}', 'store')
+                ->whereNumber('attachable')
+                ->name('store');
+
+            Route::get('/{attachment}/view', 'show')
+                ->whereNumber('attachment')
+                ->name('show');
+
+            Route::get('/{attachment}/download', 'download')
+                ->whereNumber('attachment')
+                ->name('download');
+
+            Route::delete('/{attachment}', 'destroy')
+                ->whereNumber('attachment')
+                ->name('destroy');
+        });
+
+    Route::prefix('professional-profile/qualification')
+        ->name('professional-profile.qualification.')
+        ->controller(ProfessionalQualificationController::class)
+        ->group(function () {
+            Route::post('/', 'store')
+                ->name('store');
+
+            Route::patch('/{qualification}', 'update')
+                ->whereNumber('qualification')
+                ->name('update');
+
+            Route::delete('/{qualification}', 'destroy')
+                ->whereNumber('qualification')
+                ->name('destroy');
+        });
+
+    Route::prefix('professional-profile/certificate')
+        ->name('professional-profile.certificate.')
+        ->controller(ProfessionalCertificateController::class)
+        ->group(function () {
+            Route::post('/', 'store')
+                ->name('store');
+
+            Route::patch('/{certificate}', 'update')
+                ->whereNumber('certificate')
+                ->name('update');
+
+            Route::delete('/{certificate}', 'destroy')
+                ->whereNumber('certificate')
+                ->name('destroy');
+        });
+
+    Route::prefix('professional-profile/document')
+        ->name('professional-profile.document.')
+        ->controller(ProfessionalDocumentController::class)
+        ->group(function () {
+            Route::post('/', 'store')
+                ->name('store');
+
+            Route::patch('/{document}', 'update')
+                ->whereNumber('document')
+                ->name('update');
+
+            Route::delete('/{document}', 'destroy')
+                ->whereNumber('document')
+                ->name('destroy');
+        });
+
+    Route::get(
+        '/professional-profile/invitations',
+        [ProfessionalInvitationController::class, 'index']
+    )->name('professional-profile.invitations.index');
+
+    Route::prefix('professional-profile/invitations')
+        ->name('professional-profile.invitations.')
+        ->group(function () {
+            Route::patch(
+                '/{invitation}/accept',
+                [ProfessionalInvitationController::class, 'accept']
+            )->whereNumber('invitation')->name('accept');
+
+            Route::patch(
+                '/{invitation}/reject',
+                [ProfessionalInvitationController::class, 'reject']
+            )->whereNumber('invitation')->name('reject');
+        });
+});
 
 Route::middleware(['auth'])->prefix('chatify/v1')->group(function () {
     // Список пользователей / клиентов для чата
@@ -278,6 +427,21 @@ Route::middleware('auth')->group(function () {
     Route::post('/act/fifo-preview-func', [ActController::class, 'fifoPreview'])->name('act.fifo-preview');
     Route::post('/material/find', [ActController::class, 'findMaterial'])->name('act.findMaterial');
 
+    Route::prefix('salary')->name('salary.')->group(function () {
+
+        Route::get('/employee/{userId}', [
+            SalaryController::class,
+            'employee'
+        ])->whereNumber('userId')->name('employee');
+
+        Route::get('/settings', [SalaryController::class, 'settings'])
+            ->name('settings');
+
+        Route::post('/settings', [SalaryController::class, 'storeSettings'])
+            ->name('settings.store');
+
+    });
+
     // REPORTS ROUTES
     Route::get('/report-balance', [ReportController::class, 'balance'])->name('report.balance');
     Route::post('/report/generateBalanceReport', [ReportController::class, 'generateBalanceReport'])->name('report.generateBalanceReport');
@@ -317,6 +481,33 @@ Route::middleware('auth')->group(function () {
     Route::post('/customer/findByEmail', [CustomerController::class, 'findByEmail'])->name('customer.findByEmail');
     Route::get('/customer/calculate-salary/{id}', [CustomerController::class, 'salaryCalc'])->name('customer.salaryCalc');
     Route::post('/customer/store-salary-settings', [CustomerController::class, 'storeSalarySettings'])->name('customer.storeSalarySettings');
+
+    Route::prefix('customer/invitations')
+        ->name('customer.invitations.')
+        ->group(function () {
+
+            Route::get('/', [
+                ClinicInvitationController::class,
+                'index'
+            ])
+                ->middleware('clinic_permission:customer-view')
+                ->name('index');
+
+            Route::post('/', [
+                ClinicInvitationController::class,
+                'store'
+            ])
+                ->middleware('clinic_permission:customer-invite')
+                ->name('store');
+
+            Route::patch('/{invitation}/cancel', [
+                ClinicInvitationController::class,
+                'cancel'
+            ])
+                ->middleware('clinic_permission:customer-invite')
+                ->whereNumber('invitation')
+                ->name('cancel');
+        });
 
     Route::post('/chat/update', [ChatController::class, 'saveMessage'])->name('chat.saveMessage');
 });
