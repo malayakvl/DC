@@ -12,7 +12,7 @@ import {
   emptyMaterialsAutocompleteAction,
   emptyMaterialsQtyAutocompleteAction,
   emptyStoreReportAction,
-  findServiceMaterialCalcAction
+  findServiceMaterialCalcAction,
 } from './actions';
 
 const initialState = {
@@ -121,7 +121,7 @@ export {
   findMaterialAction,
   emptyMaterialsAutocompleteAction,
   emptyStoreReportAction,
-  findServiceMaterialCalcAction
+  findServiceMaterialCalcAction,
 };
 
 export default handleActions(ACTION_HANDLERS, initialState);

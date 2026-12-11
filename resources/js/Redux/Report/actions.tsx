@@ -10,10 +10,8 @@ export const generateBalanceReportAction: any = createAction(
     (dispatch: Type.Dispatch, getState: () => State.Root): Promise<void> => {
       const state = getState();
       console.log(data);
-      return axios
-        .post(`/report/generateBalanceReport`, { data }, {})
-        .then(async res => {
-          return res.data.items;
-        });
+      return axios.post(`/report/generateBalanceReport`, { data }, {}).then(async (res) => {
+        return res.data.items;
+      });
     }
 );

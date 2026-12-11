@@ -15,9 +15,7 @@ export default function Pricing({ clinicData, tree, services, currency }) {
     messages: lngServiceCategories,
     locale: appLang,
   });
-  const {
-    delete: destroy,
-  } = useForm({
+  const { delete: destroy } = useForm({
     password: '',
   });
 
@@ -27,12 +25,13 @@ export default function Pricing({ clinicData, tree, services, currency }) {
         <div className={`price-container pr-${num}`}>
           <b className="mb-4 block">{item.name}</b>
           {services[item.id]?.map((_item, _index) => (
-            <span className={`add-minpulation-row ${servicesPopup.find(_s => _s.id === _item.id)?.id ? 'selected' : ''}`} onClick={() => {
-              dispatch(setServicesAction(_item));
-            }}>
-              <div
-                className={`mt-0 price-row ${_index === 0 ? 'first-child' : ''}`}
-              >
+            <span
+              className={`add-minpulation-row ${servicesPopup.find((_s) => _s.id === _item.id)?.id ? 'selected' : ''}`}
+              onClick={() => {
+                dispatch(setServicesAction(_item));
+              }}
+            >
+              <div className={`mt-0 price-row ${_index === 0 ? 'first-child' : ''}`}>
                 <div className="inline-block">
                   <span className="px-[5px] py-[4px] ">{_item.name}</span>
                 </div>
@@ -55,7 +54,9 @@ export default function Pricing({ clinicData, tree, services, currency }) {
         <div>
           <div className="sm:p-8 mb-3">
             <div className="mt-6">
-              {tree?.map((item, index) => <>{renderPriceBlock(item, index)}</>)}
+              {tree?.map((item, index) => (
+                <>{renderPriceBlock(item, index)}</>
+              ))}
             </div>
           </div>
         </div>

@@ -3,25 +3,15 @@ import { emptyProducersAutocompleteAction } from '../../../Redux/Clinic';
 import { useDispatch, useSelector } from 'react-redux';
 import { searchResultMaterialsQtySelector } from '../../../Redux/Material/selectors';
 import { findMaterialQtyAction } from '../../../Redux/Material';
-import {
-  setInvoiceItems,
-  setShowTableError,
-} from '../../../Redux/Incominginvoice';
-import {
-  invoiceItemsSelector,
-  warehouseSelector,
-} from '../../../Redux/Changeinvoice/selectors';
+import { setInvoiceItems, setShowTableError } from '../../../Redux/Incominginvoice';
+import { invoiceItemsSelector, warehouseSelector } from '../../../Redux/Changeinvoice/selectors';
 import { emptyMaterialsQtyAutocompleteAction } from '../../../Redux/Material/actions';
 import InputSelect from '../../../Components/Form/InputSelect';
 import Lang from 'lang.js';
 import lngInvoice from '../../../Lang/Invoice/translation';
 import { appLangSelector } from '../../../Redux/Layout/selectors';
 
-export default function AddDynamicInputFields({
-  formRowData = null,
-  lastRow = null,
-  unitsData
-}) {
+export default function AddDynamicInputFields({ formRowData = null, lastRow = null, unitsData }) {
   const appLang = useSelector(appLangSelector);
   const [inputs, setInputs] = useState(formRowData);
   const dispatch = useDispatch();
@@ -46,15 +36,15 @@ export default function AddDynamicInputFields({
         unit_id: '',
         pack_qty: 0,
         maxQty: 0,
-        maxFactQty: 0
+        maxFactQty: 0,
       },
     ]);
   };
 
   const handleChange = (event, index, type = '') => {
     dispatch(setShowTableError(false));
-    let { name, value } = event.target;
-    let onChangeValue = [...inputs];
+    const { name, value } = event.target;
+    const onChangeValue = [...inputs];
     onChangeValue[index][name] = value;
     setNumRow(index);
 
@@ -71,15 +61,14 @@ export default function AddDynamicInputFields({
         inputs[index].quantity = inputs[index].maxQty;
       }
     } else if (name === 'minusBtn') {
-      inputs[index].quantity =
-        inputs[index].quantity > 1 ? inputs[index].quantity - 1 : 1;
+      inputs[index].quantity = inputs[index].quantity > 1 ? inputs[index].quantity - 1 : 1;
     } else {
       inputs[index].quantity = event.target.value;
     }
     setInputs(onChangeValue);
   };
 
-  const handleDeleteInput = index => {
+  const handleDeleteInput = (index) => {
     const newArray = [...inputs];
     newArray.splice(index, 1);
     setInputs(newArray);
@@ -91,8 +80,8 @@ export default function AddDynamicInputFields({
 
   const handleChangeFactQty = (event, index) => {
     dispatch(setShowTableError(false));
-    let { name, value } = event.target;
-    let onChangeValue = [...inputs];
+    const { name, value } = event.target;
+    const onChangeValue = [...inputs];
     if (parseFloat(value) <= parseFloat(inputs[index].maxFactQty)) {
       onChangeValue[index]['fact_qty'] = value;
     } else {
@@ -102,9 +91,9 @@ export default function AddDynamicInputFields({
     // let total = (inputs[index].fact_qty * inputs[index].price) / inputs[index].pack_qty;
     // inputs[index].total = total.toFixed(2)
     setInputs(onChangeValue);
-  }
+  };
 
-  const renderSearchProducerResult = index => {
+  const renderSearchProducerResult = (index) => {
     if (serchResults.length > 0) {
       return (
         <div
@@ -112,7 +101,7 @@ export default function AddDynamicInputFields({
           style={{ top: index * 50 + 75 + 'px', width: '500px' }}
         >
           <ul>
-            {serchResults.map(_res => (
+            {serchResults.map((_res) => (
               <li
                 className="cursor-pointer py-1"
                 onClick={() => {
@@ -129,8 +118,8 @@ export default function AddDynamicInputFields({
                   // inputs[index].producer_id = _res.producer_id;
                 }}
               >
-                {_res.material_name} ({_res.pack_total} {_res.unit_name} - {msg.get('invoice.factqty')}: {_res.unit_total}]
-                )
+                {_res.material_name} ({_res.pack_total} {_res.unit_name} -{' '}
+                {msg.get('invoice.factqty')}: {_res.unit_total}] )
               </li>
             ))}
           </ul>
@@ -151,7 +140,7 @@ export default function AddDynamicInputFields({
                 className="input-text"
                 type="text"
                 value={item.product}
-                onChange={event => handleChange(event, index)}
+                onChange={(event) => handleChange(event, index)}
               />
             </div>
           </td>
@@ -159,7 +148,7 @@ export default function AddDynamicInputFields({
             <div className="row flex ml-[40px]">
               <button
                 name="minusBtn"
-                onClick={event => {
+                onClick={(event) => {
                   handleChange(event, index, 'minus');
                 }}
                 className="btn-qty-minus"
@@ -172,12 +161,12 @@ export default function AddDynamicInputFields({
                 name="qty"
                 type="text"
                 value={item.quantity}
-                onChange={event => handleChange(event, index)}
+                onChange={(event) => handleChange(event, index)}
               />
 
               <button
                 name="plusBtn"
-                onClick={event => {
+                onClick={(event) => {
                   handleChange(event, index, 'plus');
                 }}
                 className="btn-qty-plus"
@@ -187,7 +176,10 @@ export default function AddDynamicInputFields({
               </button>
             </div>
           </td>
-          <td className="w-unit text-center pb-2" style={{paddingLeft: '20px', width: '140px !important'}}>
+          <td
+            className="w-unit text-center pb-2"
+            style={{ paddingLeft: '20px', width: '140px !important' }}
+          >
             <InputSelect
               translatable={false}
               name={'unit_id'}
@@ -206,15 +198,12 @@ export default function AddDynamicInputFields({
               name="fact_qty"
               type="fact_qty"
               value={item.fact_qty}
-              onChange={event => handleChangeFactQty(event, index)}
+              onChange={(event) => handleChangeFactQty(event, index)}
             />
           </td>
           <td className="w-btn pb-2">
             {inputs.length > 1 && (
-              <button
-                onClick={() => handleDeleteInput(index)}
-                className="btn-delete"
-              />
+              <button onClick={() => handleDeleteInput(index)} className="btn-delete" />
             )}
           </td>
           <td className="w-btn pb-2">

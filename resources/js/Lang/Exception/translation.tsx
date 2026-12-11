@@ -26,7 +26,7 @@ const lngException = {
     'no_permission.back_to_dashboard': 'Back to Dashboard',
     'no_permission.message': 'Ви не маєте дозволу на доступ до цієї сторінки.',
     'no_permission.contact_admin': 'Зверніться до адміністратора',
-    'Insufficient permissions': "Недостатньо прав для доступу до цього розділу."
+    'Insufficient permissions': 'Недостатньо прав для доступу до цього розділу.',
   },
 };
 export default lngException;

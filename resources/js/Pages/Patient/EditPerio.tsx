@@ -51,7 +51,6 @@ export default function PatientPerioIndex({
   discountStatus: any;
   discountValue: any;
 }) {
-
   const appLang: string = useSelector(appLangSelector);
   const msgFormula = new Lang({
     messages: lngFormula,

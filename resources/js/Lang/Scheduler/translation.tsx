@@ -69,7 +69,7 @@ const lngScheduler = {
     doctor: 'Лікар',
     assistant: 'Асистент',
     start: 'Початок',
-    end: 'Кінець'
+    end: 'Кінець',
   },
 };
 export default lngScheduler;

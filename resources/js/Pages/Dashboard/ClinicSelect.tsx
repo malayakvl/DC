@@ -16,10 +16,10 @@ export default function ClinicSelect({ clinicsData }) {
   const dispatch = useDispatch();
   console.log(clinicsData);
 
-  const renderClinicData = data => {
+  const renderClinicData = (data) => {
     return (
       <>
-        {data.map(_res => (
+        {data.map((_res) => (
           <tr key={`${_res.clinicName}_${_res.filialName}`} style={{ color: '#fff' }}>
             <td>{_res.name}</td>
             <td>{_res.filialName}</td>

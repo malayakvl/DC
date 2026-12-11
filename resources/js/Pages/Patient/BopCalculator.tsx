@@ -17,7 +17,8 @@ const BOPCalculator = () => {
     <div style={{ maxWidth: 400, margin: '20px auto', fontFamily: 'Arial' }}>
       <h2>Розрахунок Кровоточивості при зондуванні 5мм (BOP)</h2>
       <label>
-        Введіть кількість зондів з кровотечею (0-{totalSites}):<br />
+        Введіть кількість зондів з кровотечею (0-{totalSites}):
+        <br />
         <input
           type="number"
           value={bleedingSites}

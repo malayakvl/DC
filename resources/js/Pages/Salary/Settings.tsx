@@ -7,7 +7,6 @@ import Lang from 'lang.js';
 import lngSalary from '../../Lang/Salary/translation';
 import ListHeader from '../../Components/Common/ListHeader';
 
-
 import {
   ArrowLeft,
   Building2,
@@ -131,8 +130,6 @@ const SectionHeader = ({ icon, title, description }: SectionHeaderProps) => (
     </div>
   </div>
 );
-
-
 
 const Toggle = ({ checked, onChange, label }: ToggleProps) => (
   <button
@@ -297,59 +294,56 @@ export default function Settings({ filial, branchSettings }: Props) {
         </div>
         <div className="flex-1 max-w-[1780px] w-full mx-auto sm:px-6 lg:px-0 py-6 sm:py-8">
           <div className="bg-white rounded-2xl p-8 shadow-sm border border-slate-100 mb-6">
-
-
-
-          {/* Загальна інформація */}
-          <div
-            className="
+            {/* Загальна інформація */}
+            <div
+              className="
                     mb-5 flex items-start gap-3
                     rounded-xl bg-gray-50 p-4
                     text-sm text-gray-500
                     dark:bg-gray-800
                 "
-          >
-            <Info size={19} className="shrink-0" />
+            >
+              <Info size={19} className="shrink-0" />
 
-            <div>
-              Загальні налаштування діють у межах поточної філії. Індивідуальні умови співробітника
-              мають пріоритет, якщо їх визначено.
+              <div>
+                Загальні налаштування діють у межах поточної філії. Індивідуальні умови
+                співробітника мають пріоритет, якщо їх визначено.
+              </div>
             </div>
-          </div>
 
-          <div className="space-y-5">
-            {/* Тривалість зміни */}
-            <section className={cardClass}>
-              <SectionHeader
-                icon={<Clock3 size={22} />}
-                title="Нормативна тривалість зміни"
-                description="
+            <div className="space-y-5">
+              {/* Тривалість зміни */}
+              <section className={cardClass}>
+                <SectionHeader
+                  icon={<Clock3 size={22} />}
+                  title="Нормативна тривалість зміни"
+                  description="
                                 Використовується за замовчуванням
                                 для співробітників, яким не встановлено
                                 індивідуальну тривалість зміни.
                             "
-              />
+                />
 
-              <div
-                className="
+                <div
+                  className="
                             grid grid-cols-2 gap-3
                             sm:grid-cols-4
                         "
-              >
-                {shiftOptions.map((option) => {
-                  const selected = !customShift && data.shift_minutes === option.value;
+                >
+                  {shiftOptions.map((option) => {
+                    const selected = !customShift && data.shift_minutes === option.value;
 
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        setCustomShift(false);
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => {
+                          setCustomShift(false);
 
-                        update('shift_minutes', option.value);
-                      }}
-                      className={`
+                          update('shift_minutes', option.value);
+                        }}
+                        className={`
                                             flex items-center
                                             justify-between gap-2
                                             rounded-lg border
@@ -369,19 +363,19 @@ export default function Settings({ filial, branchSettings }: Props) {
                                                     `
                                             }
                                         `}
-                    >
-                      {option.label}
+                      >
+                        {option.label}
 
-                      {selected && <Check size={16} />}
-                    </button>
-                  );
-                })}
+                        {selected && <Check size={16} />}
+                      </button>
+                    );
+                  })}
 
-                <button
-                  type="button"
-                  aria-pressed={customShift}
-                  onClick={() => setCustomShift(true)}
-                  className={`
+                  <button
+                    type="button"
+                    aria-pressed={customShift}
+                    onClick={() => setCustomShift(true)}
+                    className={`
                                     flex items-center
                                     justify-between gap-2
                                     rounded-lg border
@@ -401,240 +395,240 @@ export default function Settings({ filial, branchSettings }: Props) {
                                             `
                                     }
                                 `}
-                >
-                  Інша тривалість
-                  {customShift && <Check size={16} />}
-                </button>
-              </div>
+                  >
+                    Інша тривалість
+                    {customShift && <Check size={16} />}
+                  </button>
+                </div>
 
-              {customShift && (
-                <div
-                  className="
+                {customShift && (
+                  <div
+                    className="
                                 mt-4 max-w-xs
                             "
-                >
-                  <label
-                    htmlFor="shift_minutes"
-                    className="
+                  >
+                    <label
+                      htmlFor="shift_minutes"
+                      className="
                                         mb-2 block text-sm
                                         text-gray-500
                                     "
-                  >
-                    Тривалість у хвилинах
-                  </label>
+                    >
+                      Тривалість у хвилинах
+                    </label>
 
-                  <input
-                    id="shift_minutes"
-                    type="number"
-                    min="1"
-                    max="1440"
-                    step="1"
-                    value={data.shift_minutes}
-                    aria-invalid={!validShift}
-                    className={inputClass}
-                    onChange={(e) => update('shift_minutes', e.target.value)}
-                  />
+                    <input
+                      id="shift_minutes"
+                      type="number"
+                      min="1"
+                      max="1440"
+                      step="1"
+                      value={data.shift_minutes}
+                      aria-invalid={!validShift}
+                      className={inputClass}
+                      onChange={(e) => update('shift_minutes', e.target.value)}
+                    />
 
-                  {!validShift && (
-                    <p
-                      className="
+                    {!validShift && (
+                      <p
+                        className="
                                         mt-2 text-xs text-red-500
                                     "
-                    >
-                      Вкажіть ціле число від 1 до 1440.
-                    </p>
-                  )}
-                </div>
-              )}
+                      >
+                        Вкажіть ціле число від 1 до 1440.
+                      </p>
+                    )}
+                  </div>
+                )}
 
-              <div
-                className="
+                <div
+                  className="
                             mt-4 text-sm text-gray-500
                         "
-              >
-                Нормативна зміна:{' '}
-                <span
-                  className="
+                >
+                  Нормативна зміна:{' '}
+                  <span
+                    className="
                                 font-medium text-gray-700
                                 dark:text-gray-200
                             "
-                >
-                  {formatMinutes(data.shift_minutes)}
-                </span>
-              </div>
-            </section>
+                  >
+                    {formatMinutes(data.shift_minutes)}
+                  </span>
+                </div>
+              </section>
 
-            {/* Собівартість */}
-            <section className={cardClass}>
-              <SectionHeader
-                icon={<Calculator size={22} />}
-                title="Собівартість матеріалів"
-                description="
+              {/* Собівартість */}
+              <section className={cardClass}>
+                <SectionHeader
+                  icon={<Calculator size={22} />}
+                  title="Собівартість матеріалів"
+                  description="
                                 Визначає, чи потрібно вираховувати
                                 фактичну собівартість матеріалів
                                 із бази для розрахунку
                                 відсоткової винагороди.
                             "
-              />
+                />
 
-              <div
-                className="
+                <div
+                  className="
                             flex items-center
                             justify-between gap-4
                         "
-              >
-                <div>
-                  <div
-                    className="
+                >
+                  <div>
+                    <div
+                      className="
                                     text-sm font-medium
                                 "
-                  >
-                    Вираховувати собівартість
-                  </div>
+                    >
+                      Вираховувати собівартість
+                    </div>
 
-                  <div
-                    className="
+                    <div
+                      className="
                                     mt-1 text-xs text-gray-500
                                 "
-                  >
-                    Загальне правило для філії
+                    >
+                      Загальне правило для філії
+                    </div>
                   </div>
+
+                  <Toggle
+                    label="Вираховувати собівартість"
+                    checked={data.deduct_material_cost}
+                    onChange={(value) => update('deduct_material_cost', value)}
+                  />
                 </div>
 
-                <Toggle
-                  label="Вираховувати собівартість"
-                  checked={data.deduct_material_cost}
-                  onChange={(value) => update('deduct_material_cost', value)}
-                />
-              </div>
-
-              {/* Приклад */}
-              <div
-                className="
+                {/* Приклад */}
+                <div
+                  className="
                             mt-5 rounded-xl
                             bg-gray-50 p-4
                             dark:bg-gray-800/50
                         "
-              >
-                <div
-                  className="
+                >
+                  <div
+                    className="
                                 mb-4 flex items-center
                                 gap-2 text-xs font-medium
                                 text-gray-500
                             "
-                >
-                  <Info size={15} />
-                  Демонстраційний приклад
-                </div>
+                  >
+                    <Info size={15} />
+                    Демонстраційний приклад
+                  </div>
 
-                <div
-                  className="
+                  <div
+                    className="
                                 space-y-3 text-sm
                             "
-                >
-                  <div
-                    className="
+                  >
+                    <div
+                      className="
                                     flex justify-between gap-3
                                 "
-                  >
-                    <span className="text-gray-500">Вартість послуги після знижки</span>
+                    >
+                      <span className="text-gray-500">Вартість послуги після знижки</span>
 
-                    <span
-                      className="
+                      <span
+                        className="
                                         shrink-0 font-medium
                                         tabular-nums
                                     "
-                    >
-                      {formatMoney(serviceAmount)}
-                    </span>
-                  </div>
+                      >
+                        {formatMoney(serviceAmount)}
+                      </span>
+                    </div>
 
-                  <div
-                    className="
+                    <div
+                      className="
                                     flex justify-between gap-3
                                 "
-                  >
-                    <span className="text-gray-500">Собівартість матеріалів</span>
+                    >
+                      <span className="text-gray-500">Собівартість матеріалів</span>
 
-                    <span
-                      className="
+                      <span
+                        className="
                                         shrink-0 tabular-nums
                                     "
-                    >
-                      {formatMoney(materialCost)}
-                    </span>
-                  </div>
+                      >
+                        {formatMoney(materialCost)}
+                      </span>
+                    </div>
 
-                  <div
-                    className="
+                    <div
+                      className="
                                     flex justify-between gap-3
                                 "
-                  >
-                    <span className="text-gray-500">База для нарахування</span>
+                    >
+                      <span className="text-gray-500">База для нарахування</span>
 
-                    <span
-                      className="
+                      <span
+                        className="
                                         shrink-0 font-medium
                                         tabular-nums
                                     "
-                    >
-                      {formatMoney(calculationBase)}
-                    </span>
-                  </div>
+                      >
+                        {formatMoney(calculationBase)}
+                      </span>
+                    </div>
 
-                  <div
-                    className="
+                    <div
+                      className="
                                     flex justify-between gap-3
                                 "
-                  >
-                    <span className="text-gray-500">Відсоток співробітника</span>
+                    >
+                      <span className="text-gray-500">Відсоток співробітника</span>
 
-                    <span>{employeePercent}%</span>
-                  </div>
+                      <span>{employeePercent}%</span>
+                    </div>
 
-                  <div
-                    className="
+                    <div
+                      className="
                                     flex items-center
                                     justify-between gap-3
                                     border-t border-gray-200
                                     pt-4 dark:border-gray-700
                                 "
-                  >
-                    <span className="font-medium">Винагорода</span>
+                    >
+                      <span className="font-medium">Винагорода</span>
 
-                    <span
-                      className="
+                      <span
+                        className="
                                         text-xl font-semibold
                                         tabular-nums
                                     "
-                    >
-                      {formatMoney(exampleSalary)}
-                    </span>
+                      >
+                        {formatMoney(exampleSalary)}
+                      </span>
+                    </div>
                   </div>
                 </div>
-              </div>
-            </section>
+              </section>
 
-            {/* Робочий час адміністратора */}
-            <section className={cardClass}>
-              <SectionHeader
-                icon={<CalendarClock size={22} />}
-                title="Облік робочого часу адміністратора"
-                description="
+              {/* Робочий час адміністратора */}
+              <section className={cardClass}>
+                <SectionHeader
+                  icon={<CalendarClock size={22} />}
+                  title="Облік робочого часу адміністратора"
+                  description="
                                 Визначає джерело даних
                                 для розрахунку робочого часу
                                 адміністратора.
                             "
-              />
+                />
 
-              <div className="space-y-3">
-                {adminTimeOptions.map((option) => {
-                  const selected = data.admin_time_source === option.value;
+                <div className="space-y-3">
+                  {adminTimeOptions.map((option) => {
+                    const selected = data.admin_time_source === option.value;
 
-                  return (
-                    <label
-                      key={option.value}
-                      className={`
+                    return (
+                      <label
+                        key={option.value}
+                        className={`
                                             flex cursor-pointer
                                             items-start gap-3
                                             rounded-lg border p-4
@@ -651,126 +645,125 @@ export default function Settings({ filial, branchSettings }: Props) {
                                                     `
                                             }
                                         `}
-                    >
-                      <input
-                        type="radio"
-                        name="admin_time_source"
-                        value={option.value}
-                        checked={selected}
-                        onChange={() => update('admin_time_source', option.value)}
-                        className="
+                      >
+                        <input
+                          type="radio"
+                          name="admin_time_source"
+                          value={option.value}
+                          checked={selected}
+                          onChange={() => update('admin_time_source', option.value)}
+                          className="
                                                 mt-1 text-indigo-600
                                                 focus:ring-indigo-500
                                             "
-                      />
+                        />
 
-                      <div className="flex-1">
-                        <div
-                          className="
+                        <div className="flex-1">
+                          <div
+                            className="
                                                 text-sm font-medium
                                             "
-                        >
-                          {option.label}
-                        </div>
+                          >
+                            {option.label}
+                          </div>
 
-                        <div
-                          className="
+                          <div
+                            className="
                                                 mt-1 text-xs
                                                 text-gray-500
                                             "
-                        >
-                          {option.description}
-                        </div>
+                          >
+                            {option.description}
+                          </div>
 
-                        {option.value === 'clinic_hours' && filial.start_at && filial.end_at && (
-                          <div
-                            className="
+                          {option.value === 'clinic_hours' && filial.start_at && filial.end_at && (
+                            <div
+                              className="
                                                         mt-3 text-sm
                                                         font-medium
                                                     "
-                          >
-                            {filial.start_at.slice(0, 5)}
+                            >
+                              {filial.start_at.slice(0, 5)}
 
-                            {' — '}
+                              {' — '}
 
-                            {filial.end_at.slice(0, 5)}
-                          </div>
-                        )}
-                      </div>
-                    </label>
-                  );
-                })}
-              </div>
-            </section>
-          </div>
+                              {filial.end_at.slice(0, 5)}
+                            </div>
+                          )}
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </section>
+            </div>
 
-
-          {/* Керування */}
-          <div
-            className="
+            {/* Керування */}
+            <div
+              className="
                     mt-6 flex flex-col gap-3
                     border-t border-gray-200 pt-5
                     dark:border-gray-700
                     sm:flex-row sm:items-center
                     sm:justify-between
                 "
-          >
-            <div
-              className="
+            >
+              <div
+                className="
                         text-xs text-gray-500
                     "
-            >
-              {isDirty ? 'Є незбережені зміни' : 'Налаштування не змінено'}
-            </div>
+              >
+                {isDirty ? 'Є незбережені зміни' : 'Налаштування не змінено'}
+              </div>
 
-            <div
-              className="
+              <div
+                className="
                         flex flex-wrap
                         justify-end gap-3
                     "
-            >
-              <button
-                type="button"
-                disabled={!isDirty || processing}
-                onClick={resetSettings}
-                className="
+              >
+                <button
+                  type="button"
+                  disabled={!isDirty || processing}
+                  onClick={resetSettings}
+                  className="
                                 rounded-lg border
                                 border-gray-300
                                 px-4 py-2 text-sm
                                 disabled:opacity-40
                                 dark:border-gray-600
                             "
-              >
-                Скасувати зміни
-              </button>
+                >
+                  Скасувати зміни
+                </button>
 
-              <button
-                type="button"
-                onClick={saveSettings}
-                disabled={processing || !isDirty || !validShift}
-                className="
+                <button
+                  type="button"
+                  onClick={saveSettings}
+                  disabled={processing || !isDirty || !validShift}
+                  className="
                                 inline-flex items-center
                                 justify-center gap-2
                                 rounded-lg bg-indigo-600
                                 px-5 py-2 text-sm text-white
                                 disabled:opacity-40
                             "
-              >
-                <Save size={17} />
+                >
+                  <Save size={17} />
 
-                {processing ? 'Збереження...' : 'Зберегти налаштування'}
-              </button>
+                  {processing ? 'Збереження...' : 'Зберегти налаштування'}
+                </button>
+              </div>
             </div>
-          </div>
 
-          <p
-            className="
+            <p
+              className="
                     mt-3 text-right text-xs text-gray-400
                 "
-          >
-            Попередній перегляд. Збереження поки недоступне.
-          </p>
-        </div>
+            >
+              Попередній перегляд. Збереження поки недоступне.
+            </p>
+          </div>
         </div>
       </div>
     </AuthenticatedLayout>

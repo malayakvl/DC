@@ -6,11 +6,7 @@ interface DentalDepositsViewProps {
   type: string;
 }
 
-export default function DentalDepositsView({
-                                             data,
-                                             toothNum,
-                                             type,
-                                           }: DentalDepositsViewProps) {
+export default function DentalDepositsView({ data, toothNum, type }: DentalDepositsViewProps) {
   const toothData = data?.[`tooth${toothNum}`] || {};
 
   return (

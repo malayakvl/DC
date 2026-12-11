@@ -371,7 +371,9 @@ export default function SchedulerFormCreate({
             &nbsp;{msg.get('scheduler.btn.add')}
           </div>
           <div className="mt-2 ml-0">
-            {popupServices?.map((item) => <>{renderService(item)}</>)}
+            {popupServices?.map((item) => (
+              <>{renderService(item)}</>
+            ))}
           </div>
           {showServices && (
             <div className="services-selector">

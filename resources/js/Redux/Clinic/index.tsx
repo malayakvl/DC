@@ -70,7 +70,7 @@ export {
   findProducersAction,
   emptyUserAutocompleteAction,
   emptyProducersAutocompleteAction,
-  emptyMaterialsAutocompleteAction
+  emptyMaterialsAutocompleteAction,
 };
 
 export default handleActions(ACTION_HANDLERS, initialState);

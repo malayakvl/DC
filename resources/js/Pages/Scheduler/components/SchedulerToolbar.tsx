@@ -19,7 +19,12 @@ import getDays from '@/lib/calendarFunctions';
 import { addDays, format, parseISO } from 'date-fns';
 import { setCalendarDateAction, fetchPeriodEventsAction } from '../../../Redux/Scheduler/index';
 import { useAppDispatch } from '@/hooks';
-import { LucideCircleArrowLeft, LucideCircleArrowRight, CalendarFoldIcon, ArrowDown } from 'lucide-react';
+import {
+  LucideCircleArrowLeft,
+  LucideCircleArrowRight,
+  CalendarFoldIcon,
+  ArrowDown,
+} from 'lucide-react';
 
 interface SchedulerToolbarProps {
   onNewAppointment?: () => void;

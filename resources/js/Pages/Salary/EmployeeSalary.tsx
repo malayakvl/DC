@@ -2,10 +2,7 @@ import React, { useState } from 'react';
 import SalaryServiceRates from './components/SalaryServiceRates';
 import SalaryHistory from './components/SalaryHistory';
 
-import {
-  Head,
-  Link,
-} from '@inertiajs/react';
+import { Head, Link } from '@inertiajs/react';
 
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 
@@ -22,16 +19,9 @@ import {
 
 import SalaryConditions from './components/SalaryConditions';
 
-import type {
-  EmployeeSalaryProps,
-  SalaryContractForm,
-  SalaryServiceRatesForm,
-} from './types';
+import type { EmployeeSalaryProps, SalaryContractForm, SalaryServiceRatesForm } from './types';
 
-type SalaryTab =
-  | 'conditions'
-  | 'rates'
-  | 'history';
+type SalaryTab = 'conditions' | 'rates' | 'history';
 
 const tabs = [
   {
@@ -56,13 +46,9 @@ function localDate(): string {
 
   const year = date.getFullYear();
 
-  const month = String(
-    date.getMonth() + 1
-  ).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
 
-  const day = String(
-    date.getDate()
-  ).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
 
   return `${year}-${month}-${day}`;
 }

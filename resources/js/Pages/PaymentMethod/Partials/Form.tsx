@@ -23,26 +23,25 @@ export default function Form({ clinicData, formData, currencyData, className = '
 
   const { processing, recentlySuccessful } = useForm();
 
-  const handleChange = e => {
+  const handleChange = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
   };
 
-  const handleChangeSelect = e => {
+  const handleChangeSelect = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
-
   };
 
-  const submit = e => {
+  const submit = (e) => {
     e.preventDefault();
     if (formData.id) {
       router.post(`/payment-method/update?id=${formData.id}`, values);
@@ -86,15 +85,10 @@ export default function Form({ clinicData, formData, currencyData, className = '
           />
         </div>
         <div className="flex items-center space-x-4">
-          <Link
-            className="btn-back"
-            href={`/payment-methods`}
-          >
+          <Link className="btn-back" href={`/payment-methods`}>
             {msg.get('payment_method.back')}
           </Link>
-          <PrimaryButton disabled={processing}>
-            {msg.get('payment_method.save')}
-          </PrimaryButton>
+          <PrimaryButton disabled={processing}>{msg.get('payment_method.save')}</PrimaryButton>
 
           <Transition
             show={recentlySuccessful}

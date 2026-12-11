@@ -568,7 +568,9 @@ export default function History({
             {/* Права частина: Швидке створення карти (в активний або введений етап) */}
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-slate-600 font-medium">
               <span className="text-slate-400 hidden sm:inline">
-                {activeStage ? `У етап «${activeStage.stage_name}»:` : msg.get('patient.add_medical_data')}
+                {activeStage
+                  ? `У етап «${activeStage.stage_name}»:`
+                  : msg.get('patient.add_medical_data')}
               </span>
 
               <button

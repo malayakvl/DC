@@ -30,21 +30,11 @@ const inputClass = `
 
 const labelClass = 'block mb-1.5 text-sm font-medium text-slate-600';
 
-export default function EducationModal({
-                                         education,
-                                         onClose,
-                                       }: Props) {
+export default function EducationModal({ education, onClose }: Props) {
   const isEditing = education !== null;
   const currentYear = new Date().getFullYear();
 
-  const {
-    data,
-    setData,
-    post,
-    patch,
-    processing,
-    errors,
-  } = useForm<EducationForm>({
+  const { data, setData, post, patch, processing, errors } = useForm<EducationForm>({
     institution: education?.institution ?? '',
     education_level: education?.education_level ?? '',
     speciality: education?.speciality ?? '',
@@ -89,18 +79,9 @@ export default function EducationModal({
     };
 
     if (education) {
-      patch(
-        route(
-          'professional-profile.education.update',
-          education.id
-        ),
-        options
-      );
+      patch(route('professional-profile.education.update', education.id), options);
     } else {
-      post(
-        route('professional-profile.education.store'),
-        options
-      );
+      post(route('professional-profile.education.store'), options);
     }
   };
 
@@ -114,32 +95,22 @@ export default function EducationModal({
       <label htmlFor={`education-${name}`} className={labelClass}>
         {label}
 
-        {required && (
-          <span className="ml-1 text-red-500">*</span>
-        )}
+        {required && <span className="ml-1 text-red-500">*</span>}
       </label>
 
       <input
         id={`education-${name}`}
         type={type}
         value={data[name]}
-        onChange={(event) =>
-          setData(name, event.target.value)
-        }
+        onChange={(event) => setData(name, event.target.value)}
         required={required}
         disabled={processing}
         min={type === 'number' ? 1900 : undefined}
         max={type === 'number' ? currentYear : undefined}
-        className={`${inputClass} ${
-          errors[name] ? 'border-red-400' : ''
-        }`}
+        className={`${inputClass} ${errors[name] ? 'border-red-400' : ''}`}
       />
 
-      {errors[name] && (
-        <p className="mt-1 text-xs text-red-500">
-          {errors[name]}
-        </p>
-      )}
+      {errors[name] && <p className="mt-1 text-xs text-red-500">{errors[name]}</p>}
     </div>
   );
 
@@ -171,18 +142,11 @@ export default function EducationModal({
           </div>
 
           <div className="flex-1">
-            <h2
-              id="education-modal-title"
-              className="font-semibold text-slate-800"
-            >
-              {isEditing
-                ? 'Редагування освіти'
-                : 'Додавання освіти'}
+            <h2 id="education-modal-title" className="font-semibold text-slate-800">
+              {isEditing ? 'Редагування освіти' : 'Додавання освіти'}
             </h2>
 
-            <p className="text-xs text-slate-400">
-              Інформація про здобуту освіту
-            </p>
+            <p className="text-xs text-slate-400">Інформація про здобуту освіту</p>
           </div>
 
           <button
@@ -198,70 +162,30 @@ export default function EducationModal({
 
         {/* Form */}
 
-        <form
-          onSubmit={submit}
-          className="flex min-h-0 flex-1 flex-col"
-        >
+        <form onSubmit={submit} className="flex min-h-0 flex-1 flex-col">
           <div className="space-y-4 overflow-y-auto p-5">
-
-            {renderInput(
-              'institution',
-              'Навчальний заклад',
-              'text',
-              true
-            )}
+            {renderInput('institution', 'Навчальний заклад', 'text', true)}
 
             <div className="grid gap-4 sm:grid-cols-2">
+              {renderInput('education_level', 'Рівень освіти')}
 
-              {renderInput(
-                'education_level',
-                'Рівень освіти'
-              )}
-
-              {renderInput(
-                'speciality',
-                'Спеціальність'
-              )}
-
+              {renderInput('speciality', 'Спеціальність')}
             </div>
 
-            {renderInput(
-              'qualification',
-              'Кваліфікація'
-            )}
+            {renderInput('qualification', 'Кваліфікація')}
 
             <div className="grid gap-4 sm:grid-cols-2">
+              {renderInput('start_year', 'Рік вступу', 'number')}
 
-              {renderInput(
-                'start_year',
-                'Рік вступу',
-                'number'
-              )}
+              {renderInput('graduation_year', 'Рік закінчення', 'number')}
 
-              {renderInput(
-                'graduation_year',
-                'Рік закінчення',
-                'number'
-              )}
+              {renderInput('diploma_number', 'Серія та номер диплома')}
 
-              {renderInput(
-                'diploma_number',
-                'Серія та номер диплома'
-              )}
-
-              {renderInput(
-                'issued_at',
-                'Дата видачі',
-                'date'
-              )}
-
+              {renderInput('issued_at', 'Дата видачі', 'date')}
             </div>
 
             <div>
-              <label
-                htmlFor="education-notes"
-                className={labelClass}
-              >
+              <label htmlFor="education-notes" className={labelClass}>
                 Додаткова інформація
               </label>
 
@@ -270,17 +194,11 @@ export default function EducationModal({
                 rows={3}
                 value={data.notes}
                 disabled={processing}
-                onChange={(event) =>
-                  setData('notes', event.target.value)
-                }
+                onChange={(event) => setData('notes', event.target.value)}
                 className={inputClass}
               />
 
-              {errors.notes && (
-                <p className="mt-1 text-xs text-red-500">
-                  {errors.notes}
-                </p>
-              )}
+              {errors.notes && <p className="mt-1 text-xs text-red-500">{errors.notes}</p>}
             </div>
           </div>
 
@@ -301,9 +219,7 @@ export default function EducationModal({
             </button>
 
             <PrimaryButton disabled={processing}>
-              {processing
-                ? 'Збереження...'
-                : 'Зберегти'}
+              {processing ? 'Збереження...' : 'Зберегти'}
             </PrimaryButton>
           </div>
         </form>

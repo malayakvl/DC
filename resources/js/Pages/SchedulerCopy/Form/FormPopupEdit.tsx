@@ -388,9 +388,9 @@ export default function SchedulerFormEdit({
             &nbsp;{msg.get('scheduler.btn.add')}
           </div>
           <div className="mt-2 ml-0">
-            {popupServices
-              ?.flat()
-              .map((item) => <React.Fragment key={item.id}>{renderService(item)}</React.Fragment>)}
+            {popupServices?.flat().map((item) => (
+              <React.Fragment key={item.id}>{renderService(item)}</React.Fragment>
+            ))}
           </div>
           {showServices && (
             <div className="services-selector">

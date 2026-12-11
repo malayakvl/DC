@@ -14,8 +14,7 @@ const rootSelector = createSelector(
 export const paginationSelectorFactory = (type: string) =>
   createSelector(
     rootSelector,
-    (layout: State.Layouts): Layouts.Pagination =>
-      (layout.pagination as any)[type]
+    (layout: State.Layouts): Layouts.Pagination => (layout.pagination as any)[type]
   );
 export const appLangSelector = createSelector(
   rootSelector,

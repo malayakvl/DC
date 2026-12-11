@@ -35,16 +35,16 @@ export default function Form({ clinicData, formData, className = '' }) {
   //   }));
   // };
 
-  const handleChange = e => {
+  const handleChange = (e) => {
     const key = e.target.id;
     const value = e.target.value;
-    setValues(values => ({
+    setValues((values) => ({
       ...values,
       [key]: value,
     }));
   };
 
-  const submit = e => {
+  const submit = (e) => {
     e.preventDefault();
     if (formData.id) {
       router.post(`/patient-status/update?id=${formData.id}`, values);
@@ -60,9 +60,7 @@ export default function Form({ clinicData, formData, className = '' }) {
           <Link className="icon-back" href={'/patient-statuses'}>
             &nbsp;
           </Link>
-          {formData?.id
-            ? msg.get('status.title.edit')
-            : msg.get('status.title.create')}
+          {formData?.id ? msg.get('status.title.edit') : msg.get('status.title.create')}
         </h2>
       </header>
 
@@ -86,16 +84,10 @@ export default function Form({ clinicData, formData, className = '' }) {
           label={msg.get('status.discount')}
         />
         <div className="flex items-center">
-          <Link
-            className="btn-back"
-            title={msg.get('unit.back')}
-            href={`/patient-statuses`}
-          >
+          <Link className="btn-back" title={msg.get('unit.back')} href={`/patient-statuses`}>
             {msg.get('status.back')}
           </Link>
-          <PrimaryButton disabled={processing}>
-            {msg.get('status.save')}
-          </PrimaryButton>
+          <PrimaryButton disabled={processing}>{msg.get('status.save')}</PrimaryButton>
 
           <Transition
             show={recentlySuccessful}

@@ -43,7 +43,7 @@ const lngProfile = {
     password: 'Пароль',
     password_confirmation: 'Підтвердити пароль',
     update: 'Оновити',
-    password_mismatch: 'Пароль та підтвердження не співпадають'
+    password_mismatch: 'Пароль та підтвердження не співпадають',
   },
 };
 export default lngProfile;

@@ -5,15 +5,14 @@ import { appLangSelector } from '../../Redux/Layout/selectors';
 import Lang from 'lang.js';
 import lngServiceCategories from '../../Lang/Services/translation';
 import PrimaryButton from '../../Components/Form/PrimaryButton';
-import {
-  Dialog,
-  DialogPanel,
-  Transition,
-  TransitionChild,
-} from '@headlessui/react';
+import { Dialog, DialogPanel, Transition, TransitionChild } from '@headlessui/react';
 import { Link } from '@inertiajs/react';
 import { pricePopupSelector, servicesSelector } from '../../Redux/Scheduler/selectors';
-import { setServicesAction, showPricePopupAction, showSchedulePopupAction } from '../../Redux/Scheduler';
+import {
+  setServicesAction,
+  showPricePopupAction,
+  showSchedulePopupAction,
+} from '../../Redux/Scheduler';
 import { setPopupAction, showOverlayAction } from '../../Redux/Layout';
 import SecondaryButton from '../../Components/Form/SecondaryButton';
 
@@ -39,7 +38,7 @@ export default function Pricing({ clinicData, tree, services, currency }) {
   } = useForm({
     password: '',
   });
-console.log(servicesPopup.find(_s => _s.id === 32))
+  console.log(servicesPopup.find((_s) => _s.id === 32));
   const closeModal = () => {
     clearErrors();
     reset();
@@ -59,12 +58,13 @@ console.log(servicesPopup.find(_s => _s.id === 32))
         <div className={`price-container pr-${num}`}>
           <b className="mb-4 block">{item.name}</b>
           {services[item.id]?.map((_item, _index) => (
-            <span className={`add-minpulation-row ${servicesPopup.find(_s => _s.id === _item.id)?.id ? 'selected' : ''}`} onClick={() => {
-              dispatch(setServicesAction(_item));
-            }}>
-              <div
-                className={`mt-0 price-row ${_index === 0 ? 'first-child' : ''}`}
-              >
+            <span
+              className={`add-minpulation-row ${servicesPopup.find((_s) => _s.id === _item.id)?.id ? 'selected' : ''}`}
+              onClick={() => {
+                dispatch(setServicesAction(_item));
+              }}
+            >
+              <div className={`mt-0 price-row ${_index === 0 ? 'first-child' : ''}`}>
                 <div className="inline-block">
                   <span className="px-[5px] py-[4px] ">{_item.name}</span>
                 </div>
@@ -87,7 +87,9 @@ console.log(servicesPopup.find(_s => _s.id === 32))
         <div>
           <div className="sm:p-8 mb-3">
             <div className="mt-6">
-              {tree?.map((item, index) => <>{renderPriceBlock(item, index)}</>)}
+              {tree?.map((item, index) => (
+                <>{renderPriceBlock(item, index)}</>
+              ))}
             </div>
           </div>
         </div>
