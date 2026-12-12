@@ -23,6 +23,7 @@ import Certificates from './Components/Certificates';
 import Documents from './Components/Documents';
 import Invitations, { type ProfessionalInvitation } from './Components/Invitations';
 import Clinics, { type ProfessionalClinic } from './Components/Clinics';
+import Security from './Components/Security';
 
 export type ProfessionalUser = {
   id: number;
@@ -145,6 +146,11 @@ const TABS = [
     key: 'general',
     label: 'Загальна інформація',
     icon: UserRound,
+  },
+  {
+    key: 'security',
+    label: 'Безпека та вхід',
+    icon: ShieldCheck,
   },
   {
     key: 'education',
@@ -280,6 +286,8 @@ export default function Index({ user, profile, invitations, clinics }: Props) {
               <Invitations invitations={invitations} />
             ) : activeTab === 'clinics' ? (
               <Clinics clinics={clinics} />
+            ) : activeTab === 'security' ? (
+              <Security user={user} />
             ) : (
               <div className="flex min-h-[300px] flex-col items-center justify-center text-center">
                 {currentTab && <currentTab.icon className="mb-4 h-10 w-10 text-slate-300" />}

@@ -212,6 +212,16 @@ Route::middleware(['auth', 'verified'])->group(function () {
                 [ProfessionalInvitationController::class, 'reject']
             )->whereNumber('invitation')->name('reject');
         });
+
+    Route::patch(
+        '/professional-profile/security/password',
+        [ProfileController::class, 'updatePassword']
+    )->name('professional-profile.security.password');
+
+    Route::patch(
+        '/professional-profile/security/account',
+        [ProfileController::class, 'update']
+    )->name('professional-profile.security.account');
 });
 
 Route::middleware(['auth'])->prefix('chatify/v1')->group(function () {
@@ -242,7 +252,10 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/clinic/create', [ClinicController::class, 'create'])->name('clinic.create');
     Route::post('/clinic/update', [ClinicController::class, 'update'])->name('clinic.update');
-    Route::get('/enter-filial', [ClinicController::class, 'filialEnter'])->name('filial.enter');
+//    Route::get('/enter-filial', [ClinicController::class, 'filialEnter'])->name('filial.enter');
+    Route::post('/enter-filial', [ClinicController::class, 'filialEnter'])
+        ->middleware(['auth', 'verified'])
+        ->name('filial.enter');
     Route::post('/clinic/findProducers', [ClinicController::class, 'findProducer'])->name('find.producer');
 
 //    Route::get('/clinic/accept', [ClinicController::class, 'accept'])->name('clinic.accept');

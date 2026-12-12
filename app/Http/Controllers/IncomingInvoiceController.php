@@ -4,30 +4,21 @@ namespace App\Http\Controllers;
 
 use App\Constants\Invoices;
 use App\Http\Requests\InvoiceUpdateRequest;
-use App\Models\Clinic;
 use App\Models\ClinicFilial;
 use App\Models\Currency;
 use App\Models\CurrencyExchange;
-use App\Models\StoreBatches;
-use App\Models\StoreMovements;
 use App\Models\InvoiceItems;
-use App\Models\InvoiceStatus;
-use App\Models\InvoiceType;
 use App\Models\Material;
-use App\Models\Producer;
 use App\Models\Store;
 use App\Models\Invoice;
-use App\Models\StoreMaterials;
 use App\Models\Supplier;
 use App\Models\Tax;
 use App\Models\Unit;
 use App\Services\CustomerService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Storage;
 use App\Services\AuditLogService;
 use App\Services\ClinicSchemaService;
 
@@ -52,8 +43,8 @@ class IncomingInvoiceController extends Controller
      */
     private function withClinicSchema(Request $request, \Closure $callback)
     {
-        $clinicId = $request->session()->get('clinic_id');
-        if (!$clinicId) {
+        $clinicId = (int) $request->session()->get('clinic_id');
+        if ($clinicId <= 0) {
             abort(403, 'Clinic not selected in session.');
         }
 
@@ -64,7 +55,7 @@ class IncomingInvoiceController extends Controller
             DB::statement("SET search_path TO clinic_{$clinicId}, public, core");
             return $callback($clinicId);
         } finally {
-            DB::statement("SET search_path TO {$originalSearchPath}");
+            DB::select("SELECT set_config('search_path', ?, false)", [$originalSearchPath]);
         }
     }
     /**
@@ -95,24 +86,14 @@ class IncomingInvoiceController extends Controller
             $paymentStatus = $request->payment_status ?: null;
             $selectedStoreId = $request->store_id ?: null;
 
-            // Логика выбора склада
-            $storeIdParam = null;
-            if ($request->user()->roles[0]->name !== 'Admin') {
-                if ($selectedStoreId && in_array($selectedStoreId, $allowedStoreIds)) {
-                    $storeIdParam = (int)$selectedStoreId;
-                } else {
-                    $storeIdParam = $allowedStoreIds[0] ?? null;
-                }
-            } else {
-                $storeIdParam = $selectedStoreId ? (int)$selectedStoreId : null;
-                $storesData = Store::all();
+            // Только склады текущего филиала; пустой список не означает все склады.
+            if ($selectedStoreId !== null) {
+                abort_unless(in_array((int) $selectedStoreId, array_map('intval', $allowedStoreIds), true), 403);
+                $allowedStoreIds = [(int) $selectedStoreId];
             }
-            // КРИТИЧЕСКИ ВАЖНО: оборачиваем склад в массив для bigint[]
-            $storeIdsArgument = $storeIdParam !== null ? [$storeIdParam] : null;
-            // Превращаем в формат массива PostgreSQL: '{1}' или NULL
-            $storeIdsPgArray = $storeIdParam !== null ? '{' . $storeIdParam . '}' : null;
+            $storeIdsPgArray = '{' . implode(',', array_map('intval', $allowedStoreIds)) . '}';
             // Вызов функции (ровно 9 параметров)
-            $invoiceData = DB::select("
+            $invoiceData = empty($allowedStoreIds) ? [] : DB::select("
             SELECT *
             FROM core.get_income_invoices_by_clinic(
                 ?, 
@@ -175,10 +156,10 @@ class IncomingInvoiceController extends Controller
             if (!$request->user()->canClinic('invoice-incoming-create')) {
                 return Inertia::render('Act/List', ['error' => 'Insufficient permissions']);
             }
-            if ($request->user()->can('invoice-incoming-create')) {
+            if ($request->user()->canClinic('invoice-incoming-create')) {
                 $clinicData = $request->user()->clinicByFilial($clinicId);
                 $filialId = $request->session()->get('filial_id');
-                $storeData = $this->customerService->clinicStoresData($clinicId);
+                $storeData = Store::where('filial_id', $request->session()->get('filial_id'))->get();
                 $currencyData = Currency::all();
                 $unitsData = Unit::all();
                 $taxData = Tax::all();
@@ -219,7 +200,7 @@ class IncomingInvoiceController extends Controller
             }
         });
 
-        
+
     }
 
     /**
@@ -227,26 +208,36 @@ class IncomingInvoiceController extends Controller
      */
     public function edit(Request $request, $id) {
         return $this->withClinicSchema($request, function($clinicId) use ($request, $id) {
-            if ($request->user()->can('invoice-incoming-edit')) {
+            if ($request->user()->canClinic('invoice-incoming-edit')) {
                 $clinicData = $request->user()->clinicByFilial($clinicId);
-                $storeData = $this->customerService->clinicStoresData($clinicId);
+                $storeData = Store::where('filial_id', $request->session()->get('filial_id'))->get();
 
                 $typeData = array();
                 $unitsData = Unit::all();
                 $storeName = '';
-                $formData = Invoice::find($id);
+                $formData = Invoice::query()
+                    ->where('document_type', 'income')
+                    ->where('filial_id', $request->session()->get('filial_id'))
+                    ->findOrFail($id);
 
                 $currencyData = Currency::all();
                 $taxData = Tax::all();;
-                $rowData = InvoiceItems::select('invoice_items.*', 'invoice_items.qty as quantity', 'materials.name as product')
+                $rowData = InvoiceItems::select('invoice_items.*', 'invoice_items.qty as quantity', 'materials.name as product', 'invoice_items.unit_id as fact_unit_id')
                     ->leftJoin('materials', 'materials.id', '=', 'invoice_items.material_id')
                     ->where('invoice_id', $id)->get();
+                // Старі чернетки зберігали одиницю упаковки в unit_id.
+                foreach ($rowData as $item) {
+                    if ($formData->status === 'draft' && $item->pack_unit_id === null) {
+                        $material = Material::find($item->material_id);
+                        $item->fact_unit_id = $material?->weightunit_id;
+                    }
+                }
                 if (count($rowData) == 0) {
                     return Inertia::render('Exceptions/NoFound', [
                         'message' => 'No data found'
                     ]);
                 }
-                $producerData = Producer::all();
+                $producerData = Supplier::all();
                 $customerData = $this->customerService->getEmploeeClinicFilialData($clinicId, $request->session()->get('filial_id'));
                 if ($formData->status === 'posted') {
                     $currencyData = Currency::all();
@@ -257,7 +248,7 @@ class IncomingInvoiceController extends Controller
                         }
                     }
                     $currencyData = Currency::where('id', '=', $formData->currency_id)->first();
-                    $producerData = Producer::where('id', '=', $formData->supplier_id)->first();
+                    $producerData = Supplier::where('id', '=', $formData->supplier_id)->first();
                     $taxData = Tax::where('id', '=', $formData->tax_id)->first();
                     return Inertia::render('InvoiceIncoming/View', [
                         'clinicData' => $clinicData,
@@ -300,26 +291,36 @@ class IncomingInvoiceController extends Controller
 
     public function view(Request $request, $id) {
         return $this->withClinicSchema($request, function($clinicId) use ($request, $id) {
-            if ($request->user()->can('invoice-incoming-edit')) {
+            if ($request->user()->canClinic('invoice-incoming-edit')) {
                 $clinicData = $request->user()->clinicByFilial($clinicId);
-                $storeData = $this->customerService->clinicStoresData($clinicId);
+                $storeData = Store::where('filial_id', $request->session()->get('filial_id'))->get();
 
                 $typeData = array();
                 $unitsData = Unit::all();
                 $storeName = '';
-                $formData = Invoice::find($id);
+                $formData = Invoice::query()
+                    ->where('document_type', 'income')
+                    ->where('filial_id', $request->session()->get('filial_id'))
+                    ->findOrFail($id);
 
                 $currencyData = Currency::all();
                 $taxData = Tax::all();;
-                $rowData = InvoiceItems::select('invoice_items.*', 'invoice_items.qty as quantity', 'materials.name as product')
+                $rowData = InvoiceItems::select('invoice_items.*', 'invoice_items.qty as quantity', 'materials.name as product', 'invoice_items.unit_id as fact_unit_id')
                     ->leftJoin('materials', 'materials.id', '=', 'invoice_items.material_id')
                     ->where('invoice_id', $id)->get();
+                // Старі чернетки зберігали одиницю упаковки в unit_id.
+                foreach ($rowData as $item) {
+                    if ($formData->status === 'draft' && $item->pack_unit_id === null) {
+                        $material = Material::find($item->material_id);
+                        $item->fact_unit_id = $material?->weightunit_id;
+                    }
+                }
                 if (count($rowData) == 0) {
                     return Inertia::render('Exceptions/NoFound', [
                         'message' => 'No data found'
                     ]);
                 }
-                $producerData = Producer::all();
+                $producerData = Supplier::all();
                 $customerData = $this->customerService->getEmploeeClinicFilialData($clinicId, $request->session()->get('filial_id'));
                 if ($formData->status === 'posted') {
                     $currencyData = Currency::all();
@@ -330,7 +331,7 @@ class IncomingInvoiceController extends Controller
                         }
                     }
                     $currencyData = Currency::where('id', '=', $formData->currency_id)->first();
-                    $producerData = Producer::where('id', '=', $formData->supplier_id)->first();
+                    $producerData = Supplier::where('id', '=', $formData->supplier_id)->first();
                     $taxData = Tax::where('id', '=', $formData->tax_id)->first();
                     return Inertia::render('InvoiceIncoming/View', [
                         'clinicData' => $clinicData,
@@ -377,7 +378,7 @@ class IncomingInvoiceController extends Controller
      */
     public function show(Request $request, $id) {
         //
-        if ($request->user()->can('invoice-incoming-view')) {
+        if ($request->user()->canClinic('invoice-incoming-view')) {
             $filial = ClinicFilial::find($id);
             return Inertia::render('Store/FilialView', [
                 'filialData' => $filial,
@@ -387,206 +388,301 @@ class IncomingInvoiceController extends Controller
         }
     }
 
-    /**
-     * Откатить проведенный счет
-     */
-    private function rollbackIncomingInvoice(int $invoiceId): void
-    {
-        DB::transaction(function () use ($invoiceId) {
-            // 1️⃣ ПОЛУЧАЕМ ДВИЖЕНИЯ
-            $movements = DB::table('store_movements')
-                ->where('document_type', 'invoice')
-                ->where('document_id', $invoiceId)
-                ->lockForUpdate()
-                ->get();
-
-            if ($movements->isEmpty()) {
-                throw new \Exception('Движения по счету не найдены');
-            }
-
-            // 2️⃣ ДЛЯ КАЖДОГО ДВИЖЕНИЯ
-            foreach ($movements as $move) {
-
-                // Откатываем баланс
-                DB::table('store_balances')
-                    ->where('store_id', $move->store_id)
-                    ->where('material_id', $move->material_id)
-                    ->update([
-                        'qty'        => DB::raw('qty - ' . (float) $move->qty),
-                        'fact_qty'   => DB::raw('fact_qty - ' . (float) $move->fact_qty),
-                        'uses_left'  => DB::raw('COALESCE(uses_left, 0) - COALESCE(' . ($move->uses ?? 0) . ', 0)'),
-                        'updated_at' => now()
-                    ]);
-            }
-
-            // 3️⃣ УДАЛЯЕМ БАТЧИ
-            DB::table('store_batches')
-                ->where('invoice_id', $invoiceId)
-                ->delete();
-
-            // 4️⃣ УДАЛЯЕМ ДВИЖЕНИЯ
-            DB::table('store_movements')
-                ->where('document_type', 'invoice')
-                ->where('document_id', $invoiceId)
-                ->delete();
-
-            // 5️⃣ ВОЗВРАЩАЕМ СТАТУС
-            DB::table('invoices')
-                ->where('id', $invoiceId)
-                ->update([
-                    'status'     => 'draft',
-                    'updated_at' => now(),
-                ]);
-
-        });
-    }
-
-    private function rollbackIncomingInvoiceOld(int $invoiceId): void
-    {
-        // 1️⃣ получаем движения
-        $movements = DB::table('store_movements')
-            ->where('document_type', 'invoice')
-            ->where('document_id', $invoiceId)
-            ->get();
-
-        foreach ($movements as $move) {
-
-            // 2️⃣ откатываем баланс
-            DB::table('store_balances')
-                ->where('store_id', $move->store_id)
-                ->where('material_id', $move->material_id)
-                ->update([
-                    'qty' => DB::raw('qty - ' . $move->fact_qty),
-                    'updated_at' => now()
-                ]);
-        }
-
-        // 3️⃣ удаляем партии
-        DB::table('store_batches')
-            ->where('invoice_id', $invoiceId)
-            ->delete();
-
-        // 4️⃣ удаляем движения
-        DB::table('store_movements')
-            ->where('document_type', 'invoice')
-            ->where('document_id', $invoiceId)
-            ->delete();
-
-        // 5️⃣ возвращаем статус
-        DB::table('invoices')
-            ->where('id', $invoiceId)
-            ->update([
-                'status'     => 'draft',
-                'updated_at' => now(),
-            ]);
-    }
-
-
     public function update(InvoiceUpdateRequest $request)
     {
-        return $this->withClinicSchema($request, function ($clinicId) use ($request) {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
 
-            if (!$request->user()->can('invoice-incoming-edit')) {
-                abort(403, 'No permission');
-            }
-            // Создаем или обновляем накладную
-            $invoice = $request->id ? Invoice::find($request->id) : new Invoice();
-            $invoice->fill($request->validated());
-            $invoice->invoice_number = $request->invoice_number;
-            $invoice->invoice_date = $request->invoice_date;
-            $invoice->status = $request->status; // draft / done
-            $invoice->type = 'income';
-            $invoice->document_type = 'income';
-            $invoice->tax_id = $request->tax_id;
-            $invoice->currency_id = $request->currency_id;
-            $invoice->ttn = $request->ttn;
-            $rate = CurrencyExchange::where('currency_id', $request->currency_id)
-                ->orderBy('rate_date', 'DESC')
-                ->first();
-            $invoice->currency_rate = $rate->rate_value ?? 1;
-            
-            // $invoice->payment_status = $request->payment_status ?? 'unpaid';
-            
-            $invoice->filial_id = $request->session()->get('filial_id') ?? 1; // использовать филиал из сессии
-            $invoice->total_amount = $request->total_amount ?? 0;
-
-            $invoice->save();
-            $invoiceId = $invoice->id;
-
-            // Если обновляем, удаляем старые позиции и движения
-            if ($request->id) {
-                DB::table('invoice_items')->where('invoice_id', $invoiceId)->delete();
-                DB::table('store_batches')->where('invoice_id', $invoiceId)->delete();
-                DB::table('store_movements')->where('document_id', $invoiceId)->where('document_type', 'iinv')->delete();
-            }
-
-            // $producer = Producer::find($request->supplier_id);
-            $storeId = $request->store_id;
-            $totalAmount = 0;
-            foreach ($request->rows as $row) {
-                $qty = $row['quantity'];      // количество в единицах материала
-                $factQty = $row['fact_qty'];  // фактический вес/объем
-                $pricePerUnit = $factQty ? $row['total'] / $factQty : 0;
-
-                // Создаем позицию накладной
-                $invoiceItem = new InvoiceItems();
-                $invoiceItem->invoice_id = $invoiceId;
-                $invoiceItem->material_id = $row['product_id'];
-                $invoiceItem->qty = $qty;
-                $invoiceItem->fact_qty = $factQty;
-                $invoiceItem->price = $row['price'];
-                $invoiceItem->total = $row['total'];
-                $invoiceItem->price_per_unit = $pricePerUnit;
-                $invoiceItem->unit_id = $row['unit_id'];
-                $invoiceItem->expiry_date = $row['expiry_date'];
-                $invoiceItem->save();
-
-                $totalAmount += $row['total'];
-
-            }
-
-            // Обновляем общую сумму накладной
-            // $invoice->total_amount = $totalAmount;
-            $vatRate = Tax::where('id', $request->tax_id)->value('rate') ?? 0;
-            $vatAmount = $totalAmount * $vatRate / 100;
-            $totalWithVat = $totalAmount + $vatAmount;
-            $invoice->net_amount = $totalAmount;
-            $invoice->total_tax = $vatAmount;
-            $invoice->total_amount = $totalWithVat;
-            $invoice->save();
-
-            if ($request->status === 'posted') {
-                $schema = "clinic_{$clinicId}";
-                DB::statement("SELECT core.post_invoice(?, ?)", [$schema, $invoiceId]);
-
-
-                // Получаем общую сумму накладной
-                $totalAmount = $invoice->total_amount;
-
-                // Создаём запись в supplier_movements для контрагента
-                DB::table("{$schema}.supplier_movements")->insert([
-                    'supplier_id'    => $request->supplier_id,
-                    'document_type'  => 'income',        // тип документа
-                    'document_id'    => $invoiceId,      // ID накладной
-                    'total_sum'      => $totalWithVat,    // сумма по накладной
-                    'net_sum'       => $invoice->net_amount,    // без НДС
-                    'tax_sum'       => $invoice->total_tax,    // сумма НДС
-                    'tax_type'       => $request->tax_id ?? 1,
-                    'currency_id'    => $request->currency_id ?? 1,
-                    'created_at'     => $invoice->invoice_date,
-                    'updated_at'     => now(),
+                $data = $request->validate([
+                    'id' => ['nullable', 'integer', 'min:1'],
+                    'invoice_number' => ['required', 'string', 'max:100'],
+                    'invoice_date' => ['required', 'date'],
+                    'supplier_id' => ['required', 'integer', 'min:1'],
+                    'customer_id' => ['required', 'integer', 'min:1'],
+                    'store_id' => ['required', 'integer', 'min:1'],
+                    'currency_id' => ['required', 'integer', 'min:1'],
+                    'tax_id' => ['required', 'integer', 'min:1'],
+                    'status' => ['required', 'in:draft,posted'],
+                    'ttn' => ['nullable', 'string', 'max:100'],
+                    'rows' => ['required', 'array', 'min:1'],
+                    'rows.*.product_id' => ['required', 'integer', 'min:1'],
+                    'rows.*.unit_id' => ['required', 'integer', 'min:1'],
+                    'rows.*.fact_unit_id' => ['required', 'integer', 'min:1'],
+                    'rows.*.quantity' => ['required', 'numeric', 'gt:0', 'max:99999999.9999', 'decimal:0,4'],
+                    'rows.*.fact_qty' => ['required', 'numeric', 'gt:0', 'max:99999999.9999', 'decimal:0,4'],
+                    'rows.*.price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
+                    'rows.*.expiry_date' => ['nullable', 'date'],
                 ]);
-            }
 
-            return redirect()->route('invoice.incoming.index');
-        });
+                $filialId = (int) $request->session()->get('filial_id');
+                $schema = 'clinic_' . (int) $clinicId;
+
+                abort_unless($filialId > 0, 403, 'Filial not selected');
+
+                $permission = !empty($data['id'])
+                    ? 'invoice-incoming-edit'
+                    : 'invoice-incoming-create';
+
+                abort_unless(
+                    $request->user()->canClinic($permission),
+                    403,
+                    'No permission'
+                );
+
+                return DB::transaction(function () use (
+                    $data,
+                    $filialId,
+                    $schema
+                ) {
+
+                    // -----------------------------------------
+                    // 1. Проверяем существующий документ
+                    // -----------------------------------------
+
+                    if (!empty($data['id'])) {
+
+                        $invoice = Invoice::query()
+                            ->where('document_type', 'income')
+                            ->where('filial_id', $filialId)
+                            ->lockForUpdate()
+                            ->findOrFail($data['id']);
+
+                        abort_unless(
+                            $invoice->status === 'draft',
+                            409,
+                            'Проведену накладну не можна змінювати.'
+                        );
+
+                        $hasBatches = DB::table('store_batches')
+                            ->where('invoice_id', $invoice->id)
+                            ->exists();
+
+                        abort_if(
+                            $hasBatches,
+                            409,
+                            'Накладна вже має складські партії.'
+                        );
+
+                    } else {
+                        $invoice = new Invoice();
+                    }
+
+                    // -----------------------------------------
+                    // 2. Проверяем склад и справочники
+                    // -----------------------------------------
+
+                    $store = Store::query()
+                        ->where('filial_id', $filialId)
+                        ->findOrFail($data['store_id']);
+
+                    Supplier::findOrFail($data['supplier_id']);
+                    Currency::findOrFail($data['currency_id']);
+
+                    $tax = Tax::findOrFail($data['tax_id']);
+
+                    // -----------------------------------------
+                    // 3. Сохраняем шапку документа
+                    // -----------------------------------------
+
+                    $invoice->invoice_number = $data['invoice_number'];
+                    $invoice->invoice_date = $data['invoice_date'];
+
+                    $invoice->supplier_id = $data['supplier_id'];
+                    $invoice->customer_id = $data['customer_id'];
+                    $invoice->store_id = $store->id;
+
+                    $invoice->filial_id = $filialId;
+
+                    $invoice->type = 'income';
+                    $invoice->document_type = 'income';
+
+                    // До завершения всех операций — черновик
+                    $invoice->status = 'draft';
+
+                    $invoice->tax_id = $data['tax_id'];
+                    $invoice->currency_id = $data['currency_id'];
+                    $invoice->ttn = $data['ttn'] ?? null;
+
+                    $rate = CurrencyExchange::query()
+                        ->where('currency_id', $data['currency_id'])
+                        ->whereDate('rate_date', '<=', $data['invoice_date'])
+                        ->orderByDesc('rate_date')
+                        ->first();
+
+                    $invoice->currency_rate = $rate->rate_value ?? 1;
+
+                    $invoice->total_amount = 0;
+
+                    $invoice->save();
+
+                    $invoiceId = $invoice->id;
+
+                    // -----------------------------------------
+                    // 4. Удаляем только позиции черновика
+                    // -----------------------------------------
+
+                    DB::table('invoice_items')
+                        ->where('invoice_id', $invoiceId)
+                        ->delete();
+
+                    // Никаких удалений store_batches,
+                    // store_movements или store_balances!
+
+                    // -----------------------------------------
+                    // 5. Сохраняем позиции
+                    // -----------------------------------------
+
+                    $totalAmount = 0;
+
+                    foreach ($data['rows'] as $rowIndex => $row) {
+
+                        $material = Material::findOrFail($row['product_id']);
+                        Unit::findOrFail($row['unit_id']);
+                        Unit::findOrFail($row['fact_unit_id']);
+
+                        if ((int) $material->weightunit_id !== (int) $row['fact_unit_id']) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "rows.{$rowIndex}.fact_unit_id" => 'Одиниця фактичної кількості має відповідати довіднику матеріалу.',
+                            ]);
+                        }
+
+                        $qty = $row['quantity'];
+                        $factQty = $row['fact_qty'];
+                        $price = round($row['price'], 2);
+
+                        // Закупівельна вартість усієї позиції
+                        $rowTotal = $price;
+
+                        // Цена за фактическую единицу расхода
+                        $pricePerUnit = round(
+                            $rowTotal / $factQty,
+                            4
+                        );
+
+                        $invoiceItem = new InvoiceItems();
+
+                        $invoiceItem->invoice_id = $invoiceId;
+                        $invoiceItem->material_id = $row['product_id'];
+
+                        $invoiceItem->qty = $qty;
+                        $invoiceItem->fact_qty = $factQty;
+
+                        $invoiceItem->price = $price;
+                        $invoiceItem->total = $rowTotal;
+                        $invoiceItem->price_per_unit = $pricePerUnit;
+
+                        $invoiceItem->pack_unit_id = $row['unit_id'];
+                        $invoiceItem->unit_id = $row['fact_unit_id'];
+                        // Фасовка є довідковою, а не фактично отриманою кількістю.
+                        $invoiceItem->pack_qty = (int) $material->unit_id === (int) $row['unit_id']
+                            ? $material->weight
+                            : null;
+                        $invoiceItem->expiry_date =
+                            $row['expiry_date'] ?? null;
+
+                        $invoiceItem->save();
+
+                        $totalAmount += $rowTotal;
+                    }
+
+                    // -----------------------------------------
+                    // 6. Рассчитываем суммы на сервере
+                    // -----------------------------------------
+
+                    $totalAmount = round($totalAmount, 2);
+
+                    $vatRate = $tax->rate ?? 0;
+
+                    $vatAmount = round(
+                        $totalAmount * $vatRate / 100,
+                        2
+                    );
+
+                    $totalWithVat = round(
+                        $totalAmount + $vatAmount,
+                        2
+                    );
+
+                    $invoice->net_amount = $totalAmount;
+                    $invoice->total_tax = $vatAmount;
+                    $invoice->total_amount = $totalWithVat;
+
+                    $invoice->save();
+
+                    // -----------------------------------------
+                    // 7. Проведение документа
+                    // -----------------------------------------
+
+                    if ($data['status'] === 'posted') {
+
+                        // Защита от повторной финансовой записи
+                        $hasSupplierMovement = DB::table('supplier_movements')
+                            ->where('document_type', 'income')
+                            ->where('document_id', $invoiceId)
+                            ->exists();
+
+                        abort_if(
+                            $hasSupplierMovement,
+                            409,
+                            'Накладна вже має фінансові проводки.'
+                        );
+
+                        // Создание партий и складских движений
+                        DB::statement(
+                            'SELECT core.post_invoice(?, ?)',
+                            [$schema, $invoiceId]
+                        );
+
+                        // Задолженность поставщику
+                        DB::table('supplier_movements')->insert([
+                            'supplier_id' => $invoice->supplier_id,
+                            'document_type' => 'income',
+                            'document_id' => $invoiceId,
+
+                            'total_sum' => $totalWithVat,
+                            'net_sum' => $totalAmount,
+                            'tax_sum' => $vatAmount,
+
+                            'tax_type' => $invoice->tax_id,
+                            'currency_id' => $invoice->currency_id,
+
+                            'created_at' => $invoice->invoice_date,
+                            'updated_at' => now(),
+                        ]);
+
+                        // Статус меняем только после успешных операций
+                        $invoice->status = 'posted';
+                        $invoice->save();
+                    }
+
+                    return redirect()->route('invoice.incoming.index');
+
+                });
+            }
+        );
     }
+
 
     public function payment(Request $request)
     {
         return $this->withClinicSchema($request, function ($clinicId) use ($request) {
             $schema = "clinic_{$clinicId}";
-            $invoice = Invoice::find($request->invoiceId);
+            abort_unless($request->user()->canClinic('invoice-incoming-edit'), 403);
+            $request->validate([
+                'invoiceId' => ['required', 'integer', 'min:1'],
+                'amount' => ['required', 'numeric', 'gt:0'],
+                'currency_rate' => ['nullable', 'numeric', 'gt:0'],
+                'currency_id' => ['required', 'integer', 'min:1'],
+                'paymentMethodId' => ['required', 'integer', 'min:1'],
+            ]);
+            $invoice = Invoice::query()
+                ->where('document_type', 'income')
+                ->where('filial_id', $request->session()->get('filial_id'))
+                ->where('status', 'posted')
+                ->findOrFail($request->invoiceId);
+            abort_unless(DB::table('payment_methods')->where('id', $request->paymentMethodId)
+                ->where('currency_id', $request->currency_id)->exists(), 422, 'Invalid payment account');
 
             $amountInput = (float) $request->amount; // Сумма в валюте оплаты
             $currencyRate = (float) $request->currency_rate ?: 1.0; // Курс (если пустой/нулевой, то 1)
@@ -615,12 +711,12 @@ class IncomingInvoiceController extends Controller
                 // 2. Создание документа оттока денег
                 $moneyOutId = DB::table("{$schema}.money_out")->insertGetId([
                     'document_number' => $invoice->invoice_number,
-                    'document_date'   => $invoice->invoice_date,
+                    'document_date'   => now(),
                     'status'          => 'posted',
                     'filial_id'       => $invoice->filial_id,
                     'account_id'      => $request->paymentMethodId,
                     'customer_id'     => $request->user()->id,
-                    'currency_id'     => $invoice->currency_id,
+                    'currency_id'     => $request->currency_id,
                     'amount'          => $amountInput,
                     'payed_document'  => 'invoice',
                     'payed_document_id' => $invoice->id,
@@ -638,37 +734,9 @@ class IncomingInvoiceController extends Controller
                     -1
                 ]);
             });
-            
+
             return redirect()->back();
         });
-    }
-
-    protected function updateStoreBalancesAndMaterials(int $storeId, int $invoiceId)
-    {
-        // 1. Обновляем остатки партий (они уже правильные после прихода)
-        $batches = DB::table('store_batches')
-            ->select('material_id',
-                DB::raw('SUM(qty_left) as qty'),
-                DB::raw('SUM(fact_qty_left) as fact_qty')
-            )
-            ->where('store_id', $storeId)
-            ->groupBy('material_id')
-            ->get();
-
-        // 2. Обновляем store_balances (кеш остатков)
-        foreach ($batches as $batch) {
-            DB::table('store_balances')->updateOrInsert(
-                [
-                    'store_id' => $storeId,
-                    'material_id' => $batch->material_id
-                ],
-                [
-                    'qty' => $batch->qty,
-                    'created_at' => now(),
-                    'updated_at' => now()
-                ]
-            );
-        }
     }
 
     /**

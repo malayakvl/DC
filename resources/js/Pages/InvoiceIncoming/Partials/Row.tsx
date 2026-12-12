@@ -1,6 +1,6 @@
 import React, { useEffect, useState, forwardRef, useImperativeHandle } from 'react';
 import { useAppDispatch, useAppSelector } from '@/hooks';
-import { emptyMaterialsAutocompleteAction, findServiceMaterialCalcAction } from '@/Redux/Material';
+import { emptyMaterialsAutocompleteAction, findMaterialAction } from '@/Redux/Material';
 import { setInvoiceItems, setShowTableError } from '@/Redux/Incominginvoice';
 import { invoiceTaxSelector } from '@/Redux/Incominginvoice/selectors';
 import { searchResultMaterialsSelector } from '@/Redux/Material/selectors';
@@ -9,206 +9,164 @@ export interface AddDynamicInputFieldsRef {
   addRow: () => void;
 }
 
-// eslint-disable-next-line react/display-name
+const emptyRow = () => ({
+  product_id: '',
+  product: '',
+  unit_id: '',
+  fact_unit_id: '',
+  quantity: '',
+  pack_qty: '',
+  fact_qty: '',
+  price: '',
+  total: 0,
+  tax_amount: 0,
+  expiry_date: '',
+});
+
+const calculateRowValues = (row: any, taxRate: number) => {
+  const price = Number(row.price);
+  const cents = Number.isFinite(price) ? Math.round((price + Number.EPSILON) * 100) : 0;
+  return { ...row, total: cents / 100, tax_amount: Math.round((cents * taxRate) / 100) / 100 };
+};
+
 const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  ({ formRowData = null, lastRow = null, unitsData, msg }, ref) => {
+  ({ formRowData = null, unitsData, msg }, ref) => {
     const dispatch = useAppDispatch();
-    const serchResults = useAppSelector(searchResultMaterialsSelector);
+    const searchResults = useAppSelector(searchResultMaterialsSelector);
     const documentTax = useAppSelector(invoiceTaxSelector);
+    const taxRate = Number(documentTax?.split('_')[1]) || 0;
+    const [activeRow, setActiveRow] = useState<number | null>(null);
+    const [inputs, setInputs] = useState<any[]>(() =>
+      (formRowData?.length ? formRowData : [emptyRow()]).map((row: any) => ({
+        ...emptyRow(),
+        ...row,
+        product_id: row.product_id || row.material_id || '',
+        unit_id: row.pack_unit_id ?? row.unit_id ?? '',
+        fact_unit_id: row.fact_unit_id ?? (row.pack_unit_id != null ? row.unit_id : '') ?? '',
+        quantity: row.quantity ?? row.qty ?? '',
+        expiry_date: row.expiry_date ? String(row.expiry_date).slice(0, 10) : '',
+      }))
+    );
 
-    // Инициализируем стейт один раз (или дефолтной пустой строкой)
-    const [inputs, setInputs] = useState(() => {
-      if (formRowData && formRowData.length > 0) {
-        return formRowData;
-      }
-      return [
-        {
-          product_id: '',
-          product: '',
-          unit_id: '',
-          quantity: 1,
-          pack_qty: 1,
-          fact_qty: 1,
-          price: 0,
-          mark_up: 0,
-          tax_amount: 0,
-          total: 0,
-          expiry_date: '',
-        },
-      ];
-    });
-    const [, setHideFields] = useState(false);
-    const [numRow, setNumRow] = useState(0);
-    const [, setTaxPercent] = useState(0);
+    // Redux отримує актуальні рядки, включно з початковими даними чернетки.
+    useEffect(() => {
+      dispatch(setInvoiceItems(inputs.map((row) => calculateRowValues(row, taxRate))));
+    }, [dispatch, inputs, taxRate]);
 
-    // Универсальная функция пересчета суммы и налога для строки
-    const calculateRowValuesOld = (row: any, taxRate: any) => {
-      const qty = parseFloat(row.quantity) || 0; // количество упаковок
-      const price = parseFloat(row.price) || 0; // цена за упаковку
+    useEffect(() => {
+      dispatch(emptyMaterialsAutocompleteAction());
+    }, [dispatch]);
 
-      // Считаем сумму: количество упаковок * цену упаковки
-      const total = qty * price;
-
-      row.total = parseFloat(total.toFixed(2));
-      row.tax_amount = taxRate ? parseFloat(((total * taxRate) / 100).toFixed(2)) : 0;
-      return row;
-    };
-    const calculateRowValues = (row: any, taxRate: any) => {
-      const qty = parseFloat(row.quantity) || 1; // количество упаковок
-      const price = parseFloat(row.price) || 0; // цена за упаковку
-      const factQty = parseFloat(row.fact_qty) || 0; // фактическое количество
-      const packQty = parseFloat(row.pack_qty) || factQty || 1; // базовая фасовка из справочника
-
-      // Считаем коэффициент пропорции (сколько реально пришло по сравнению с базовой фасовкой)
-      // Умножаем на количество упаковок (qty)
-      const ratio = (factQty / packQty) * qty;
-
-      // Итоговая сумма зависит от базовой цены упаковки с учетом факта
-      const total = price * ratio;
-
-      row.total = parseFloat(total.toFixed(2));
-      row.tax_amount = taxRate ? parseFloat(((total * taxRate) / 100).toFixed(2)) : 0;
-      return row;
-    };
+    const unitName = (id: any) => unitsData?.find((unit: any) => String(unit.id) === String(id))?.name ?? '';
 
     const handleAddInput = () => {
+      setActiveRow(null);
+      dispatch(emptyMaterialsAutocompleteAction());
       dispatch(setShowTableError(false));
-      const newInputs = [
-        ...inputs,
-        {
-          product_id: '',
-          product: '',
-          unit_id: '',
-          quantity: 1,
-          pack_qty: 1,
-          fact_qty: 1,
-          price: 0,
-          mark_up: 0,
-          tax_amount: 0,
-          total: 0,
-          expiry_date: '', // Добавлено поле для новых строк
-        },
-      ];
-      setInputs(newInputs);
-      dispatch(setInvoiceItems(newInputs));
+      setInputs((previous) => [...previous, emptyRow()]);
     };
 
-    useImperativeHandle(ref, () => ({
-      addRow: handleAddInput,
-    }));
+    useImperativeHandle(ref, () => ({ addRow: handleAddInput }));
 
-    const handleChange = (event: any, index: any, customName = null, customValue = null) => {
+    const handleChange = (
+      event: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
+      index: number
+    ) => {
+      const { name, value } = event.target;
+      const numeric = ['quantity', 'fact_qty', 'price'].includes(name);
+      const nextValue = numeric ? value.replace(',', '.') : value;
+      if (numeric && !/^\d*(\.\d*)?$/.test(nextValue)) return;
       dispatch(setShowTableError(false));
-      const name = customName || event.target.name;
-      const value = customValue !== null ? customValue : event.target.value;
-
-      const onChangeValue = inputs.map((item: any, i: any) => (i === index ? { ...item } : item));
-      onChangeValue[index][name] = value;
-      setNumRow(index);
-
       if (name === 'product') {
-        if (value.length > 2) {
-          dispatch(findServiceMaterialCalcAction(value));
-        } else {
-          dispatch(emptyMaterialsAutocompleteAction());
-          setHideFields(false);
-        }
+        setActiveRow(index);
+        dispatch(emptyMaterialsAutocompleteAction());
+        if (value.trim().length > 2) dispatch(findMaterialAction(value.trim()));
       }
-
-      const taxData = documentTax ? documentTax.split('_') : [0, 0];
-      const taxRate = taxData[1] ? parseFloat(taxData[1]) : 0;
-
-      onChangeValue[index] = calculateRowValues(onChangeValue[index], taxRate);
-
-      setInputs(onChangeValue);
-      dispatch(setInvoiceItems(onChangeValue));
+      setInputs((previous) =>
+        previous.map((row, i) =>
+          i !== index
+            ? row
+            : {
+              ...row,
+              [name]: nextValue,
+              ...(name === 'product' ? { product_id: '', unit_id: '', fact_unit_id: '', pack_qty: '' } : {}),
+            }
+        )
+      );
     };
 
-    const handleQuantityChange = (index: any, delta: any) => {
-      const onChangeValue = inputs.map((item: any, i: any) => (i === index ? { ...item } : item));
-      const row = onChangeValue[index];
-      const currentQty = parseFloat(row.quantity) || 0;
-      const newQty = Math.max(0.01, currentQty + delta);
-      row.quantity = newQty.toFixed(2);
-
-      const taxData = documentTax ? documentTax.split('_') : [0, 0];
-      const taxRate = taxData[1] ? parseFloat(taxData[1]) : 0;
-
-      onChangeValue[index] = calculateRowValues(row, taxRate);
-      setInputs(onChangeValue);
-      dispatch(setInvoiceItems(onChangeValue));
+    const handleQuantityChange = (index: number, delta: number) => {
+      dispatch(setShowTableError(false));
+      setInputs((previous) =>
+        previous.map((row, i) =>
+          i !== index
+            ? row
+            : {
+              ...row,
+              quantity: String(
+                Math.max(0.0001, Number(((Number(row.quantity) || 0) + delta).toFixed(4)))
+              ),
+            }
+        )
+      );
     };
 
-    const handleDeleteInput = (index: any) => {
-      const newArray = inputs.filter((_: any, i: any) => i !== index);
-      setInputs(newArray);
-      dispatch(setInvoiceItems(newArray));
+    const handleDeleteInput = (index: number) => {
+      setActiveRow(null);
+      dispatch(emptyMaterialsAutocompleteAction());
+      dispatch(setShowTableError(false));
+      setInputs((previous) => previous.filter((_, i) => i !== index));
     };
-
-    // Слушаем изменение налога в шапке документа и пересчитываем все строки
-    useEffect(() => {
-      const taxData = documentTax ? documentTax.split('_') : [0, 0];
-      const taxRate = taxData[1] ? parseFloat(taxData[1]) : 0;
-      setTaxPercent(taxRate);
-
-      if (inputs && inputs.length > 0) {
-        const updatedInputs = inputs.map((item: any) => {
-          const rowCopy = { ...item };
-          return calculateRowValues(rowCopy, taxRate);
-        });
-        setInputs(updatedInputs);
-        dispatch(setInvoiceItems(updatedInputs));
-      }
-    }, [documentTax]);
 
     const renderSearchProducerResult = (index: any) => {
-      if (serchResults.length > 0 && numRow === index) {
+      if (searchResults.length > 0 && activeRow === index) {
         return (
           <div className="absolute left-0 right-0 z-50 mt-1 bg-white border border-slate-200 rounded-xl shadow-lg max-h-60 overflow-y-auto">
             <ul className="py-1">
-              {serchResults.map((_res: any) => (
+              {searchResults.map((_res: any) => (
                 <li
                   key={_res.id}
                   className="px-4 py-2 text-xs text-slate-700 hover:bg-teal-50 hover:text-teal-900 cursor-pointer transition-colors flex justify-between items-center"
                   onMouseDown={(e) => {
                     e.preventDefault(); // Предотвращаем потерю фокуса до клика
 
-                    // Сначала гасим автокомплит в Redux, чтобы список пропал корректно
                     dispatch(emptyMaterialsAutocompleteAction());
-                    setHideFields(true);
-
-                    const basePrice = parseFloat(_res.price || _res.price_per_unit || 0);
-                    const quantity = 1;
-                    const taxData = documentTax ? documentTax.split('_') : [0, 0];
-                    const taxRate = taxData[1] ? parseFloat(taxData[1]) : 0;
-
-                    const onChangeValue = inputs.map((item: any, i: any) =>
-                      i === index ? { ...item } : item
+                    setActiveRow(null);
+                    const weight = Number(_res.weight);
+                    const factQty = Number.isFinite(weight) && weight > 0 ? weight : 1;
+                    const rawPrice = _res.price;
+                    const purchasePrice =
+                      rawPrice == null || rawPrice === ''
+                        ? ''
+                        : Number.isFinite(Number(rawPrice)) && Number(rawPrice) >= 0
+                          ? Number(rawPrice).toFixed(2)
+                          : '';
+                    const updated = inputs.map((item: any, i: number) =>
+                      i === index
+                        ? calculateRowValues(
+                          {
+                            ...item,
+                            product: _res.name,
+                            product_id: _res.id,
+                            unit_id: _res.unit_id ?? '',
+                            fact_unit_id: _res.weightunit_id ?? '',
+                            pack_qty: _res.weight ?? '',
+                            quantity: '1',
+                            fact_qty: String(factQty),
+                            price: purchasePrice,
+                            expiry_date: '',
+                          },
+                          taxRate
+                        )
+                        : item
                     );
-                    onChangeValue[index].product = _res.name;
-                    onChangeValue[index].product_id = _res.id;
-                    onChangeValue[index].price = parseFloat(basePrice.toFixed(2));
-                    onChangeValue[index].unit_id = _res.unit_id;
-                    onChangeValue[index].pack_qty = parseFloat(
-                      _res.weight ? _res.weight : 1
-                    ).toFixed(2);
-                    onChangeValue[index].fact_qty = parseFloat(
-                      _res.weight ? _res.weight : 1
-                    ).toFixed(2);
-                    onChangeValue[index].quantity = quantity;
-                    // Оставляем expiry_date как было или дефолтным
-
-                    onChangeValue[index] = calculateRowValues(onChangeValue[index], taxRate);
-
-                    setInputs(onChangeValue);
-                    dispatch(setInvoiceItems(onChangeValue));
+                    setInputs(updated);
+                    dispatch(setShowTableError(false));
                   }}
                 >
                   <span className="font-medium">{_res.name}</span>
                   <span className="text-slate-400 text-[10px] ml-2">
-                    {msg.get('invoice_incoming.provider')} {_res.producer_name} —{' '}
-                    {parseFloat(_res.price || 0).toFixed(2)} ₴
+                    {msg.get('invoice_incoming.provider')} {_res.producer_name}
                   </span>
                 </li>
               ))}
@@ -235,9 +193,15 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
                   type="text"
                   placeholder="Почніть введення матеріалу..."
                   value={item.product || ''}
+                  onBlur={() => setActiveRow(null)}
                   onChange={(event) => handleChange(event, index)}
                 />
-                {numRow === index && renderSearchProducerResult(index)}
+                {activeRow === index && renderSearchProducerResult(index)}
+                {Number(item.pack_qty) > 0 && (
+                  <span className="text-[10px] text-slate-400">
+                    Фасовка за довідником: {item.pack_qty} {unitName(item.fact_unit_id)} / {unitName(item.unit_id)}
+                  </span>
+                )}
               </div>
             </td>
 
@@ -254,9 +218,10 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
                   </button>
                   <input
                     name="quantity"
+                    inputMode="decimal"
                     className="w-14 text-center bg-transparent font-bold border-0 text-slate-900 text-xs focus:outline-none"
                     type="text"
-                    value={item.quantity || ''}
+                    value={item.quantity ?? ''}
                     onChange={(event) => handleChange(event, index)}
                   />
                   <button
@@ -287,15 +252,22 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
               </select>
             </td>
 
-            {/* Фактична кількість / Фасовка */}
+            {/* Фактична кількість */}
             <td className="py-3 px-3 text-center align-top pt-3">
-              <input
-                className="w-20 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white"
-                name="fact_qty"
-                type="text"
-                value={item.fact_qty || ''}
-                onChange={(event) => handleChange(event, index)}
-              />
+              <div className="flex items-center justify-center gap-1">
+                <input
+                  className="w-20 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white"
+                  name="fact_qty"
+                  inputMode="decimal"
+                  title="Загальна фактична кількість отриманого матеріалу"
+                  type="text"
+                  value={item.fact_qty ?? ''}
+                  onChange={(event) => handleChange(event, index)}
+                />
+                <span className="text-xs font-semibold text-slate-500 whitespace-nowrap">
+                {unitName(item.fact_unit_id) || (item.product_id ? 'Не задано' : '')}
+              </span>
+              </div>
             </td>
 
             {/* Термін придатності (Expiry Date) */}
@@ -309,13 +281,15 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
               />
             </td>
 
-            {/* Ціна за одиницю (Чиста закупка) */}
+            {/* Закупівельна вартість усієї позиції */}
             <td className="py-3 px-3 text-center align-top pt-3">
               <input
                 className="w-24 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white"
                 name="price"
+                inputMode="decimal"
+                title="Закупівельна вартість усієї позиції"
                 type="text"
-                value={item.price || ''}
+                value={item.price ?? ''}
                 onChange={(event) => handleChange(event, index)}
               />
             </td>
@@ -326,7 +300,7 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
                 className="w-28 px-3 py-2 rounded-xl bg-teal-50/50 border border-teal-100 text-center text-xs font-bold text-teal-800 focus:outline-none"
                 name="total"
                 type="text"
-                value={item.total || ''}
+                value={item.price === '' ? '' : calculateRowValues(item, taxRate).total.toFixed(2)}
                 readOnly
               />
             </td>

@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Clinic;
-use App\Models\ClinicFilial;
 use App\Models\Material;
 use App\Models\MaterialCategories;
 use App\Models\Producer;
-use App\Models\Store;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\Size;
@@ -15,8 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
-use DateTime;
-use Exception;
 use App\Services\AuditLogService;
 use App\Services\ClinicSchemaService;
 use App\Services\UploadService;
@@ -268,184 +263,6 @@ class MaterialController extends Controller
         });
     }
 
-
-    public function storeReport(Request $request) {
-        if ($request->user()->can('store-edit')) {
-            $stores = collect(); // Initialize as empty collection
-            if ($request->user()->roles[0]->name != 'Admin') {
-                // Get store for filial user
-                $filialId = $request->session()->get('filial_id');
-                $filialData = ClinicFilial::where('id', '=', $filialId)->first();
-                if ($filialData) {
-                    $stores = Store::where('filial_id', '=', $filialData->id)->get();
-                }
-            } else {
-                // Get all stores for admin/clinic user
-                $clinicData = Clinic::where('user_id', '=', $request->user()->id)->first();
-                if ($clinicData) {
-                    $stores = Store::where('clinic_id', '=', $clinicData->id)->get();
-                }
-            }
-            
-            // If there are stores available, automatically select the first one
-            $firstStoreId = null;
-            if ($stores->count() > 0) {
-                $firstStoreId = $stores->first()->id;
-            }
-            
-            // Generate initial report data using the PostgreSQL function for current date and all stores
-            $currentDate = date('Y-m-d');
-            $initialReportData = [];
-            
-            if ($stores->count() > 0) {
-                // Get report data for all stores on current date
-                $results = DB::select('SELECT * FROM calculate_store_balance(NULL, ?, ?, NULL)', [
-                    $currentDate, // date_from
-                    $currentDate  // date_to
-                ]);
-                
-                // Transform results to the expected format
-                foreach ($results as $result) {
-                    $productId = $result->product_id;
-                    
-                    // Initialize the product in balanceData if it doesn't exist
-                    if (!isset($initialReportData[$productId])) {
-                        $initialReportData[$productId] = [
-                            'startPeriod' => [
-                                'product_id' => (int)$result->product_id,
-                                'product_name' => $result->product_name,
-                                'balance_quantity' => (float)$result->beginning_balance_qty,
-                                'balance_fact_quantity' => (float)$result->beginning_balance_fact_qty
-                            ],
-                            'movement' => []
-                        ];
-                    }
-                    
-                    // Add movement data if there are movements
-                    if ($result->movements) {
-                        $movements = json_decode($result->movements, true);
-                        if (is_array($movements)) {
-                            foreach ($movements as $movement) {
-                                $initialReportData[$productId]['movement'][] = [
-                                    'total_quantity' => (float)(($movement['incoming_qty'] ?? 0) - ($movement['outgoing_qty'] ?? 0)),
-                                    'total_fact_dt' => (float)(($movement['incoming_fact_qty'] ?? 0) - ($movement['outgoing_fact_qty'] ?? 0)),
-                                    'unit_name' => '', // Not available in current data
-                                    'producer_name' => '', // Not available in current data
-                                    'document_type' => $movement['document_type'] ?? '',
-                                    'invoice_number' => $movement['operation_number'] ?? '',
-                                    'operation_date' => $movement['operation_date'] ?? ''
-                                ];
-                            }
-                        }
-                    }
-                }
-            }
-            return Inertia::render('Material/Report', [
-                'storesData' => $stores,
-                'firstStoreId' => $firstStoreId, // Pass the first store ID to auto-select
-                'initialReportData' => $initialReportData // Pass initial report data
-            ]);
-        }
-        
-        // Return an error response if user doesn't have permission
-        return response()->json([
-            'error' => 'Unauthorized action.'
-        ], 403);
-    }
-
-    public function generateStoreReportData(Request $request) {
-        if ($request->user()->can('store-edit')) {
-            $clinicData = Clinic::where('user_id', '=', $request->user()->id)->first();
-            $storeId = $request->get('storeId');
-            
-            // Handle date parsing with error checking
-            try {
-                $reportDateFrom = $request->get('reportFromDate');
-                $reportDateTo = $request->get('reportToDate');
-                
-                // If dates are not provided, use current date
-                if (!$reportDateFrom || !$reportDateTo) {
-                    $reportDateFrom = date('Y-m-d');
-                    $reportDateTo = date('Y-m-d');
-                }
-                
-                $dateFrom = new DateTime($reportDateFrom);
-                $formattedFromDate = $dateFrom->format('Y-m-d');
-                
-                $dateTo = new DateTime($reportDateTo);
-                $formattedToDate = $dateTo->format('Y-m-d');
-            } catch (Exception $e) {
-                // If date parsing fails, use today's date
-                $formattedFromDate = date('Y-m-d');
-                $formattedToDate = date('Y-m-d');
-            }
-
-            // Use the PostgreSQL function to calculate store balances
-            // If no store is selected, we pass NULL to get all stores
-            if ($storeId) {
-                $results = DB::select('SELECT * FROM calculate_store_balance(?, ?, ?, NULL)', [
-                    $storeId, // store_id
-                    $formattedFromDate, // date_from
-                    $formattedToDate // date_to
-                ]);
-            } else {
-                // Get all stores
-                $results = DB::select('SELECT * FROM calculate_store_balance(NULL, ?, ?, NULL)', [
-                    $formattedFromDate, // date_from
-                    $formattedToDate // date_to
-                ]);
-            }
-
-            // Transform the results into the expected format
-            $balanceData = [];
-            foreach ($results as $result) {
-                $productId = $result->product_id;
-                
-                // Initialize the product in balanceData if it doesn't exist
-                if (!isset($balanceData[$productId])) {
-                    $balanceData[$productId] = [
-                        'startPeriod' => [
-                            'product_id' => (int)$productId,
-                            'product_name' => $result->product_name,
-                            'balance_quantity' => (float)$result->beginning_balance_qty,
-                            'balance_fact_quantity' => (float)$result->beginning_balance_fact_qty
-                        ],
-                        'movement' => []
-                    ];
-                }
-                
-                // Add movements
-                $movements = json_decode($result->movements, true);
-                if (is_array($movements)) {
-                    foreach ($movements as $movement) {
-                        $balanceData[$productId]['movement'][] = [
-                            'total_quantity' => (float)(($movement['incoming_qty'] ?? 0) - ($movement['outgoing_qty'] ?? 0)),
-                            'total_fact_dt' => (float)(($movement['incoming_fact_qty'] ?? 0) - ($movement['outgoing_fact_qty'] ?? 0)),
-                            'unit_name' => '', // Not available in current data
-                            'producer_name' => '', // Not available in current data
-                            'document_type' => $movement['document_type'] ?? '',
-                            'invoice_number' => $movement['operation_number'] ?? '',
-                            'operation_date' => $movement['operation_date'] ?? ''
-                        ];
-                    }
-                }
-            }
-
-            return response()->json([
-                'results' => $balanceData,
-                'clinicData' => $clinicData,
-                'dates' => [
-                    'from' => $formattedFromDate,
-                    'to' => $formattedToDate
-                ]
-            ]);
-        }
-        
-        // Return an error response if user doesn't have permission
-        return response()->json([
-            'error' => 'Unauthorized action.'
-        ], 403);
-    }
 
     public function generateCategories($categories, &$arrCat, $level) {
         foreach ($categories as $category) {

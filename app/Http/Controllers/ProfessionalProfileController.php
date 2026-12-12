@@ -60,7 +60,6 @@ class ProfessionalProfileController extends Controller
         $invitationData = $this->invitationService->getForUser($user);
         $clinics = $this->clinicService->getForUser($user);
 
-
         return Inertia::render('ProfessionalProfile/Index', [
             'profile' => $profile,
             'invitations' => $invitationData['invitations'],
