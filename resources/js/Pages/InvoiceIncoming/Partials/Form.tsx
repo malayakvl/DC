@@ -8,6 +8,7 @@ import lngInvoiceIncoming from '../../../Lang/InvoiceIncoming/translation';
 import InputText from '../../../Components/Form/InputText';
 import InputSelect from '../../../Components/Form/InputSelect';
 import AddDynamicInputFields, { AddDynamicInputFieldsRef } from './Row';
+import { allocateKitCost, type KitItem } from './KitRow';
 import InputCalendar from '../../../Components/Form/InputCalendar';
 import InputCustomerSelect from '../../../Components/Form/InputCustomerSelect';
 import { invoiceItemsSelector, tableErrorSelector } from '@/Redux/Incominginvoice/selectors';
@@ -103,14 +104,33 @@ export default function Form({
     return Number.isFinite(amount) ? Math.round((amount + Number.EPSILON) * 100) : 0;
   };
 
-  const validNumber = (value: unknown, positive = false) =>
-    value !== null &&
-    value !== undefined &&
-    String(value).trim() !== '' &&
-    Number.isFinite(Number(value)) &&
-    (positive ? Number(value) > 0 : Number(value) >= 0);
+  const validDecimal = (value: unknown, scale: number, positive = false) => {
+    const text = String(value ?? '').trim();
+    const pattern = new RegExp(`^\\d+(?:\\.\\d{1,${scale}})?$`);
+    const number = Number(text);
+    return pattern.test(text) && Number.isFinite(number) &&
+      Number.isSafeInteger(Math.round(number * 10 ** scale)) &&
+      (positive ? number > 0 : number >= 0);
+  };
 
   const validId = (value: unknown) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
+  const validQty = (value: unknown) => validDecimal(value, 4, true) && Number(value) < 100000000;
+  const validPrice = (value: unknown) => validDecimal(value, 2);
+
+  const validRow = (row: any): boolean => {
+    if (!validId(row.product_id) || !validId(row.unit_id) || !validPrice(row.price)) return false;
+    if (row.is_kit !== true) {
+      return validId(row.fact_unit_id) && validQty(row.quantity) && validQty(row.fact_qty);
+    }
+    if (!Array.isArray(row.kit_items) || !row.kit_items.length) return false;
+    const children: KitItem[] = row.kit_items;
+    if (new Set(children.map(child => String(child.material_id))).size !== children.length) return false;
+    if (!children.every(child => validId(child.material_id) &&
+      validId(child.unit_id) && validId(child.weightunit_id) && validQty(child.quantity) &&
+      (!child.is_instrument || (Number.isInteger(Number(child.quantity)) && validId(child.expected_uses))))) return false;
+    const allocated = allocateKitCost(String(row.price), children);
+    return allocated.reduce((sum, child) => sum + toCents(child.price), 0) === toCents(row.price);
+  };
 
   const submit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -118,30 +138,48 @@ export default function Form({
 
     setErrors({});
     setRecentlySuccessful(false);
-    const invalidRows =
-      !invoiceItems.length ||
-      invoiceItems.some(
-        (row: any) =>
-          !validId(row.product_id) ||
-          !validId(row.unit_id) ||
-          !validNumber(row.quantity, true) ||
-          !validNumber(row.fact_qty, true) ||
-          !validNumber(row.price)
-      );
+    const invalidRows = !invoiceItems.length || invoiceItems.some((row: any) => !validRow(row));
     dispatch(setShowTableError(invalidRows));
     if (invalidRows) return;
 
-    const rows = invoiceItems.map((row: any) => ({
-      product_id: row.product_id,
-      unit_id: row.unit_id,
-      fact_unit_id: row.fact_unit_id,
-      pack_qty: row.pack_qty || null,
-      quantity: row.quantity,
-      fact_qty: row.fact_qty,
-      price: row.price,
-      total: toCents(row.price) / 100,
-      expiry_date: row.expiry_date || null,
-    }));
+    const rows = invoiceItems.map((row: any) => {
+      const base = {
+        product_id: row.product_id,
+        unit_id: row.unit_id,
+        price: (toCents(row.price) / 100).toFixed(2),
+        total: (toCents(row.price) / 100).toFixed(2),
+      };
+      if (row.is_kit === true) {
+        return {
+          ...base,
+          is_kit: true,
+          quantity: '1',
+          fact_unit_id: null,
+          fact_qty: null,
+          pack_qty: null,
+          expiry_date: null,
+          kit_items: allocateKitCost(String(row.price), row.kit_items).map(child => ({
+            product_id: child.material_id,
+            unit_id: child.unit_id,
+            fact_unit_id: child.weightunit_id,
+            quantity: child.quantity,
+            fact_qty: child.quantity,
+            price: child.price,
+            total: child.total,
+            expiry_date: child.expiry_date || null,
+          })),
+        };
+      }
+      return {
+        ...base,
+        is_kit: false,
+        fact_unit_id: row.fact_unit_id,
+        pack_qty: row.pack_qty || null,
+        quantity: row.quantity,
+        fact_qty: row.fact_qty,
+        expiry_date: row.expiry_date || null,
+      };
+    });
 
     submitting.current = true;
     setProcessing(true);
@@ -189,10 +227,7 @@ export default function Form({
             {/* Заголовок карточки */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-blue-600 text-[20px]">
-                  description
-                </span>
-                <h2 className="text-base font-semibold text-gray-900">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0">
                   {msg.get('invoice_incoming.create.title.description')}
                 </h2>
               </div>
@@ -370,6 +405,7 @@ export default function Form({
                   {formRowData?.length > 0 ? (
                     <AddDynamicInputFields
                       ref={rowRef}
+                      readOnly={isPosted}
                       formRowData={formRowData}
                       unitsData={unitsData}
                       msg={msg}
@@ -377,6 +413,7 @@ export default function Form({
                   ) : (
                     <AddDynamicInputFields
                       ref={rowRef}
+                      readOnly={isPosted}
                       msg={msg}
                       unitsData={unitsData}
                       formRowData={[

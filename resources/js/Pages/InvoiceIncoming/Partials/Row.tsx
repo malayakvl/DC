@@ -5,11 +5,18 @@ import { setInvoiceItems, setShowTableError } from '@/Redux/Incominginvoice';
 import { invoiceTaxSelector } from '@/Redux/Incominginvoice/selectors';
 import { searchResultMaterialsSelector } from '@/Redux/Material/selectors';
 
+import KitRow, { allocateKitCost } from './KitRow';
+
 export interface AddDynamicInputFieldsRef {
   addRow: () => void;
 }
 
+let nextRowKey = 0;
+
 const emptyRow = () => ({
+  rowKey: ++nextRowKey,
+  is_kit: false,
+  kit_items: [],
   product_id: '',
   product: '',
   unit_id: '',
@@ -26,11 +33,12 @@ const emptyRow = () => ({
 const calculateRowValues = (row: any, taxRate: number) => {
   const price = Number(row.price);
   const cents = Number.isFinite(price) ? Math.round((price + Number.EPSILON) * 100) : 0;
-  return { ...row, total: cents / 100, tax_amount: Math.round((cents * taxRate) / 100) / 100 };
+  return { ...row, total: cents / 100, tax_amount: Math.round((cents * taxRate) / 100) / 100,
+    ...(row.is_kit ? { kit_items: allocateKitCost(String(row.price), row.kit_items ?? []) } : {}) };
 };
 
 const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
-  ({ formRowData = null, unitsData, msg }, ref) => {
+  ({ formRowData = null, unitsData, msg, readOnly = false }, ref) => {
     const dispatch = useAppDispatch();
     const searchResults = useAppSelector(searchResultMaterialsSelector);
     const documentTax = useAppSelector(invoiceTaxSelector);
@@ -89,7 +97,7 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
             : {
               ...row,
               [name]: nextValue,
-              ...(name === 'product' ? { product_id: '', unit_id: '', fact_unit_id: '', pack_qty: '' } : {}),
+              ...(name === 'product' ? { product_id: '', unit_id: '', fact_unit_id: '', pack_qty: '', is_kit: false, kit_items: [] } : {}),
             }
         )
       );
@@ -147,12 +155,14 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
                           {
                             ...item,
                             product: _res.name,
+                            is_kit: _res.is_kit === true,
+                            kit_items: _res.is_kit === true ? (_res.kit_items ?? []).map((child: any) => ({ ...child, quantity: String(child.quantity), expiry_date: '' })) : [],
                             product_id: _res.id,
                             unit_id: _res.unit_id ?? '',
                             fact_unit_id: _res.weightunit_id ?? '',
                             pack_qty: _res.weight ?? '',
                             quantity: '1',
-                            fact_qty: String(factQty),
+                            fact_qty: _res.is_kit === true ? '' : String(factQty),
                             price: purchasePrice,
                             expiry_date: '',
                           },
@@ -164,7 +174,7 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
                     dispatch(setShowTableError(false));
                   }}
                 >
-                  <span className="font-medium">{_res.name}</span>
+                  <span className="font-medium">{_res.name}{_res.is_kit === true && <span className="ml-2 text-teal-600 text-[10px]">Комплект · {_res.kit_items?.length ?? 0}</span>}</span>
                   <span className="text-slate-400 text-[10px] ml-2">
                     {msg.get('invoice_incoming.provider')} {_res.producer_name}
                   </span>
@@ -179,9 +189,30 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
 
     return (
       <>
-        {inputs.map((item: any, index: any) => (
+        {inputs.map((item: any, index: any) => item.is_kit ? (
+          <KitRow
+            key={item.rowKey}
+            item={item}
+            unitsData={unitsData}
+            readOnly={readOnly}
+            onChange={(updated) => {
+              dispatch(setShowTableError(false));
+              setInputs(previous => previous.map(row => row.rowKey === item.rowKey ? { ...row, ...updated } : row));
+            }}
+            onDelete={() => {
+              if (readOnly) return;
+              setActiveRow(null);
+              dispatch(emptyMaterialsAutocompleteAction());
+              dispatch(setShowTableError(false));
+              setInputs(previous => {
+                const remaining = previous.filter(row => row.rowKey !== item.rowKey);
+                return remaining.length ? remaining : [emptyRow()];
+              });
+            }}
+          />
+        ) : (
           <tr
-            key={index}
+            key={item.rowKey}
             className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors"
           >
             {/* Назва матеріалу / Пошук */}

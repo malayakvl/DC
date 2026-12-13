@@ -222,16 +222,7 @@ class IncomingInvoiceController extends Controller
 
                 $currencyData = Currency::all();
                 $taxData = Tax::all();;
-                $rowData = InvoiceItems::select('invoice_items.*', 'invoice_items.qty as quantity', 'materials.name as product', 'invoice_items.unit_id as fact_unit_id')
-                    ->leftJoin('materials', 'materials.id', '=', 'invoice_items.material_id')
-                    ->where('invoice_id', $id)->get();
-                // Старі чернетки зберігали одиницю упаковки в unit_id.
-                foreach ($rowData as $item) {
-                    if ($formData->status === 'draft' && $item->pack_unit_id === null) {
-                        $material = Material::find($item->material_id);
-                        $item->fact_unit_id = $material?->weightunit_id;
-                    }
-                }
+                $rowData = $this->incomingRows($id, $formData->status);
                 if (count($rowData) == 0) {
                     return Inertia::render('Exceptions/NoFound', [
                         'message' => 'No data found'
@@ -305,16 +296,7 @@ class IncomingInvoiceController extends Controller
 
                 $currencyData = Currency::all();
                 $taxData = Tax::all();;
-                $rowData = InvoiceItems::select('invoice_items.*', 'invoice_items.qty as quantity', 'materials.name as product', 'invoice_items.unit_id as fact_unit_id')
-                    ->leftJoin('materials', 'materials.id', '=', 'invoice_items.material_id')
-                    ->where('invoice_id', $id)->get();
-                // Старі чернетки зберігали одиницю упаковки в unit_id.
-                foreach ($rowData as $item) {
-                    if ($formData->status === 'draft' && $item->pack_unit_id === null) {
-                        $material = Material::find($item->material_id);
-                        $item->fact_unit_id = $material?->weightunit_id;
-                    }
-                }
+                $rowData = $this->incomingRows($id, $formData->status);
                 if (count($rowData) == 0) {
                     return Inertia::render('Exceptions/NoFound', [
                         'message' => 'No data found'
@@ -394,26 +376,7 @@ class IncomingInvoiceController extends Controller
             $request,
             function ($clinicId) use ($request) {
 
-                $data = $request->validate([
-                    'id' => ['nullable', 'integer', 'min:1'],
-                    'invoice_number' => ['required', 'string', 'max:100'],
-                    'invoice_date' => ['required', 'date'],
-                    'supplier_id' => ['required', 'integer', 'min:1'],
-                    'customer_id' => ['required', 'integer', 'min:1'],
-                    'store_id' => ['required', 'integer', 'min:1'],
-                    'currency_id' => ['required', 'integer', 'min:1'],
-                    'tax_id' => ['required', 'integer', 'min:1'],
-                    'status' => ['required', 'in:draft,posted'],
-                    'ttn' => ['nullable', 'string', 'max:100'],
-                    'rows' => ['required', 'array', 'min:1'],
-                    'rows.*.product_id' => ['required', 'integer', 'min:1'],
-                    'rows.*.unit_id' => ['required', 'integer', 'min:1'],
-                    'rows.*.fact_unit_id' => ['required', 'integer', 'min:1'],
-                    'rows.*.quantity' => ['required', 'numeric', 'gt:0', 'max:99999999.9999', 'decimal:0,4'],
-                    'rows.*.fact_qty' => ['required', 'numeric', 'gt:0', 'max:99999999.9999', 'decimal:0,4'],
-                    'rows.*.price' => ['required', 'numeric', 'min:0', 'decimal:0,2'],
-                    'rows.*.expiry_date' => ['nullable', 'date'],
-                ]);
+                $data = $request->validated();
 
                 $filialId = (int) $request->session()->get('filial_id');
                 $schema = 'clinic_' . (int) $clinicId;
@@ -533,76 +496,70 @@ class IncomingInvoiceController extends Controller
                     // 5. Сохраняем позиции
                     // -----------------------------------------
 
-                    $totalAmount = 0;
-
                     foreach ($data['rows'] as $rowIndex => $row) {
-
+                        $path = "rows.{$rowIndex}";
                         $material = Material::findOrFail($row['product_id']);
-                        Unit::findOrFail($row['unit_id']);
-                        Unit::findOrFail($row['fact_unit_id']);
-
-                        if ((int) $material->weightunit_id !== (int) $row['fact_unit_id']) {
-                            throw \Illuminate\Validation\ValidationException::withMessages([
-                                "rows.{$rowIndex}.fact_unit_id" => 'Одиниця фактичної кількості має відповідати довіднику матеріалу.',
-                            ]);
+                        $isKit = filter_var($row['is_kit'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                        if ($isKit !== (bool) $material->is_kit) {
+                            $this->invalidIncomingRow($path, 'Тип позиції не відповідає довіднику.');
+                        }
+                        if (!$isKit) {
+                            $this->saveIncomingMaterial($invoiceId, $row, $material, $path);
+                            continue;
                         }
 
-                        $qty = $row['quantity'];
-                        $factQty = $row['fact_qty'];
-                        $price = round($row['price'], 2);
-
-                        // Закупівельна вартість усієї позиції
-                        $rowTotal = $price;
-
-                        // Цена за фактическую единицу расхода
-                        $pricePerUnit = round(
-                            $rowTotal / $factQty,
-                            4
-                        );
-
-                        $invoiceItem = new InvoiceItems();
-
-                        $invoiceItem->invoice_id = $invoiceId;
-                        $invoiceItem->material_id = $row['product_id'];
-
-                        $invoiceItem->qty = $qty;
-                        $invoiceItem->fact_qty = $factQty;
-
-                        $invoiceItem->price = $price;
-                        $invoiceItem->total = $rowTotal;
-                        $invoiceItem->price_per_unit = $pricePerUnit;
-
-                        $invoiceItem->pack_unit_id = $row['unit_id'];
-                        $invoiceItem->unit_id = $row['fact_unit_id'];
-                        // Фасовка є довідковою, а не фактично отриманою кількістю.
-                        $invoiceItem->pack_qty = (int) $material->unit_id === (int) $row['unit_id']
-                            ? $material->weight
-                            : null;
-                        $invoiceItem->expiry_date =
-                            $row['expiry_date'] ?? null;
-
-                        $invoiceItem->save();
-
-                        $totalAmount += $rowTotal;
+                        Unit::findOrFail($row['unit_id']);
+                        if ((int) $row['unit_id'] !== (int) $material->unit_id) {
+                            $this->invalidIncomingRow($path, 'Невірна одиниця комплекту.');
+                        }
+                        $children = $row['kit_items'];
+                        $allowed = DB::table('material_kit_items')
+                            ->where('kit_id', $material->id)->pluck('material_id')
+                            ->map(fn ($id) => (int) $id)->all();
+                        $childMaterials = [];
+                        $commonUnit = null;
+                        foreach ($children as $i => $child) {
+                            $childPath = "{$path}.kit_items.{$i}";
+                            $component = Material::findOrFail($child['product_id']);
+                            if (!in_array((int) $component->id, $allowed, true) || $component->is_kit) {
+                                $this->invalidIncomingRow($childPath, 'Матеріал не належить комплекту.');
+                            }
+                            // Поки підтримуємо однорідні комплекти без перерахунку фасовки.
+                            if ((int) $component->unit_id !== (int) $component->weightunit_id
+                                || (float) $component->weight !== 1.0
+                                || (int) $child['unit_id'] !== (int) $component->unit_id
+                                || (float) $child['quantity'] !== (float) $child['fact_qty']
+                                || ($commonUnit !== null && $commonUnit !== (int) $component->weightunit_id)) {
+                                $this->invalidIncomingRow($childPath, 'Змішані одиниці або фасовки комплекту поки не підтримуються.');
+                            }
+                            $commonUnit = (int) $component->weightunit_id;
+                            $childMaterials[$i] = $component;
+                        }
+                        $parentId = DB::table('invoice_items')->insertGetId([
+                            'invoice_id' => $invoiceId, 'material_id' => $material->id,
+                            'qty' => 1, 'fact_qty' => null, 'pack_qty' => null,
+                            'price' => $row['price'], 'total' => $row['price'], 'price_per_unit' => 0,
+                            'pack_unit_id' => $row['unit_id'], 'unit_id' => null,
+                            'is_kit' => true, 'parent_item_id' => null, 'expiry_date' => null,
+                            'created_at' => now(), 'updated_at' => now(),
+                        ]);
+                        $allocated = $this->allocateIncomingKit($row['price'], $children);
+                        foreach ($children as $i => $child) {
+                            $child['price'] = $allocated[$i];
+                            $this->saveIncomingMaterial($invoiceId, $child, $childMaterials[$i], "{$path}.kit_items.{$i}", $parentId);
+                        }
                     }
 
-                    // -----------------------------------------
-                    // 6. Рассчитываем суммы на сервере
-                    // -----------------------------------------
-
-                    $totalAmount = round($totalAmount, 2);
-
-                    $vatRate = $tax->rate ?? 0;
-
-                    $vatAmount = round(
-                        $totalAmount * $vatRate / 100,
-                        2
-                    );
-
-                    $totalWithVat = round(
-                        $totalAmount + $vatAmount,
-                        2
-                    );
+                    // Точна десяткова арифметика PostgreSQL; дочірні рядки не дублюють підсумок.
+                    $totals = DB::selectOne('SELECT net, vat, net + vat AS gross FROM (
+                        SELECT net, round(net * CAST(? AS numeric) / 100, 2) AS vat FROM (
+                            SELECT COALESCE(sum(total), 0) AS net FROM invoice_items
+                            WHERE invoice_id = ? AND parent_item_id IS NULL
+                        ) n
+                    ) t', [$tax->rate ?? 0, $invoiceId]);
+                    $totalAmount = $totals->net;
+                    $vatAmount = $totals->vat;
+                    $totalWithVat = $totals->gross;
 
                     $invoice->net_amount = $totalAmount;
                     $invoice->total_tax = $vatAmount;
@@ -663,6 +620,94 @@ class IncomingInvoiceController extends Controller
         );
     }
 
+
+    private function invalidIncomingRow(string $path, string $message): never
+    {
+        throw \Illuminate\Validation\ValidationException::withMessages([$path => $message]);
+    }
+
+    private function allocateIncomingKit($price, array $children): array
+    {
+        // Метод найбільших залишків, порядок рядків вирішує рівні залишки.
+        $weights = array_values(array_map(fn ($child) => (string) $child['quantity'], $children));
+        $rows = DB::select(<<<'SQL'
+            WITH weights AS (
+                SELECT ord, value::numeric AS qty
+                FROM jsonb_array_elements_text(CAST(? AS jsonb)) WITH ORDINALITY AS w(value, ord)
+            ), shares AS (
+                SELECT ord, CAST(? AS numeric) * 100 AS cents,
+                       qty, sum(qty) OVER () AS total_qty FROM weights
+            ), parts AS (
+                SELECT ord, cents, div(cents * qty, total_qty) AS base,
+                       mod(cents * qty, total_qty) AS remainder FROM shares
+            ), ranked AS (
+                SELECT *, row_number() OVER (ORDER BY remainder DESC, ord) AS rank,
+                       cents - sum(base) OVER () AS extra FROM parts
+            )
+            SELECT ord, ((base + CASE WHEN rank <= extra THEN 1 ELSE 0 END) / 100)::numeric(16,2) AS amount
+            FROM ranked ORDER BY ord
+            SQL, [json_encode($weights, JSON_THROW_ON_ERROR), $price]);
+        return array_map(fn ($row) => (string) $row->amount, $rows);
+    }
+
+    private function saveIncomingMaterial($invoiceId, array $row, Material $material, string $path, $parentId = null): void
+    {
+        Unit::findOrFail($row['unit_id']);
+        Unit::findOrFail($row['fact_unit_id']);
+        if ($material->is_kit || (int) $material->weightunit_id !== (int) $row['fact_unit_id']) {
+            $this->invalidIncomingRow($path, 'Одиниця фактичної кількості або тип матеріалу не відповідає довіднику.');
+        }
+        if ($material->is_instrument && ((int) $material->expected_uses <= 0
+            || floor((float) $row['fact_qty']) !== (float) $row['fact_qty'])) {
+            $this->invalidIncomingRow($path, 'Інструмент повинен мати цілу фактичну кількість та додатний ресурс.');
+        }
+        $unitCost = DB::selectOne('SELECT round(CAST(? AS numeric) / CAST(? AS numeric), 8) AS cost',
+            [$row['price'], $row['fact_qty']])->cost;
+        DB::table('invoice_items')->insert([
+            'invoice_id' => $invoiceId, 'material_id' => $material->id,
+            'qty' => $row['quantity'], 'fact_qty' => $row['fact_qty'],
+            'price' => $row['price'], 'total' => $row['price'], 'price_per_unit' => $unitCost,
+            'pack_unit_id' => $row['unit_id'], 'unit_id' => $row['fact_unit_id'],
+            'pack_qty' => (int) $material->unit_id === (int) $row['unit_id'] ? $material->weight : null,
+            'expiry_date' => $row['expiry_date'] ?? null,
+            'is_kit' => false, 'parent_item_id' => $parentId,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+    }
+
+    private function incomingRows($invoiceId, string $status)
+    {
+        $rows = DB::table('invoice_items as ii')
+            ->leftJoin('materials as m', 'm.id', '=', 'ii.material_id')
+            ->where('ii.invoice_id', $invoiceId)
+            ->select('ii.*', 'ii.qty as quantity', 'm.name as product',
+                'm.articul', 'm.is_instrument', 'm.expected_uses',
+                'm.weightunit_id as catalog_fact_unit_id')
+            ->orderBy('ii.id')->get();
+        $children = $rows->filter(fn ($row) => $row->parent_item_id !== null)->groupBy('parent_item_id');
+        return $rows->filter(fn ($row) => $row->parent_item_id === null)
+            ->map(function ($row) use ($children, $status) {
+                $row->is_kit = (bool) $row->is_kit;
+                $row->fact_unit_id = $status === 'draft' && $row->pack_unit_id === null
+                    ? $row->catalog_fact_unit_id : $row->unit_id;
+                if ($row->is_kit) {
+                    $row->kit_items = $children->get($row->id, collect())->map(fn ($child) => [
+                        'material_id' => $child->material_id,
+                        'name' => $child->product,
+                        'articul' => $child->articul,
+                        'quantity' => (string) $child->fact_qty,
+                        'unit_id' => $child->pack_unit_id,
+                        'weightunit_id' => $child->unit_id,
+                        'is_instrument' => (bool) $child->is_instrument,
+                        'expected_uses' => $child->expected_uses,
+                        'expiry_date' => $child->expiry_date ? substr((string) $child->expiry_date, 0, 10) : '',
+                        'price' => (string) $child->price,
+                        'total' => (string) $child->total,
+                    ])->values()->all();
+                }
+                return $row;
+            })->values();
+    }
 
     public function payment(Request $request)
     {

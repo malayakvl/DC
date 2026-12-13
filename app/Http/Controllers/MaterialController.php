@@ -269,7 +269,100 @@ class MaterialController extends Controller
         ]);
     }
 
-    public function findMaterial(Request $request) {
+    public function findMaterial(Request $request)
+    {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
+
+                $name = trim((string) $request->searchName);
+                $search = '%' . mb_strtolower($name) . '%';
+
+                $resData = DB::table('materials')
+                    ->select(
+                        'materials.*',
+                        'material_categories.percent as category_percent',
+                        'producers.name as producer_name'
+                    )
+                    ->leftJoin(
+                        'material_categories',
+                        'materials.category_id',
+                        '=',
+                        'material_categories.id'
+                    )
+                    ->leftJoin(
+                        'producers',
+                        'materials.producer_id',
+                        '=',
+                        'producers.id'
+                    )
+                    ->where(function ($query) use ($search) {
+                        $query
+                            ->whereRaw(
+                                'LOWER(materials.name) LIKE ?',
+                                [$search]
+                            )
+                            ->orWhereRaw(
+                                'LOWER(materials.articul) LIKE ?',
+                                [$search]
+                            );
+                    })
+                    ->orderBy('materials.name')
+                    ->orderBy('materials.id')
+                    ->get();
+
+                // Собираем ID найденных комплектов
+                $kitIds = $resData
+                    ->filter(fn ($material) => $material->is_kit)
+                    ->pluck('id')
+                    ->all();
+
+                $kitItems = collect();
+
+                // Получаем состав всех комплектов одним запросом
+                if (!empty($kitIds)) {
+                    $kitItems = DB::table('material_kit_items as ki')
+                        ->join(
+                            'materials as m',
+                            'm.id',
+                            '=',
+                            'ki.material_id'
+                        )
+                        ->whereIn('ki.kit_id', $kitIds)
+                        ->select(
+                            'ki.id',
+                            'ki.kit_id',
+                            'ki.material_id',
+                            'ki.quantity',
+                            'm.name',
+                            'm.articul',
+                            'm.unit_id',
+                            'm.weightunit_id',
+                            'm.weight',
+                            'm.is_instrument',
+                            'm.expected_uses'
+                        )
+                        ->orderBy('ki.id')
+                        ->get()
+                        ->groupBy('kit_id');
+                }
+
+                // Добавляем состав к результатам поиска
+                foreach ($resData as $material) {
+                    $material->kit_items = $kitItems
+                        ->get($material->id, collect())
+                        ->values()
+                        ->all();
+                }
+
+                return response()->json([
+                    'items' => $resData
+                ]);
+            }
+        );
+    }
+
+    public function findMaterialOld(Request $request) {
         return $this->withClinicSchema($request, function($clinicId) use ($request) {
             $name = $request->searchName;
             $resData = DB::table('materials')->select('materials.*', 'material_categories.percent as category_percent', 'producers.name as producer_name')
@@ -288,65 +381,6 @@ class MaterialController extends Controller
     public function findMaterialCalc(Request $request) {
         return $this->withClinicSchema($request, function($clinicId) use ($request) {
             $name = $request->searchName;
-
-//            $resData = DB::table('materials')
-//                ->select(
-//                    DB::raw('MIN(materials.id) as id'),
-//                    'materials.name',
-//                    'material_categories.percent as category_percent',
-//                    // Ищем цену сначала в позициях начальных остатков/приходов (opening_balance_items),
-//                    // если там нет — берем базовую цену из справочника (materials.price), иначе 0
-//                    DB::raw('COALESCE(
-//                    (SELECT obi.price_per_unit FROM opening_balance_items obi
-//                     JOIN opening_balances ob ON obi.opening_balance_id = ob.id
-//                     WHERE obi.material_id = materials.id
-//                     ORDER BY ob.doc_date DESC, obi.id DESC LIMIT 1),
-//                    materials.retail_price,
-//                    0
-//                ) as price'),
-//                    // Флаг: 1, если реальных остатков/приходов нет (цена из справочника), и 0 если есть
-//                    DB::raw('CASE WHEN (
-//                    SELECT obi.id FROM opening_balance_items obi
-//                    WHERE obi.material_id = materials.id
-//                    LIMIT 1
-//                ) IS NULL THEN 1 ELSE 0 END as is_from_directory'),
-//                )
-//                ->leftJoin('material_categories', 'materials.category_id', '=', 'material_categories.id')
-//                ->whereRaw('LOWER(materials.name) LIKE ?', ['%' . mb_strtolower($name) . '%'])
-//                ->groupBy('materials.name', 'material_categories.percent', 'materials.id', 'materials.price')
-//                ->get();
-
-//            $resData = DB::table('materials')
-//                ->select(
-//                    DB::raw('MIN(materials.id) as id'),
-//                    'materials.name',
-//                    'material_categories.name as category_name',
-//                    'material_categories.percent as category_percent',
-//                    // Берем из прихода (с делением на qty) или фоллбечим на price_per_unit из справочника
-//                    DB::raw('COALESCE(
-//        (SELECT CASE
-//            WHEN obi.qty > 0 THEN obi.price_per_unit / obi.qty
-//            ELSE obi.price_per_unit
-//         END
-//         FROM opening_balance_items obi
-//         JOIN opening_balances ob ON obi.opening_balance_id = ob.id
-//         WHERE obi.material_id = materials.id
-//         ORDER BY ob.doc_date DESC, obi.id DESC LIMIT 1),
-//        materials.price_per_unit,
-//        0
-//    ) as price'),
-//                    // Флаг: 1, если реальных остатков/приходов нет, и 0 если есть
-//                    DB::raw('CASE WHEN (
-//        SELECT obi.id FROM opening_balance_items obi
-//        WHERE obi.material_id = materials.id
-//        LIMIT 1
-//    ) IS NULL THEN 1 ELSE 0 END as is_from_directory'),
-//                )
-//                ->leftJoin('material_categories', 'materials.category_id', '=', 'material_categories.id')
-//                ->whereRaw('LOWER(materials.name) LIKE ?', ['%' . mb_strtolower($name) . '%'])
-//                ->groupBy('materials.name', 'material_categories.percent', 'materials.id', 'materials.price_per_unit', 'material_categories.name')
-//                ->get();
-
             $resData = DB::table('materials')
                 ->select(
                     DB::raw('MIN(materials.id) as id'),
