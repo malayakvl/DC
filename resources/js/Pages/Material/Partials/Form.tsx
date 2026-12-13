@@ -301,8 +301,8 @@ export default function Form({
         <form onSubmit={submit} id="material-form" className="space-y-4">
           {/* Основні реквізити */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-            <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">
+            <div className="border-b border-slate-100 pb-1 flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0">
                 {msg.get('material.main_parameters')}
               </h2>
               <span className="text-xs font-semibold text-rose-500">
@@ -392,13 +392,27 @@ export default function Form({
             errors={errors}
           />
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-            <h2 className="text-base font-bold text-slate-900">
-              {materialType === 'kit'
-                ? 'Склад комплекту'
-                : materialType === 'instrument'
-                  ? 'Параметри обліку інструмента'
-                  : msg.get('material.units_tip')}
-            </h2>
+            <div className="flex justify-content-between mb-4">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0 md:w-[80%]">
+                {materialType === 'kit'
+                  ? msg.get('material.kit_consist')
+                  : materialType === 'instrument'
+                    ? msg.get('material.itstrument_params')
+                    : msg.get('material.units_tip')}
+              </h2>
+              <div className="w-[300px]">
+                <InputSelect
+                  translatable={false}
+                  name={'unit_id'}
+                  values={data}
+                  value={data.unit_id}
+                  options={unitsData}
+                  onChange={handleChangeSelect}
+                  required
+                  label={msg.get('material.unit_buy')}
+                />
+              </div>
+            </div>
             <div
               className={
                 materialType === 'kit'
@@ -408,17 +422,6 @@ export default function Form({
                     : 'grid grid-cols-1 sm:grid-cols-3 gap-3'
               }
             >
-              <InputSelect
-                translatable={false}
-                name={'unit_id'}
-                values={data}
-                value={data.unit_id}
-                options={unitsData}
-                onChange={handleChangeSelect}
-                required
-                label="Одиниця придбання"
-              />
-
               {materialType !== 'kit' && (
                 <>
                   <div className="relative">
@@ -439,14 +442,14 @@ export default function Form({
                     options={unitsData}
                     onChange={handleChangeSelect}
                     required
-                    label="Одиниця витрати"
+                    label={msg.get('material.unit_use')}
                   />
                 </>
               )}
               {materialType === 'instrument' && (
                 <div>
                   <label htmlFor="expected_uses" className="block text-sm text-slate-700 mb-2">
-                    Ресурс використання *
+                    {msg.get('material.resourse_use')}
                   </label>
                   <input
                     id="expected_uses"
@@ -476,7 +479,7 @@ export default function Form({
           {/* Ціноутворення */}
           <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
             <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-              <h2 className="text-base font-bold text-slate-900">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0">
                 {msg.get('material.price_and_money')}
               </h2>
               <span className="px-2 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg">
@@ -517,7 +520,7 @@ export default function Form({
             backUrl="/materials"
             backLabel={msg.get('material.back') || 'Повернутись'}
             saveLabel={msg.get('material.save') || 'Зберегти'}
-            processingLabel="Збереження..."
+            processingLabel={msg.get('material.saving_process')}
             successMessage={msg.get('material.saved') || 'Збережено успішно!'}
             processing={processing}
             recentlySuccessful={recentlySuccessful}

@@ -1,4 +1,8 @@
 import React from 'react';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import lngMaterial from '../../../Lang/Material/translation';
+import { useSelector } from 'react-redux';
 
 export type MaterialType = 'material' | 'instrument' | 'kit';
 
@@ -12,36 +16,40 @@ interface Props {
   };
 }
 
-const options: {
-  value: MaterialType;
-  label: string;
-  description: string;
-}[] = [
-  {
-    value: 'material',
-    label: 'Витратний матеріал',
-    description: 'Облік за кількістю або об’ємом',
-  },
-  {
-    value: 'instrument',
-    label: 'Інструмент',
-    description: 'Облік ресурсу використання',
-  },
-  {
-    value: 'kit',
-    label: 'Комплект',
-    description: 'Набір окремих матеріалів та інструментів',
-  },
-];
+export default function MaterialAccounting({ type, onTypeChange, errors }: Props) {
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({
+    messages: lngMaterial,
+    locale: appLang,
+  });
 
-export default function MaterialAccounting({
-  type,
-  onTypeChange,
-  errors,
-}: Props) {
+  const options: {
+    value: MaterialType;
+    label: string;
+    description: string;
+  }[] = [
+    {
+      value: 'material',
+      label: msg.get('material.type1_label'),
+      description: msg.get('material.type1_description'),
+    },
+    {
+      value: 'instrument',
+      label: msg.get('material.type2_label'),
+      description: msg.get('material.type2_description'),
+    },
+    {
+      value: 'kit',
+      label: msg.get('material.type3_label'),
+      description: msg.get('material.type3_description'),
+    },
+  ];
+
   return (
     <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
-      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">Тип обліку</h2>
+      <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0">
+        {msg.get('material.accounting_head_type')}
+      </h2>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
         {options.map((option) => (
@@ -78,8 +86,6 @@ export default function MaterialAccounting({
       {(errors?.is_instrument || errors?.is_kit) && (
         <p className="text-xs text-red-600">{errors.is_instrument || errors.is_kit}</p>
       )}
-
-
     </div>
   );
 }
