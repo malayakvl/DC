@@ -1,11 +1,11 @@
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
 import { Head, Link } from '@inertiajs/react';
-import React from 'react';
+import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import lngInvoiceIncoming from '@/Lang/InvoiceIncoming/translation';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronRight } from 'lucide-react';
 import { format } from 'date-fns';
 
 export default function View({
@@ -34,6 +34,11 @@ export default function View({
     messages: lngInvoiceIncoming,
     locale: appLang,
   });
+
+  const [collapsedKits, setCollapsedKits] = useState<Record<string, boolean>>({});
+  const quantityText = (value: any) => Number(value ?? 0).toLocaleString('uk-UA', { maximumFractionDigits: 4 });
+  const money = (value: any) => value == null ? '—' : `${Number(value).toFixed(2)} ${currencyData?.symbol || '₴'}`;
+  const unitName = (id: any) => unitsData?.find((unit: any) => Number(unit.id) === Number(id))?.name || '—';
 
   return (
     <AuthenticatedLayout
@@ -193,14 +198,24 @@ export default function View({
               </thead>
               <tbody className="divide-y divide-slate-100 text-slate-700">
                 {formRowData && formRowData.length > 0 ? (
-                  formRowData.map((row: any, index: number) => (
-                    <tr key={index} className="hover:bg-slate-50/70 transition-colors">
+                  formRowData.map((row: any, index: number) => {
+                    const isKit = row.is_kit === true || row.is_kit === 1 || row.is_kit === '1';
+                    const children = Array.isArray(row.kit_items) ? row.kit_items : [];
+                    const key = String(row.id ?? index);
+                    const expanded = !collapsedKits[key];
+                    return (
+                    <React.Fragment key={key}>
+                    <tr className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-3.5 px-4 text-center font-medium text-slate-400">
                         {index + 1}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="font-bold text-slate-900 text-sm">
+                          {isKit && <button type="button" aria-expanded={expanded} onClick={() => setCollapsedKits(prev => ({ ...prev, [key]: expanded }))} className="inline-flex items-center gap-1 text-teal-700 mr-2 print:hidden">
+                            {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />} Комплект
+                          </button>}
                           {row.product || row.name || '—'}
+                          {isKit && <div className="text-xs font-medium text-teal-700 mt-1">{children.length} позицій</div>}
                         </div>
                       </td>
                       <td className="py-3.5 px-3 text-center text-slate-600 font-medium">
@@ -210,10 +225,10 @@ export default function View({
                         {parseFloat(row.quantity || 0).toFixed(2)}
                       </td>
                       <td className="py-3.5 px-4 text-right font-bold text-slate-900 text-sm">
-                        {parseFloat(row.fact_qty || 0).toFixed(2)}
+                        {isKit ? '—' : parseFloat(row.fact_qty || 0).toFixed(2)}
                       </td>
                       <td className="py-3.5 px-4 w-[90px]">
-                        {row.expiry_date ? (
+                        {!isKit && row.expiry_date ? (
                           <span className="text-xs text-slate-600 flex items-center gap-1 font-medium">
                             <span className="material-symbols-outlined text-[14px] text-emerald-600">
                               event_available
@@ -226,7 +241,7 @@ export default function View({
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">
-                        {parseFloat(row.price_per_unit || 0).toFixed(2)} ₴
+                        {isKit ? '—' : money(row.price_per_unit)}
                       </td>
                       <td className="py-3.5 px-4 text-right font-medium text-slate-700 whitespace-nowrap">
                         {parseFloat(row.price || 0).toFixed(2)} ₴
@@ -235,10 +250,35 @@ export default function View({
                         {parseFloat(row.total || 0).toFixed(2)} ₴
                       </td>
                     </tr>
-                  ))
+                    {isKit && <tr className={expanded ? 'bg-teal-50/30' : 'hidden print:table-row bg-teal-50/30'}>
+                      <td colSpan={9} className="px-4 py-3">
+                        <div className="rounded-xl border border-teal-200 overflow-x-auto bg-white">
+                          <table className="w-full text-xs">
+                            <thead className="bg-teal-50 text-slate-500">
+                              <tr><th className="p-3 text-left">Матеріал</th><th className="p-3 text-right">Кількість</th><th className="p-3 text-center">Од. вим.</th><th className="p-3 text-center">Термін придатності</th><th className="p-3 text-right">Сума</th></tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                              {children.map((child: any, childIndex: number) => (
+                                <tr key={child.material_id ?? childIndex}>
+                                  <td className="p-3"><div className="font-semibold text-slate-800">{child.name || child.product || '—'}</div><div className="text-slate-400">{child.articul}</div></td>
+                                  <td className="p-3 text-right font-semibold">{quantityText(child.quantity ?? child.fact_qty)}</td>
+                                  <td className="p-3 text-center">{unitName(child.weightunit_id)}</td>
+                                  <td className="p-3 text-center whitespace-nowrap">{child.expiry_date ? format(new Date(child.expiry_date), 'dd.MM.yyyy') : '—'}</td>
+                                  <td className="p-3 text-right font-bold text-teal-800 whitespace-nowrap">{money(child.total)}</td>
+                                </tr>
+                              ))}
+                              {!children.length && <tr><td colSpan={5} className="p-4 text-center text-slate-500">Склад комплекту відсутній</td></tr>}
+                            </tbody>
+                          </table>
+                        </div>
+                      </td>
+                    </tr>}
+                    </React.Fragment>
+                    );
+                  })
                 ) : (
                   <tr>
-                    <td colSpan={7} className="text-center py-6 text-slate-400">
+                    <td colSpan={9} className="text-center py-6 text-slate-400">
                       Позиції відсутні
                     </td>
                   </tr>
@@ -301,7 +341,7 @@ export default function View({
                       ВСЬОГО ДО СПЛАТИ
                     </span>
                     <span className="text-2xl font-bold text-teal-900 tracking-tight leading-none mt-0.5 block">
-                      {parseFloat(formData?.net_amount) + parseFloat(formData?.total_tax)} ₴
+                      {money(formData?.total_amount)}
                       <span className={'ml-3 inline-block text-[16px]'}>
                         {taxData.name}:&nbsp;{formData?.total_tax}
                       </span>

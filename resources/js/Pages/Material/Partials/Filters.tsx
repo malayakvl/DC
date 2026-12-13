@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import InputTreeSelect from '../../../Components/Form/InputTreeSelect';
 import { router } from '@inertiajs/react';
 import { Search, ListFilterIcon, RefreshCcwDotIcon } from 'lucide-react';
@@ -8,6 +8,7 @@ export const Filters = ({
     search: '',
     category_id: null,
     supplier_id: null,
+    type: 'all',
   },
   categories,
   msg,
@@ -18,13 +19,14 @@ export const Filters = ({
     search: string;
     category_id: number | null;
     supplier_id: number | null;
+    type?: string;
   };
   categories: any;
   msg: any;
   totalItems: number;
   supplierData: any;
 }) => {
-  const [activeTab, setActiveTab] = useState('all');
+  const activeTab = filters.type || 'all';
 
   // Локальный стейт для всех фильтров
   const [localFilters, setLocalFilters] = useState({
@@ -33,20 +35,21 @@ export const Filters = ({
     supplier_id: filters.supplier_id || '',
   });
 
+  useEffect(() => {
+    setLocalFilters({ search: filters.search || '', category_id: filters.category_id || '', supplier_id: filters.supplier_id || '' });
+  }, [filters.search, filters.category_id, filters.supplier_id]);
+
   const tabs = [
-    { id: 'all', label: msg.get('material.all_filter') },
-    {
-      id: 'low',
-      label: msg.get('material.low_filter'),
-      isSpecial: true,
-    },
-    { id: 'in_stock', label: msg.get('material.in_storck_filter') },
+    { id: 'all', label: 'Всі' },
+    { id: 'material', label: 'Витратні матеріали' },
+    { id: 'instrument', label: 'Інструменти' },
+    { id: 'kit', label: 'Комплекти' },
   ];
 
   // Универсальный обработчик изменений
   const handleChange = (key: string, value: any) => {
     const actualValue =
-      value && typeof value === 'object' && 'target' in value ? value.target.value : value;
+      value && typeof value === 'object' && 'target' in value ? value.target.value : value && typeof value === 'object' && 'id' in value ? value.id : value;
 
     // Якщо це ID постачальника чи категорії, спробуємо перевести в число (або залиште рядок, залежно від ваших `supplierData`)
     const finalValue =
@@ -59,9 +62,9 @@ export const Filters = ({
       [key]: finalValue,
     }));
   };
-  const handleApplyClick = () => {
+  const applyFilters = (type: string) => {
     const cleanedFilters = Object.fromEntries(
-      Object.entries(localFilters).filter(
+      Object.entries({ ...localFilters, type }).filter(
         ([, value]) => value !== '' && value !== null && value !== undefined
       )
     );
@@ -72,6 +75,8 @@ export const Filters = ({
       replace: true,
     });
   };
+
+  const handleApplyClick = () => applyFilters(activeTab);
 
   const handleResetClick = () => {
     setLocalFilters({
@@ -104,7 +109,7 @@ export const Filters = ({
             type="text"
             value={localFilters.search}
             onChange={(e) => handleChange('search', e.target.value)}
-            placeholder={msg.get('material.search_tips')}
+            placeholder="Назва або артикул"
             className="w-full pl-10 pr-16 py-2 rounded-lg bg-slate-50 border border-slate-200 text-slate-900 placeholder:text-slate-400 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white transition"
           />
         </div>
@@ -118,7 +123,7 @@ export const Filters = ({
             options={categories}
             selectedLabelClass="filter-label-selected"
             label=""
-            values={localFilters.category_id}
+            values={localFilters}
             onChange={(val: any) => handleChange('category_id', val)}
           />
         </div>
@@ -130,8 +135,8 @@ export const Filters = ({
             onChange={(e) => handleChange('supplier_id', e.target.value)}
             className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-teal-500 transition-colors cursor-pointer text-slate-700"
           >
-            <option value="">{msg.get('material.all_suppliers') || 'Всі постачальники'}</option>
-            {supplierData.map((item: any) => (
+            <option value="">{'Всі виробники'}</option>
+            {(supplierData ?? []).map((item: any) => (
               <option key={item.id} value={item.id}>
                 {item.title || item.name}
               </option>
@@ -153,29 +158,11 @@ export const Filters = ({
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
 
-            if (tab.isSpecial) {
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs transition flex items-center gap-1.5 font-semibold ${
-                    isActive
-                      ? 'bg-rose-600 text-white font-bold shadow-sm'
-                      : 'bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100'
-                  }`}
-                >
-                  <span className={`w-1.5 h-1.5 ${isActive ? 'bg-white' : 'bg-rose-500'}`}></span>
-                  {tab.label}
-                </button>
-              );
-            }
-
             return (
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => applyFilters(tab.id)}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition ${
                   isActive
                     ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white font-bold shadow-sm'

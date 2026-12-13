@@ -56,7 +56,7 @@ const lngAct = {
     reset: 'Скинути',
     instrument: 'Інструмент',
     'materials.and.services': 'Витратні матеріали до послуги:',
-    'total.payment': 'Загальна собівартість:',
+    'total.payment': 'Вартість послуги:',
     'main.resources': 'основний ресурс:',
     uses: 'вик.',
     'service.amount': 'Собівартість',

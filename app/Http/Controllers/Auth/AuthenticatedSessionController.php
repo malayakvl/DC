@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
-use function Laravel\Prompts\select;
+use Illuminate\Support\Facades\URL;
 
 class AuthenticatedSessionController extends Controller
 {
@@ -49,6 +49,79 @@ class AuthenticatedSessionController extends Controller
     }
 
     public function store(LoginRequest $request)
+    {
+        $request->authenticate();
+        $request->session()->regenerate();
+
+        /** @var \App\Models\User $logUser */
+        $logUser = Auth::user();
+
+        // Очищаємо попередній контекст клініки
+        $request->session()->forget([
+            'clinic_id',
+            'filial_id',
+            'auth_roles',
+            'auth_permissions',
+        ]);
+
+        // Перевіряємо посилання підтвердження email
+        $intendedUrl = $request->session()->pull('url.intended');
+
+        if (is_string($intendedUrl)) {
+            $verificationPath = route(
+                'verification.verify',
+                [
+                    'id' => $logUser->getKey(),
+                    'hash' => sha1(
+                        $logUser->getEmailForVerification()
+                    ),
+                ],
+                absolute: false
+            );
+
+            $intendedPath = parse_url(
+                $intendedUrl,
+                PHP_URL_PATH
+            );
+
+            if ($intendedPath === $verificationPath) {
+                $query = parse_url(
+                    $intendedUrl,
+                    PHP_URL_QUERY
+                );
+
+                $relativeUrl = $verificationPath
+                    . ($query ? '?' . $query : '');
+
+                $verificationRequest = Request::create(
+                    $request->getSchemeAndHttpHost() . $relativeUrl,
+                    'GET'
+                );
+
+                if (URL::hasValidSignature($verificationRequest)) {
+                    return response()->json([
+                        'dashboardSelect' => false,
+                        'redirect_url' => $relativeUrl,
+                    ]);
+                }
+            }
+        }
+
+        // Єдина точка входу для всіх користувачів
+        return response()->json([
+            'dashboardSelect' => false,
+            'select_clinic' => false,
+            'select_filial' => false,
+            'clinic_id' => null,
+            'filial_id' => null,
+
+            'redirect_url' => $logUser->hasVerifiedEmail()
+                ? route('professional-profile.index', absolute: false)
+                : route('verification.notice', absolute: false),
+        ]);
+    }
+
+    public function storeOld(LoginRequest $request)
     {
         $request->authenticate();
         $request->session()->regenerate();
@@ -249,7 +322,7 @@ class AuthenticatedSessionController extends Controller
     /**
      * Handle an incoming authentication request.
      */
-    public function storeOld(LoginRequest $request)
+    public function storeOld1(LoginRequest $request)
     {
         $request->authenticate();
         $request->session()->regenerate();

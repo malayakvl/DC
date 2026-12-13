@@ -38,6 +38,29 @@ export default function ProfileMenu({ professional = false, avatarUrl = null }: 
     locale: appLang,
   });
   const permissions = auth.can;
+
+  const currentRole = !professional ? auth.role?.[0] : null;
+
+  const roleColors: Record<string, string> = {
+    ceo: 'bg-amber-50 text-amber-700 border-amber-200',
+    ceofilial: 'bg-purple-50 text-purple-700 border-purple-200',
+    doctor: 'bg-blue-50 text-blue-700 border-blue-200',
+    nurse: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+    receptionist: 'bg-pink-50 text-pink-700 border-pink-200',
+  };
+
+  const renderRoleBadge = () =>
+    currentRole ? (
+      <span
+        className={`inline-flex items-center shrink-0
+        rounded border px-1.5 py-0.5
+        text-[10px] font-semibold uppercase leading-none
+        ${roleColors[currentRole.toLowerCase()] || 'bg-slate-50 text-slate-600 border-slate-200'}`}
+      >
+        {currentRole}
+      </span>
+    ) : null;
+
   const fullName =
     [user?.first_name, user?.last_name].filter(Boolean).join(' ') || user?.name || '';
   const [first, ...rest] = fullName.trim().split(/\s+/);
@@ -87,7 +110,10 @@ export default function ProfileMenu({ professional = false, avatarUrl = null }: 
                         <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
                       </div>
                       <div className="text-left leading-tight mr-2 hidden sm:block">
-                        <span className="user-profile-name">{fioResult}</span>
+                        <div className="flex items-center gap-2">
+                          <span className="user-profile-name">{fioResult}</span>
+                          {renderRoleBadge()}
+                        </div>
                         <small className="user-profile-role">
                           {professional ? (
                             appLang === 'en' ? (
@@ -132,11 +158,7 @@ export default function ProfileMenu({ professional = false, avatarUrl = null }: 
                     <h4 className="text-base font-bold text-slate-900 tracking-tight">
                       {user?.first_name} {user?.last_name}
                     </h4>
-                    {!professional && user?.clinic_user?.role_title && (
-                      <span className="text-[10px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-1.5 py-0.5 rounded flex-shrink-0">
-                        {user.clinic_user.role_title}
-                      </span>
-                    )}
+                    {renderRoleBadge()}
                   </div>
                   <p className="text-xs text-slate-500 truncate font-normal mt-1.5">
                     {user?.email}
@@ -350,25 +372,25 @@ export default function ProfileMenu({ professional = false, avatarUrl = null }: 
                     </div>
                   </Link>
 
-                  <Link
-                    className="group flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 transition"
-                    href={'/profile'}
-                  >
-                    <div className="flex items-center space-x-3">
-                      <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm group-hover:bg-teal-50 group-hover:text-teal-700 transition">
-                        <IconUser className={'w-4 h-4'} />
-                      </div>
-                      <div>
-                        <span className="text-sm font-semibold text-slate-800 group-hover:text-teal-700 transition block leading-tight">
-                          {lng.get('menu.profile')}
-                        </span>
-                        <span className="text-[11px] text-slate-400">
-                          {lng.get('menu.tip_settings')}
-                        </span>
-                      </div>
-                    </div>
-                    <span className="text-xs text-slate-400">⚙️</span>
-                  </Link>
+                  {/*<Link*/}
+                  {/*  className="group flex items-center justify-between px-3 py-2.5 rounded-xl hover:bg-slate-50 transition"*/}
+                  {/*  href={'/profile'}*/}
+                  {/*>*/}
+                  {/*  <div className="flex items-center space-x-3">*/}
+                  {/*    <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-sm group-hover:bg-teal-50 group-hover:text-teal-700 transition">*/}
+                  {/*      <IconUser className={'w-4 h-4'} />*/}
+                  {/*    </div>*/}
+                  {/*    <div>*/}
+                  {/*      <span className="text-sm font-semibold text-slate-800 group-hover:text-teal-700 transition block leading-tight">*/}
+                  {/*        {lng.get('menu.profile')}*/}
+                  {/*      </span>*/}
+                  {/*      <span className="text-[11px] text-slate-400">*/}
+                  {/*        {lng.get('menu.tip_settings')}*/}
+                  {/*      </span>*/}
+                  {/*    </div>*/}
+                  {/*  </div>*/}
+                  {/*  <span className="text-xs text-slate-400">⚙️</span>*/}
+                  {/*</Link>*/}
                 </div>
 
                 {/* Group 4: Вихід із системи */}

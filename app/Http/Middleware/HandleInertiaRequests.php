@@ -38,7 +38,9 @@ class HandleInertiaRequests extends Middleware
         $roles = [];
         $permissions = [];
 
-        if ($user && $clinicId) {
+        $user?->setRelation('roles', collect());
+
+        if ($user && $clinicId && $filialId) {
             // 🔹 Сохраняем текущий search_path
             $originalSearchPath = DB::select("SHOW search_path")[0]->search_path;
 
@@ -47,9 +49,16 @@ class HandleInertiaRequests extends Middleware
                 DB::statement("SET search_path TO clinic_{$clinicId}, public, core");
 
                 // 🔹 Находим роль пользователя именно для ЭТОГО филиала
+//                $roleData = DB::table('clinic_filial_user')
+//                    ->join('roles', 'roles.id', '=', 'clinic_filial_user.role_id')
+//                    ->where('clinic_filial_user.user_id', $user->id)
+//                    ->where('clinic_filial_user.filial_id', $filialId)
+//                    ->select('roles.id', 'roles.name')
+//                    ->first();
                 $roleData = DB::table('clinic_filial_user')
                     ->join('roles', 'roles.id', '=', 'clinic_filial_user.role_id')
                     ->where('clinic_filial_user.user_id', $user->id)
+                    ->where('clinic_filial_user.clinic_id', $clinicId)
                     ->where('clinic_filial_user.filial_id', $filialId)
                     ->select('roles.id', 'roles.name')
                     ->first();

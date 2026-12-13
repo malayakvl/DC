@@ -1,28 +1,26 @@
 import { useForm } from '@inertiajs/react';
 import React, { useEffect, useState } from 'react';
-import { appLangSelector } from '../../../Redux/Layout/selectors';
+import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import lngMaterial from '../../../Lang/Material/translation';
 import InputText from '../../../Components/Form/InputText';
-import Checkbox from '../../../Components/Form/Checkbox';
 import InputTreeSelect from '../../../Components/Form/InputTreeSelect';
-import { emptyProducersAutocompleteAction, findProducersAction } from '../../../Redux/Clinic';
+import { emptyProducersAutocompleteAction, findProducersAction } from '@/Redux/Clinic';
 import { useSelector } from 'react-redux';
-import { useAppDispatch } from '../../../hooks';
-import { userSearchResultsSelector } from '../../../Redux/Clinic/selectors';
-import {
-  categoryPercentSelector,
-  sizeSearchResultsSelector,
-} from '../../../Redux/Material/selectors';
+import { useAppDispatch } from '@/hooks';
+import { userSearchResultsSelector } from '@/Redux/Clinic/selectors';
+import { categoryPercentSelector, sizeSearchResultsSelector } from '@/Redux/Material/selectors';
 import {
   emptySizeAction,
   findSizeAction,
   findPercentAction,
   setPercentAction,
-} from '../../../Redux/Material';
+} from '@/Redux/Material';
 import InputSelect from '../../../Components/Form/InputSelect';
 import StickyFormFooter from '../../../Components/Common/StickyFormFooter';
 import FormHeader from '../../../Components/Common/FormHeader';
+import MaterialKitItems, { type KitItem } from './MaterialKitItems';
+import MaterialAccounting, { type MaterialType } from './MaterialAccounting';
 
 export default function Form({
   clinicData,
@@ -61,10 +59,38 @@ export default function Form({
     percent: formData.percent || '',
     price_per_unit: formData.price_per_unit || '',
     articul: formData.articul || '',
-    is_instrument: formData.is_instrument ?? false,
-    expected_uses: formData.expected_uses || '',
+    is_instrument: [true, 1, '1', 'true'].includes(formData.is_instrument),
+    is_kit: [true, 1, '1', 'true'].includes(formData.is_kit),
+    expected_uses: formData.expected_uses ?? '',
+    kit_items: (formData.kit_items ?? []).map((item: any, index: number): KitItem => ({
+      client_id: `existing-${item.material_id ?? index}-${index}`,
+      material_id: item.material_id,
+      name: item.name ?? item.material?.name ?? '',
+      articul: item.articul ?? item.material?.articul ?? '',
+      is_instrument: [true, 1, '1', 'true'].includes(
+        item.is_instrument ?? item.material?.is_instrument
+      ),
+      unit_id: item.unit_id ?? item.material?.weightunit_id ?? '',
+      quantity: item.quantity ?? 1,
+      expected_uses: item.expected_uses ?? item.material?.expected_uses ?? '',
+    })) as KitItem[],
     file: null as File | null,
   });
+  const materialType: MaterialType = data.is_kit
+    ? 'kit'
+    : data.is_instrument
+      ? 'instrument'
+      : 'material';
+
+  const handleMaterialTypeChange = (type: MaterialType) => {
+    setData({
+      ...data,
+      is_instrument: type === 'instrument',
+      is_kit: type === 'kit',
+      expected_uses: type === 'instrument' ? data.expected_uses : '',
+      kit_items: type === 'kit' ? data.kit_items : [],
+    });
+  };
 
   const [, setHideFields] = useState(false);
   const serchResults = useSelector(userSearchResultsSelector);
@@ -272,188 +298,110 @@ export default function Form({
       </div>
       {/* Основна форма */}
       <div className="flex-1 max-w-[1780px] w-full mx-auto sm:px-6 lg:px-0 py-6 sm:py-8">
-        <form onSubmit={submit} id="material-form" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 xl:gap-8 items-start">
-            {/* ЛІВА КОЛОНКА: Фото та Складські параметри */}
-            <div className="lg:col-span-4 space-y-6">
-              {/* Блок завантаження фото */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
-                <div className="flex items-center justify-between mb-3">
-                  <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
-                    {msg.get('material.photo_markup')}
-                  </h2>
-                  <span className="text-xs text-brand-600 font-semibold">
-                    {msg.get('material.optional')}
-                  </span>
-                </div>
-                <div className="photo-block">
-                  <div className="flex flex-row relative input-bordered">
-                    <div className="product-preview material-preview inline-block">
-                      {!selectedFile && !photoPath && (
-                        <div className="upload-zone">
-                          <p className="mt-3 text-sm font-semibold text-slate-700 group-hover:text-brand-700">
-                            {msg.get('material.dragdrop_files')}
-                          </p>
-                          <p className="text-xs text-slate-400 mt-1">
-                            {msg.get('material.or_select_file_type')}
-                          </p>
-                          <span className="inline-block mt-3 px-2 py-0.5 text-[11px] font-medium bg-slate-200/60 text-slate-600 rounded">
-                            {msg.get('material.file_sizes')}
-                          </span>
-                        </div>
-                      )}
-                      {!selectedFile && photoPath && (
-                        <div
-                          className={'product-photo'}
-                          style={{
-                            backgroundImage: `url(${photoPath})`,
-                          }}
-                        ></div>
-                      )}
-                      {selectedFile && (
-                        <div
-                          className="preview-photo"
-                          style={{ backgroundImage: `url(${preview})` }}
-                        ></div>
-                      )}
-                      <div className="btn-upload-photo-patient"></div>
-                    </div>
-                  </div>
-                  <div className="upload-product-btn-block ml-[5px] relative">
-                    <input
-                      type="file"
-                      id="file"
-                      name="file"
-                      onChange={(e) => {
-                        if (!e.target.files || e.target.files.length === 0) {
-                          setSelectedFile(undefined);
-                          setData('file', null);
-                          return;
-                        }
-                        setData('file', e.target.files[0]);
-                        setSelectedFile(e.target.files[0]);
-                      }}
-                    />
-                    <label htmlFor="file" className="btn-2" />
-                  </div>
-                  <span className="text-red-600">{errors.file}</span>
-                  {progress && (
-                    <div className="w-full bg-gray-200 rounded-full dark:bg-gray-700">
-                      <div
-                        className="bg-blue-600 text-xs font-medium text-blue-100 text-center p-0.5 leading-none rounded-full"
-                        style={{ width: `${progress.percentage}%` }}
-                      >
-                        {progress.percentage}%
-                      </div>
-                    </div>
-                  )}
-                </div>
-                <span className="text-red-600 text-xs mt-1 block">{errors.file}</span>
+        <form onSubmit={submit} id="material-form" className="space-y-4">
+          {/* Основні реквізити */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+            <div className="border-b border-slate-100 pb-1 flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0">
+                {msg.get('material.main_parameters')}
+              </h2>
+              <span className="text-xs font-semibold text-rose-500">
+                * {msg.get('material.required_fileds')}
+              </span>
+            </div>
 
+            <div className="flex flex-col sm:flex-row gap-5 items-start">
+              <div className="flex flex-col items-center gap-2 shrink-0">
+                <label
+                  htmlFor="file"
+                  className="relative flex h-28 w-28 cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-dashed border-slate-300 bg-slate-50 hover:border-brand-500"
+                >
+                  {selectedFile || photoPath ? (
+                    <img
+                      src={preview}
+                      alt="Фото матеріалу"
+                      className="h-full w-full object-contain"
+                    />
+                  ) : (
+                    <span className="text-center text-xs text-slate-500 px-2">+ Додати фото</span>
+                  )}
+                </label>
+                <input
+                  id="file"
+                  name="file"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setSelectedFile(file);
+                    setData('file', file);
+                  }}
+                />
+                <span className="text-xs text-slate-500">{msg.get('material.optional')}</span>
+                {errors.file && <p className="max-w-36 text-xs text-red-600">{errors.file}</p>}
                 {progress && (
-                  <div className="w-full bg-gray-200 rounded-full dark:bg-gray-700 mt-3">
-                    <div
-                      className="bg-brand-600 text-xs font-medium text-white text-center p-0.5 leading-none rounded-full"
-                      style={{ width: `${progress.percentage}%` }}
-                    >
-                      {progress.percentage}%
-                    </div>
-                  </div>
+                  <progress className="w-28" max={100} value={progress.percentage ?? 0} />
                 )}
               </div>
-
-              {/* Інструмент та ресурс */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs space-y-4">
-                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500">
-                  {msg.get('material.store_tip')}
-                </h2>
-
-                <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/70">
-                  <Checkbox
-                    name={'is_instrument'}
-                    checked={Boolean(data.is_instrument)} // <--- отут секрет успіху
-                    onChange={handleChange}
-                    label={msg.get('material.is_instrument')}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 flex-1 min-w-0 w-full">
+                <div className="md:col-span-2">
+                  <InputTreeSelect
+                    name={'category_id'}
+                    values={data}
+                    options={categoryData}
+                    onChange={handleChangeSelect}
+                    label={msg.get('material.category')}
                   />
-                  <p className="text-xs text-slate-500 mt-1 pl-6">
-                    {msg.get('material.instrument_tip')}
-                  </p>
+                </div>
 
-                  <div className="mt-3 pl-6 pt-2 border-t border-slate-200/60">
-                    <InputText
-                      name={'expected_uses'}
-                      values={data}
-                      onChange={handleChange}
-                      label={msg.get('material.expected_uses')}
-                    />
-                  </div>
+                <div className="md:col-span-2">
+                  <InputText
+                    name={'name'}
+                    values={data}
+                    onChange={handleChange}
+                    label={msg.get('material.name')}
+                  />
+                </div>
+
+                <div>
+                  <InputText
+                    name={'articul'}
+                    values={data}
+                    onChange={handleChange}
+                    label={msg.get('material.articul')}
+                  />
+                </div>
+
+                <div className="relative">
+                  <InputText
+                    name={'producer'}
+                    values={data}
+                    onChange={handleChangeProducer}
+                    label={msg.get('material.producer')}
+                  />
+                  {renderSearchProducerResult()}
                 </div>
               </div>
             </div>
-
-            {/* ПРАВА КОЛОНКА: Основні реквізити, одиниці, ціноутворення */}
-            <div className="lg:col-span-8 space-y-6">
-              {/* Основні реквізити */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-                  <h2 className="text-base font-bold text-slate-900">
-                    {msg.get('material.main_parameters')}
-                  </h2>
-                  <span className="text-xs font-semibold text-rose-500">
-                    * {msg.get('material.required_fileds')}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="md:col-span-2">
-                    <InputTreeSelect
-                      name={'category_id'}
-                      values={data}
-                      options={categoryData}
-                      onChange={handleChangeSelect}
-                      label={msg.get('material.category')}
-                    />
-                  </div>
-
-                  <div className="md:col-span-2">
-                    <InputText
-                      name={'name'}
-                      values={data}
-                      onChange={handleChange}
-                      label={msg.get('material.name')}
-                    />
-                  </div>
-
-                  <div>
-                    <InputText
-                      name={'articul'}
-                      values={data}
-                      onChange={handleChange}
-                      label={msg.get('material.articul')}
-                    />
-                  </div>
-
-                  <div className="relative">
-                    <InputText
-                      name={'producer'}
-                      values={data}
-                      onChange={handleChangeProducer}
-                      label={msg.get('material.producer')}
-                    />
-                    {renderSearchProducerResult()}
-                  </div>
-                </div>
-              </div>
-
-              {/* Одиниці вимірювання та фасування */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <div className="border-b border-slate-100 pb-3">
-                  <h2 className="text-base font-bold text-slate-900">
-                    {msg.get('material.units_tip')}
-                  </h2>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          </div>
+          <MaterialAccounting
+            type={materialType}
+            onTypeChange={handleMaterialTypeChange}
+            errors={errors}
+          />
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+            <div className="flex justify-content-between mb-4">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0 md:w-[80%]">
+                {materialType === 'kit'
+                  ? msg.get('material.kit_consist')
+                  : materialType === 'instrument'
+                    ? msg.get('material.itstrument_params')
+                    : msg.get('material.units_tip')}
+              </h2>
+              {materialType === 'kit' && (
+                <div className="w-[300px]">
                   <InputSelect
                     translatable={false}
                     name={'unit_id'}
@@ -462,15 +410,28 @@ export default function Form({
                     options={unitsData}
                     onChange={handleChangeSelect}
                     required
-                    label={msg.get('material.unit')}
+                    label={msg.get('material.unit_buy')}
                   />
-
+                </div>
+              )}
+            </div>
+            <div
+              className={
+                materialType === 'kit'
+                  ? 'max-w-xs'
+                  : materialType === 'instrument'
+                    ? 'grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3'
+                    : 'grid grid-cols-1 sm:grid-cols-3 gap-3'
+              }
+            >
+              {materialType !== 'kit' && (
+                <>
                   <div className="relative">
                     <InputText
                       name={'weight'}
                       values={data}
                       onChange={handleChangeSize}
-                      label={msg.get('material.size')}
+                      label={msg.get('material.qty_in_pack')}
                     />
                     {renderSearchSizeResult()}
                   </div>
@@ -483,60 +444,85 @@ export default function Form({
                     options={unitsData}
                     onChange={handleChangeSelect}
                     required
-                    label={msg.get('material.sizeunit')}
+                    label={msg.get('material.unit_use')}
                   />
+                </>
+              )}
+              {materialType === 'instrument' && (
+                <div>
+                  <label htmlFor="expected_uses" className="block text-sm text-slate-700 mb-2">
+                    {msg.get('material.resourse_use')}
+                  </label>
+                  <input
+                    id="expected_uses"
+                    type="number"
+                    min={1}
+                    step={1}
+                    required
+                    value={data.expected_uses}
+                    onChange={(e) => setData('expected_uses', e.target.value)}
+                    className="w-full rounded-lg border-slate-300 text-sm focus:border-brand-500 focus:ring-brand-500"
+                  />
+                  {errors.expected_uses && (
+                    <p className="text-xs text-red-600">{errors.expected_uses}</p>
+                  )}
                 </div>
+              )}
+            </div>
+            {materialType === 'kit' && (
+              <MaterialKitItems
+                items={data.kit_items}
+                onChange={(items) => setData('kit_items', items)}
+                units={unitsData}
+                errors={errors as Record<string, string | undefined>}
+              />
+            )}
+          </div>
+          {/* Ціноутворення */}
+          <div className="bg-white rounded-2xl border border-slate-200/80 p-4 shadow-xs space-y-3">
+            <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
+              <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0">
+                {msg.get('material.price_and_money')}
+              </h2>
+              <span className="px-2 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg">
+                {msg.get('material.currency')}: {currency}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="relative">
+                <InputText
+                  name={'price'}
+                  values={data}
+                  onChange={handleChangePrice}
+                  label={msg.get('material.price')}
+                />
+                <span className="absolute top-0 right-0 text-xs text-brand-600 font-semibold mt-1">
+                  {categoryPercent && msg.get('material.percent') + ': ' + categoryPercent + '%'}
+                </span>
               </div>
 
-              {/* Ціноутворення */}
-              <div className="bg-white rounded-2xl border border-slate-200/80 p-6 shadow-xs space-y-4">
-                <div className="border-b border-slate-100 pb-3 flex items-center justify-between">
-                  <h2 className="text-base font-bold text-slate-900">
-                    {msg.get('material.price_and_money')}
-                  </h2>
-                  <span className="px-2 py-1 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg">
-                    {msg.get('material.currency')}: {currency}
-                  </span>
-                </div>
+              <InputText
+                name={'retail_price'}
+                values={data}
+                onChange={handleChangeRetailPrice}
+                label={msg.get('material.retail_price')}
+              />
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                  <div className="relative">
-                    <InputText
-                      name={'price'}
-                      values={data}
-                      onChange={handleChangePrice}
-                      label={msg.get('material.price')}
-                    />
-                    <span className="absolute top-0 right-0 text-xs text-brand-600 font-semibold mt-1">
-                      {categoryPercent &&
-                        msg.get('material.percent') + ': ' + categoryPercent + '%'}
-                    </span>
-                  </div>
-
-                  <InputText
-                    name={'retail_price'}
-                    values={data}
-                    onChange={handleChangeRetailPrice}
-                    label={msg.get('material.retail_price')}
-                  />
-
-                  <InputText
-                    name={'price_per_unit'}
-                    values={data}
-                    label={msg.get('material.price.per.unit')}
-                  />
-                </div>
-              </div>
+              <InputText
+                name={'price_per_unit'}
+                values={data}
+                label={msg.get('material.price.per.unit')}
+              />
             </div>
           </div>
-
           {/* Нижня панель дій */}
           {/* Master Action Footer Bar */}
           <StickyFormFooter
             backUrl="/materials"
             backLabel={msg.get('material.back') || 'Повернутись'}
             saveLabel={msg.get('material.save') || 'Зберегти'}
-            processingLabel="Збереження..."
+            processingLabel={msg.get('material.saving_process')}
             successMessage={msg.get('material.saved') || 'Збережено успішно!'}
             processing={processing}
             recentlySuccessful={recentlySuccessful}
