@@ -15,6 +15,8 @@ use Inertia\Inertia;
 use App\Services\AuditLogService;
 use App\Services\ClinicSchemaService;
 use App\Services\UploadService;
+use App\Services\MaterialService;
+use App\Http\Requests\Material\MaterialSaveRequest;
 
 
 class MaterialController extends Controller
@@ -63,7 +65,11 @@ class MaterialController extends Controller
             // check filter paramters
             $supplierId = $request->query('supplier_id');
             $categoryId = $request->query('category_id');
-            $search = $request->query('search');
+            $search = trim((string) $request->query('search', ''));
+            $type = $request->query('type', 'all');
+            if (!in_array($type, ['all', 'material', 'instrument', 'kit'], true)) {
+                $type = 'all';
+            }
 
             $perPage = 50;
             $page = $request->input('page', 1);
@@ -75,7 +81,7 @@ class MaterialController extends Controller
                     'materials.*',
                     'material_categories.name AS categoryName',
                     'producers.name AS producerName',
-                    'material_categories.percent',
+                    DB::raw('COALESCE(materials.percent, material_categories.percent) AS percent'),
                     'units.name AS unitName',
                     'weight_units.name AS weightUnitName'
                 )
@@ -86,7 +92,10 @@ class MaterialController extends Controller
 
 // 3. Додаємо фільтр за пошуком (наприклад, за назвою матеріалу)
             if (!empty($search)) {
-                $query->where('materials.name', 'LIKE', "%{$search}%");
+                $query->where(function ($q) use ($search) {
+                    $q->where('materials.name', 'ILIKE', "%{$search}%")
+                        ->orWhere('materials.articul', 'ILIKE', "%{$search}%");
+                });
             }
 
 // 4. Фільтр за категорією
@@ -99,9 +108,32 @@ class MaterialController extends Controller
                 $query->where('materials.producer_id', '=', $supplierId);
             }
 
+            if ($type === 'kit') {
+                $query->where('materials.is_kit', true);
+            } elseif ($type === 'instrument') {
+                $query->where('materials.is_instrument', true)->where('materials.is_kit', false);
+            } elseif ($type === 'material') {
+                $query->where('materials.is_instrument', false)->where('materials.is_kit', false);
+            } elseif ($search === '') {
+                $query->whereNotExists(function ($q) {
+                    $q->selectRaw('1')->from('material_kit_items as k')
+                        ->whereColumn('k.material_id', 'materials.id');
+                });
+            }
+
             // 6. Сортування, пагінація та збереження параметрів у посиланнях
-            $listData = $query->orderBy('materials.name')->paginate($perPage)->withQueryString();
-//dd($listData);
+            $listData = $query->orderBy('materials.name')->orderBy('materials.id')->paginate($perPage)->withQueryString();
+            $kitIds = $listData->getCollection()->filter(fn ($item) => $item->is_kit)->pluck('id');
+            $components = DB::table('material_kit_items as k')
+                ->join('materials as m', 'm.id', '=', 'k.material_id')
+                ->leftJoin('units as u', 'u.id', '=', 'm.weightunit_id')
+                ->whereIn('k.kit_id', $kitIds)
+                ->orderBy('k.id')
+                ->get(['k.kit_id', 'k.quantity', 'm.id', 'm.name', 'm.articul', 'm.is_instrument', 'm.expected_uses', 'u.name as unitName'])
+                ->groupBy('kit_id');
+            $listData->getCollection()->each(function ($item) use ($components) {
+                $item->kit_items = $components->get($item->id, collect())->values();
+            });
             $categories = MaterialCategories::where('parent_id', null)
                 ->orWhere('special', true)
                 ->get();
@@ -109,13 +141,14 @@ class MaterialController extends Controller
             $tree = $this->generateCategories($categories, $arrCat, 0);
 
             //suppliers
-            $suppliers = Supplier::all();
+            $suppliers = Producer::orderBy('name')->get();
 
             return Inertia::render('Material/List', [
                 'clinicData' => $clinic,
                 'listData' => $listData,
                 'categoryData' => $tree,
                 'supplierData' => $suppliers,
+                'filters' => ['search' => $search, 'category_id' => $categoryId, 'supplier_id' => $supplierId, 'type' => $type],
                 'currency' => $clinic->currency()->get()[0]->symbol,
             ]);
         });
@@ -124,141 +157,75 @@ class MaterialController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(Request $request) {
+    public function create(Request $request)
+    {
         $clinicData = $request->user()->clinicByFilial(session('clinic_id'));
-        
-        return $this->withClinicSchema($request, function($clinicId) use ($request, $clinicData) {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $clinicData) {
             if (!$request->user()->canClinic('store-create')) {
                 return Inertia::render('Store/Edit', ['error' => 'Insufficient permissions']);
             }
-            $categories = MaterialCategories::where('parent_id', null)
-                ->orWhere('special', true)
-                ->get();
-            $unitsData = Unit::all();
-            $arrCat = array();
-            $tree = $this->generateCategories($categories, $arrCat, 0);
-            $formData = new Material();
-            $producerData = Producer::get();
-            
+            $categories = MaterialCategories::whereNull('parent_id')->orWhere('special', true)->get();
+            $tree = [];
+            $this->generateCategories($categories, $tree, 0);
             return Inertia::render('Material/Create', [
                 'clinicData' => $clinicData,
                 'categoryData' => $tree,
-                'producerData' => $producerData,
-                'unitsData' => $unitsData,
-                'formData' => $formData,
+                'producerData' => Producer::all(),
+                'unitsData' => Unit::all(),
+                'currency' => $clinicData->currency()->first()?->symbol,
+                'formData' => new Material(['price' => 0, 'retail_price' => 0]),
+                'photoPath' => null,
             ]);
-
-            // $categories = MaterialCategories::where('parent_id', null)
-            //     ->orWhere('special', true)
-            //     ->get();
-            // $arrCat = array();
-            // $tree = $this->generateCategories($categories, $arrCat, 0);
-            // $producerData = Producer::get();
-            // $formData = new MaterialCategories();
-            // return Inertia::render('MaterialCategories/Create', [
-            //     'clinicData' => $clinicData,
-            //     'categoryData' => $tree,
-            //     'producerData' => $producerData,
-            //     'formData' => $formData,
-            // ]);
         });
-
     }
-        
-    // }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Request $request, $id) {
+    public function edit(Request $request, $id)
+    {
         $clinicData = $request->user()->clinicByFilial(session('clinic_id'));
-        return $this->withClinicSchema($request, function($clinicId) use ($request, $id, $clinicData) {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $id, $clinicData) {
             if (!$request->user()->canClinic('store-edit')) {
                 return Inertia::render('Unit/List', ['error' => 'Insufficient permissions']);
             }
-            $categories = MaterialCategories::where('parent_id', null)
-                ->orWhere('special', true)
-                ->get();
-            $unitsData = Unit::all();
-            $arrCat = array();
-            $tree = $this->generateCategories($categories, $arrCat, 0);
-            
-            $producer = Producer::get();
-            $formData = Material::find($id);
-            if (count($producer)) {
-                $formData->producer = $producer[0]->name;
-            }
-            $unit = Unit::where('id', '=', $formData->unit_id)->get();
-            if (count($unit)) {
-                $formData->unit = $unit[0]->name;
-            }
-            $size = Size::where('id', '=', $formData->size_id)->get();
-            if (count($size)) {
-                $formData->size = $size[0]->name;
-            }
-            $category = MaterialCategories::where('id', '=', $formData->category_id)->get();
-            if (count($category)) {
-                $formData->percent = $category[0]->percent;
-            }
+            $categories = MaterialCategories::whereNull('parent_id')->orWhere('special', true)->get();
+            $tree = [];
+            $this->generateCategories($categories, $tree, 0);
+            $material = Material::query()->findOrFail($id);
+            $formData = $material->toArray();
+            $formData['producer'] = Producer::find($material->producer_id)?->name;
+            $formData['unit'] = Unit::find($material->unit_id)?->name;
+            $formData['percent'] = $material->percent ?? MaterialCategories::find($material->category_id)?->percent;
+            $formData['kit_items'] = DB::table('material_kit_items as k')
+                ->join('materials as m', 'm.id', '=', 'k.material_id')
+                ->where('k.kit_id', $id)
+                ->orderBy('k.id')
+                ->get(['k.material_id', 'k.quantity', 'm.name', 'm.articul', 'm.is_instrument', 'm.weightunit_id as unit_id', 'm.expected_uses']);
             return Inertia::render('Material/Edit', [
                 'clinicData' => $clinicData,
-                'currency' => $clinicData->currency()->get()[0]->name,
+                'currency' => $clinicData->currency()->first()?->symbol,
                 'categoryData' => $tree,
                 'formData' => $formData,
-                'percent' => $formData->percent,
-                'unitsData' => $unitsData,
-                'photoPath' => $formData->image ? asset("storage/materials/{$id}/{$formData->image}") : null,
+                'percent' => $formData['percent'],
+                'unitsData' => Unit::all(),
+                'photoPath' => $material->image ? asset("storage/materials/{$id}/{$material->image}") : null,
             ]);
         });
-        
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, UploadService $uploadService) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request, $uploadService) {
-            $clinicData = $request->user()->clinicByFilial(session('clinic_id'));
+    public function update(MaterialSaveRequest $request, UploadService $uploadService, MaterialService $materialService)
+    {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $uploadService, $materialService) {
             if (!$request->user()->canClinic('store-edit')) {
                 return Inertia::render('Currency/List', ['error' => 'Insufficient permissions']);
             }
-            if ($request->id)
-                $material = Material::find($request->id);
-            else {
-                $material = new Material();
-            }
-//            dd($request->all());exit;
-            // find producer
-            $producer = Producer::whereRaw('LOWER(name) LIKE ?', '%' .mb_strtolower($request->producer). '%')->get();
-            if (count($producer) > 0) {
-                $producerId = $producer[0]->id;
-            } else {
-                $producerNew = new Producer();
-                $producerNew->name = $request->producer;
-                $producerNew->save();
-                $producerId = $producerNew->id;
-            }
-
-            $material->name = $request->name;
-            $material->price = (float)$request->price;
-            $material->retail_price = (float)$request->retail_price;
-            $material->category_id = $request->category_id;
-            $material->producer_id = $producerId;
-            $material->unit_id = $request->unit_id;
-            // $material->size_id = $request->weightunit_id;
-            $material->weight = $request->weight;
-            $material->weightunit_id = $request->weightunit_id ? $request->weightunit_id : null;
-            $material->price_per_unit = $request->price_per_unit;
-            $material->articul = $request->articul;
-            $material->percent = $request->percent;
-            $material->save();
-
-            if ($request->file('file')) {
-                $material->image = $uploadService->uploadPhoto($request->file('file'), $clinicId, 'materials', $material->id);
-                $material->save();
-            }
-            $this->auditLogService->log($request->user(), 'material.updated', $material, null, $material->toArray());
-
+            $data = $request->validated();
+            DB::transaction(function () use ($request, $data, $clinicId, $uploadService, $materialService) {
+                $material = $materialService->save($data);
+                if ($request->hasFile('file')) {
+                    $material->image = $uploadService->uploadPhoto($request->file('file'), $clinicId, 'materials', $material->id);
+                    $material->save();
+                }
+                $this->auditLogService->log($request->user(), 'material.updated', $material, null, $material->toArray());
+            });
             return Redirect::route('material.index');
         });
     }

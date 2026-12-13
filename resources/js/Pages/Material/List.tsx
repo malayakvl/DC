@@ -10,25 +10,41 @@ import { PaginationType } from '@/Constants';
 import { Link } from '@inertiajs/react';
 import { Filters } from './Partials/Filters';
 import ListHeader from '../../Components/Common/ListHeader';
-import { Edit3Icon, TrashOffIcon, TrendingUpIcon } from 'lucide-react';
+import { Edit3Icon, TrendingUpIcon, ImageOff, ChevronDown, ChevronRight } from 'lucide-react';
+
+function MaterialPhoto({ item }: { item: any }) {
+  const [failed, setFailed] = React.useState(false);
+  return (
+    <div className="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex flex-col items-center justify-center">
+      {item.image && !failed ? (
+        <img src={`/storage/materials/${item.id}/${item.image}`} alt={item.name}
+          loading="lazy" className="w-full h-full object-cover" onError={() => setFailed(true)} />
+      ) : (
+        <><ImageOff className="w-5 h-5 text-slate-400" /><span className="text-[9px] text-slate-500">Без фото</span></>
+      )}
+    </div>
+  );
+}
 
 export default function List({
   listData,
   categoryData,
   supplierData,
   currency,
+  filters,
 }: {
   listData: any;
   categoryData: any;
   supplierData: any;
   currency: any;
+  filters: any;
 }) {
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
     messages: lngMaterial,
     locale: appLang,
   });
-  console.log(listData);
+  const [expanded, setExpanded] = React.useState<Record<number, boolean>>({});
 
   return (
     <AuthenticatedLayout header={<Head />}>
@@ -41,7 +57,7 @@ export default function List({
               count={listData?.total || 0}
               totalLabel={msg.get('material.title.total')}
               description={msg.get('material.title.description')}
-              createHref="material/create"
+              createHref="/material/create"
               createLabel={msg.get('material.title.create')}
               isCreateDisabled={false}
               onCreateClick={null}
@@ -52,37 +68,31 @@ export default function List({
                 supplierData={supplierData}
                 msg={msg}
                 totalItems={listData.total}
-                filters={{
-                  search: '',
-                  category_id: null,
-                  supplier_id: null,
-                }}
+                filters={filters}
               />
 
               <DataTable paginationType={PaginationType.MATERIALS}>
                 {listData.data &&
                   listData.data.map((item: any) => (
-                    <tr className="hover:bg-slate-50/80 transition group" key={item.id}>
+                    <React.Fragment key={item.id}>
+                    <tr className="hover:bg-slate-50/80 transition group">
                       {/* Фото и название */}
                       <td className="py-3.5 px-4 align-middle">
                         <div className="flex items-center gap-3 pl-[10px]">
-                          <div className="w-14 h-14 rounded-lg bg-slate-100 border border-slate-200/80 overflow-hidden shrink-0 flex items-center justify-center">
-                            <img
-                              src={
-                                item.image
-                                  ? `/storage/materials/${item.id}/${item.image}`
-                                  : '/images/no-photo.png'
-                              }
-                              className="w-full h-full object-cover"
-                              alt={item.name}
-                              onError={(e) => {
-                                e.currentTarget.src = '/images/no-photo.png';
-                              }}
-                            />
-                          </div>
+                          {item.is_kit && (
+                            <button type="button" aria-expanded={!!expanded[item.id]} aria-label="Склад комплекту"
+                              onClick={() => setExpanded(prev => ({ ...prev, [item.id]: !prev[item.id] }))}>
+                              {expanded[item.id] ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+                            </button>
+                          )}
+                          <MaterialPhoto key={`${item.id}:${item.image}`} item={item} />
                           <div className="min-w-0 flex-1">
                             <div className="text-sm font-semibold text-slate-900 max-w-[550px]">
                               {item.name}
+                            </div>
+                            <div className="text-xs text-teal-700">
+                              {item.is_kit ? `Комплект · ${item.kit_items?.length ?? 0} складових` : item.is_instrument ? `Інструмент · Ресурс: ${item.expected_uses ?? '—'}` : 'Витратний матеріал'}
+                              {item.articul && ` · ${item.articul}`}
                             </div>
                             <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">
                               {item.producerName && (
@@ -140,20 +150,26 @@ export default function List({
                           <Link
                             className="actn-btns"
                             title={msg.get('filial.filial.edit') || 'Редагувати'}
-                            href={`material/edit/${item.id}`}
+                            href={`/material/edit/${item.id}`}
                           >
                             <Edit3Icon className="actn-icons" />
                           </Link>
-                          <Link
-                            className="actn-btns"
-                            title={msg.get('filial.filial.delete') || 'Видалити'}
-                            href={`material/delete/${item.id}`}
-                          >
-                            <TrashOffIcon className="actn-icons" />
-                          </Link>
+
                         </div>
                       </td>
                     </tr>
+                    {item.is_kit && expanded[item.id] && (item.kit_items ?? []).map((child: any) => (
+                      <tr key={child.id} className="bg-slate-50">
+                        <td className="py-2 pr-4" style={{ paddingLeft: 80 }}>
+                          <div className="text-sm font-medium">{child.name}</div>
+                          <div className="text-xs text-slate-500">{child.articul} {child.is_instrument && `· Ресурс: ${child.expected_uses ?? '—'}`}</div>
+                        </td>
+                        <td colSpan={2} />
+                        <td className="text-sm">{Number(child.quantity)} {child.unitName}</td>
+                        <td />
+                      </tr>
+                    ))}
+                    </React.Fragment>
                   ))}
               </DataTable>
             </section>

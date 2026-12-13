@@ -383,7 +383,13 @@ Route::middleware('auth')->group(function () {
     Route::get('/materials', [MaterialController::class, 'index'])->name('material.index');
     Route::get('/material/create', [MaterialController::class, 'create'])->name('material.create');
     Route::get('/material/edit/{id}', [MaterialController::class, 'edit'])->name('material.edit');
-    Route::post('/material/update', [MaterialController::class, 'update'])->name('material.update');
+//    Route::post('/material/update', [MaterialController::class, 'update'])->name('material.update');
+    Route::post('/material/update', [
+        MaterialController::class,
+        'update'
+    ])
+        ->middleware('clinic_context')
+        ->name('material.update');
     Route::post('/material/findByUnit', [MaterialController::class, 'findUnit'])->name('material.findUnit');
     Route::post('/material/findBySize', [MaterialController::class, 'findSize'])->name('material.findSize');
     Route::post('/material/findPercent', [MaterialController::class, 'findPercent'])->name('material.findPercent');

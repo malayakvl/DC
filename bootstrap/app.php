@@ -22,6 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'permission' => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
             'clinic_permission' => \App\Http\Middleware\ClinicPermissionMiddleware::class,
+            'clinic_context' => \App\Http\Middleware\EnsureClinicContext::class,
         ]);
 
         //
