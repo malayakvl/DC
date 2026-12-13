@@ -105,6 +105,7 @@ const lngMaterial = {
     unit_use: 'Одиниця витрати',
     resourse_use: 'Ресурс використання *',
     saving_process: 'Збереження...',
+    qty_in_pack: 'Кількість у пакуванні',
   },
 };
 export default lngMaterial;

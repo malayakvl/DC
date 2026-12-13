@@ -400,18 +400,20 @@ export default function Form({
                     ? msg.get('material.itstrument_params')
                     : msg.get('material.units_tip')}
               </h2>
-              <div className="w-[300px]">
-                <InputSelect
-                  translatable={false}
-                  name={'unit_id'}
-                  values={data}
-                  value={data.unit_id}
-                  options={unitsData}
-                  onChange={handleChangeSelect}
-                  required
-                  label={msg.get('material.unit_buy')}
-                />
-              </div>
+              {materialType === 'kit' && (
+                <div className="w-[300px]">
+                  <InputSelect
+                    translatable={false}
+                    name={'unit_id'}
+                    values={data}
+                    value={data.unit_id}
+                    options={unitsData}
+                    onChange={handleChangeSelect}
+                    required
+                    label={msg.get('material.unit_buy')}
+                  />
+                </div>
+              )}
             </div>
             <div
               className={
@@ -429,7 +431,7 @@ export default function Form({
                       name={'weight'}
                       values={data}
                       onChange={handleChangeSize}
-                      label="Кількість у пакуванні"
+                      label={msg.get('material.qty_in_pack')}
                     />
                     {renderSearchSizeResult()}
                   </div>
