@@ -1246,7 +1246,23 @@ class ActController extends Controller
 
                     // Якщо акт вже існував, повертаємо попередні рухи назад і чистимо старі рядки
                     if ($act->exists) {
-                        $this->releaseActFifo($act->id);
+
+                        if ($act->status !== 'draft') {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                'error' => 'Редагувати можна лише чернетку акта.',
+                            ]);
+                        }
+
+                        if (DB::table('store_movements')
+                            ->where('document_type', 'act')
+                            ->where('document_id', $act->id)
+                            ->exists()) {
+
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                'error' => 'Акт вже має складські рухи.',
+                            ]);
+                        }
+
                         ActItem::where('act_id', $act->id)->delete();
                     }
 

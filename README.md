@@ -67,3 +67,8 @@ The Laravel framework is open-sourced software licensed under the [MIT license](
 
 composer install
 php artisan storage:link
+
+
+ТЕST
+
+PAGER=cat php artisan tinker запускаем тинкер для тестирования 
