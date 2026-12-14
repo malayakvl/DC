@@ -33,7 +33,7 @@ export default function Header({ auth, professional = false, avatarUrl = null }:
                 <ApplicationLogo />
               </Link>
             </div>
-            {!professional && (
+            {!auth.user && (
               <nav className="w-nav">
                 <a className="w-nav-link" href="#">
                   Огляд
@@ -58,22 +58,20 @@ export default function Header({ auth, professional = false, avatarUrl = null }:
                 </a>
               </nav>
             )}
-            <div
-              className={`flex items-center relative ${professional ? 'ml-auto gap-2 sm:gap-4 shrink-0' : ''}`}
-            >
-              <div className={professional ? 'flex items-center shrink-0' : 'w-lang'}>
+            <div className={`flex items-center relative`}>
+              <div className={professional ? 'w-lang-proff' : 'w-lang'}>
                 <LangMenu professional={professional} />
               </div>
-              {auth?.user ? (
-                professional ? (
-                  <ProfileMenu professional={professional} avatarUrl={avatarUrl} />
-                ) : (
-                  <Link href="/dashboard" className="btn-submit mt-[-10px]">
-                    {lng.get('menu.dashboard')}
-                    <span aria-hidden="true">&rarr;</span>
-                  </Link>
-                )
-              ) : (
+              {auth.user && professional && (
+                <ProfileMenu professional={professional} avatarUrl={avatarUrl} />
+              )}
+              {auth.user && auth.filial_id && (
+                <Link href="/dashboard" className="btn-submit mt-[-10px]">
+                  {lng.get('menu.dashboard')}
+                  <span aria-hidden="true">&rarr;</span>
+                </Link>
+              )}
+              {!auth.user && (
                 <>
                   <Link href="/login" className="btn-login-new">
                     {lng.get('menu.login')}
@@ -84,6 +82,29 @@ export default function Header({ auth, professional = false, avatarUrl = null }:
                   </Link>
                 </>
               )}
+              {/*{auth?.user ? (*/}
+              {/*  professional ? (*/}
+              {/*    <ProfileMenu professional={professional} avatarUrl={avatarUrl} />*/}
+              {/*  ) : (*/}
+              {/*    {auth?.filial_id && (*/}
+              {/*      <>1234</>*/}
+              {/*    )}*/}
+              {/*    <Link href="/dashboard" className="btn-submit mt-[-10px]">*/}
+              {/*      {lng.get('menu.dashboard')}*/}
+              {/*      <span aria-hidden="true">&rarr;</span>*/}
+              {/*    </Link>*/}
+              {/*  )*/}
+              {/*) : (*/}
+              {/*  <>*/}
+              {/*    <Link href="/login" className="btn-login-new">*/}
+              {/*      {lng.get('menu.login')}*/}
+              {/*    </Link>*/}
+
+              {/*    <Link href="/register" className="btn-register-new">*/}
+              {/*      {lng.get('menu.register')}*/}
+              {/*    </Link>*/}
+              {/*  </>*/}
+              {/*)}*/}
             </div>
           </div>
         </div>

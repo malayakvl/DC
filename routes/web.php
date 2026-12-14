@@ -84,6 +84,17 @@ Route::get(
     ->name('invitations.open');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/view-professional-profile/{id}', [
+        ProfessionalProfileController::class,
+        'view',
+    ])->name('professional-profile.view');
+
+
+    Route::get('/professional-profile', [
+        ProfessionalProfileController::class,
+        'index',
+    ])->name('professional-profile.index');
+
     Route::get('/professional-profile', [
         ProfessionalProfileController::class,
         'index',

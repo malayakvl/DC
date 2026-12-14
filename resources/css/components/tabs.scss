@@ -158,3 +158,11 @@
 .stage-tabs .icon {
     border-color: #0ea5a4 !important
 }
+
+
+.inline-tab {
+    @apply flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 font-semibold;
+}
+.inline-tab.active {
+    @apply flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition bg-gradient-to-br from-teal-800 to-teal-950 text-white font-bold shadow-sm
+}

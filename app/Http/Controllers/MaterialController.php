@@ -378,7 +378,87 @@ class MaterialController extends Controller
         });
     }
 
-    public function findMaterialCalc(Request $request) {
+    public function findMaterialCalc(Request $request)
+    {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
+
+                $name = trim((string) $request->searchName);
+
+                if (mb_strlen($name) < 3) {
+                    return response()->json([
+                        'items' => []
+                    ]);
+                }
+
+                $search = '%' . $name . '%';
+
+                $resData = DB::table('materials as m')
+                    ->leftJoin(
+                        'material_categories as mc',
+                        'mc.id',
+                        '=',
+                        'm.category_id'
+                    )
+                    ->leftJoin(
+                        'units as u',
+                        'u.id',
+                        '=',
+                        'm.weightunit_id'
+                    )
+                    ->select(
+                        'm.id',
+                        'm.name',
+                        'm.articul',
+                        'm.is_instrument',
+                        'm.expected_uses',
+                        'm.weight',
+                        'm.weightunit_id as unit_id',
+                        'u.name as unit_name',
+                        'mc.name as category_name',
+
+                        DB::raw('
+                        COALESCE(m.percent, mc.percent, 0)
+                        AS category_percent
+                    '),
+
+                        DB::raw('
+                        CASE
+                            WHEN m.is_instrument = true
+                            THEN ROUND(
+                                m.price
+                                / NULLIF(m.weight, 0)
+                                / NULLIF(m.expected_uses, 0),
+                                8
+                            )
+                            ELSE ROUND(
+                                m.price
+                                / NULLIF(m.weight, 0),
+                                8
+                            )
+                        END AS price
+                    ')
+                    )
+                    ->where('m.is_kit', false)
+                    ->where(function ($query) use ($search) {
+                        $query
+                            ->where('m.name', 'ILIKE', $search)
+                            ->orWhere('m.articul', 'ILIKE', $search);
+                    })
+                    ->orderBy('m.name')
+                    ->orderBy('m.id')
+                    ->limit(50)
+                    ->get();
+
+                return response()->json([
+                    'items' => $resData
+                ]);
+            }
+        );
+    }
+
+    public function findMaterialCalcOld(Request $request) {
         return $this->withClinicSchema($request, function($clinicId) use ($request) {
             $name = $request->searchName;
             $resData = DB::table('materials')

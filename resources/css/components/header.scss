@@ -439,15 +439,18 @@ to-green-400 {
   max-width: 45px;
   margin-top: -20px;
 }
+.w-lang-proff {
+  margin-right: 175px;
+}
 //.w-lang .lang-block{
 //  @apply md:mr-[30px] md:mt-[-10px];
 //
 //}
 .btn-login-new {
-  @apply hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold bg-[#d8f3f4] text-brand-700 hover:text-brand-800 hover:bg-brand-50/70 rounded-md transition-all
+  @apply hidden sm:inline-flex items-center justify-center px-4 py-2 text-sm font-semibold bg-[#d8f3f4] text-brand-700 hover:text-white hover:bg-[#21b3a9] rounded-md transition-all
 }
 .btn-register-new {
-  @apply inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-[#115e59] hover:bg-[#d8f3f4] transition-all md:ml-[5px];
+  @apply inline-flex items-center justify-center px-4 py-2 rounded-md text-sm font-semibold text-white bg-[#115e59] hover:bg-[#21b3a9] transition-all md:ml-[5px];
 }
 .btn-login {
   @apply text-sm text-slate-300 px-3 py-2 rounded-md  font-bold;
@@ -608,6 +611,9 @@ to-green-400 {
 }
 .h-avatar-user img {
   @apply w-9 h-9 rounded-xl object-cover ring-2 ring-teal-500/30;
+}
+.h-avatar-user .initials {
+  @apply w-[36px] h-[36px] inline-flex items-center justify-center bg-teal-50 text-teal-700 border border-teal-200 text-sm font-semibold rounded-xl;
 }
 .h-info-user {
   float: left;

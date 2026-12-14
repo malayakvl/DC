@@ -156,6 +156,7 @@ const lngHeader = {
     tip_finances: 'Фінанси та налаштування обліку',
     settings_brand: 'Налаштування бренду та реквізитів',
     tip_settings: 'Пароль, 2FA, електронний підпис',
+    personal_cabinet: 'Особистий кабінет',
   },
 };
 export default lngHeader;
