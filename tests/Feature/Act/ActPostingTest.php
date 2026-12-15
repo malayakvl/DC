@@ -1,0 +1,413 @@
+<?php
+
+namespace Tests\Feature\Act;
+
+use App\Services\Act\ActPostingService;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+use Tests\TestCase;
+
+class ActPostingTest extends TestCase
+{
+    private const CLINIC_ID = 1;
+    private const ACT_ID = 9633;
+    private const STORE_ID = 2;
+
+    private const TABLES = [
+        'acts',
+        'act_items',
+        'store_batches',
+        'store_balances',
+        'store_movements',
+        'act_service_financials',
+        'act_material_financials',
+    ];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        if (
+            !app()->environment('testing')
+            || DB::connection()->getDatabaseName() !== 'dentalcare_test'
+        ) {
+            throw new \LogicException(
+                'Integration tests require dentalcare_test database.'
+            );
+        }
+
+        $database = DB::selectOne(
+            'SELECT current_database() AS db'
+        )->db;
+
+        if ($database !== 'dentalcare_test') {
+            throw new \LogicException(
+                'Unsafe database connection: ' . $database
+            );
+        }
+
+        DB::statement(
+            'SET search_path TO clinic_1, public, core'
+        );
+    }
+
+    protected function setUpOld(): void
+    {
+        parent::setUp();
+
+        // Захист від запуску на робочій базі.
+        if (
+            !app()->environment('testing')
+            || DB::connection()->getDatabaseName() !== 'dentalcare_test'
+        ) {
+            throw new \LogicException(
+                'Integration tests require dentalcare_test database.'
+            );
+        }
+
+        DB::statement(
+            'SET search_path TO clinic_1, public, core'
+        );
+    }
+
+    public function test_complete_act_posting(): void
+    {
+        // ARRANGE
+
+        $originalAct = DB::table('acts')
+            ->where('id', self::ACT_ID)
+            ->first();
+
+        $this->assertNotNull($originalAct);
+        $this->assertSame('draft', $originalAct->status);
+        $this->assertSame(0, DB::transactionLevel());
+
+        $before = $this->snapshot();
+
+        $posting = app(ActPostingService::class);
+
+        DB::beginTransaction();
+
+        try {
+            // ACT
+
+            $result = $posting->post(
+                self::CLINIC_ID,
+                self::ACT_ID,
+                self::STORE_ID,
+                $this->rows()
+            );
+
+            // ASSERT
+
+            $this->assertTrue($result['posted']);
+
+            $act = DB::table('acts')
+                ->where('id', self::ACT_ID)
+                ->first();
+
+            $this->assertSame('posted', $act->status);
+            $this->assertMoney('432.92', $act->total_amount);
+
+            $this->assertSame(1, DB::transactionLevel());
+
+            // ACT ITEMS
+
+            $items = DB::table('act_items')
+                ->where('act_id', self::ACT_ID)
+                ->get();
+
+            $this->assertCount(1, $items);
+
+            $item = $items->first();
+
+            $this->assertSame(19, (int) $item->service_id);
+            $this->assertMoney('432.92', $item->total);
+
+            $components = json_decode(
+                $item->components,
+                true,
+                512,
+                JSON_THROW_ON_ERROR
+            );
+
+            $this->assertCount(4, $components);
+
+            // STOCK MOVEMENTS
+
+            $movementsQuery = DB::table('store_movements')
+                ->where('document_type', 'act')
+                ->where('document_id', self::ACT_ID);
+
+            $movements = $movementsQuery->get();
+
+            $this->assertCount(6, $movements);
+
+            $this->assertMoney(
+                '226.53',
+                (clone $movementsQuery)->sum('cost_amount')
+            );
+
+            $this->assertTrue(
+                $movements->every(
+                    fn ($movement) =>
+                        (int) $movement->direction === -1
+                )
+            );
+
+            $this->assertTrue(
+                $movements->every(
+                    fn ($movement) =>
+                        (int) $movement->act_item_id === (int) $item->id
+                )
+            );
+
+            // BATCHES
+
+            $this->assertBatch(194, '0', '0', '0.00', null);
+            $this->assertBatch(195, '0.8', '4', '104.00', null);
+            $this->assertBatch(196, '1', '1', '298.30', 19);
+            $this->assertBatch(197, '0.7', '1.4', '70.00', null);
+            $this->assertBatch(198, '0', '0', '0.00', null);
+            $this->assertBatch(209, '1', '1', '1706.55', 49);
+            $this->assertBatch(210, '1', '1', '1741.37', 50);
+
+            // SERVICE FINANCIALS
+
+            $financials = DB::table('act_service_financials')
+                ->where('act_id', self::ACT_ID)
+                ->get();
+
+            $this->assertCount(1, $financials);
+
+            $financial = $financials->first();
+
+            $expectedFinancials = [
+                'service_amount' => '150.00',
+                'materials_cost' => '226.53',
+                'materials_amount' => '282.92',
+                'materials_margin' => '56.39',
+                'gross_revenue' => '432.92',
+                'discount_amount' => '0.00',
+                'revenue_amount' => '432.92',
+                'gross_margin' => '206.39',
+            ];
+
+            foreach ($expectedFinancials as $field => $expected) {
+                $this->assertMoney(
+                    $expected,
+                    $financial->$field,
+                    $field
+                );
+            }
+
+            // MATERIAL FINANCIALS
+
+            $detailsQuery = DB::table('act_material_financials')
+                ->where(
+                    'act_service_financial_id',
+                    $financial->id
+                );
+
+            $details = $detailsQuery->get();
+
+            $this->assertCount(6, $details);
+
+            $this->assertMoney(
+                '226.53',
+                (clone $detailsQuery)->sum('cost_amount')
+            );
+
+            $this->assertMoney(
+                '282.92',
+                (clone $detailsQuery)->sum('revenue_amount')
+            );
+
+            $this->assertMoney(
+                '56.39',
+                (clone $detailsQuery)->sum('margin_amount')
+            );
+
+            $movementIds = $movements
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            $financialMovementIds = $details
+                ->pluck('movement_id')
+                ->map(fn ($id) => (int) $id)
+                ->sort()
+                ->values()
+                ->all();
+
+            $this->assertSame(
+                $movementIds,
+                $financialMovementIds
+            );
+
+            // DUPLICATE POSTING
+
+            $afterPosting = $this->snapshot();
+
+            $duplicateRejected = false;
+
+            try {
+                $posting->post(
+                    self::CLINIC_ID,
+                    self::ACT_ID,
+                    self::STORE_ID,
+                    $this->rows()
+                );
+            } catch (ValidationException $e) {
+                $duplicateRejected = in_array(
+                    'Провести можна лише чернетку акта.',
+                    $e->errors()['act'] ?? [],
+                    true
+                );
+            }
+
+            $this->assertTrue(
+                $duplicateRejected,
+                'Duplicate posting must be rejected.'
+            );
+
+            $this->assertSame(
+                $afterPosting,
+                $this->snapshot(),
+                'Duplicate posting must not change data.'
+            );
+
+        } finally {
+            // ROLLBACK навіть у разі невдалого assertion.
+
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+        }
+
+        // VERIFY ROLLBACK
+
+        $afterRollback = $this->snapshot();
+
+        foreach (self::TABLES as $table) {
+            $this->assertSame(
+                $before[$table],
+                $afterRollback[$table],
+                "{$table} must be restored."
+            );
+        }
+
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
+    private function rows(): array
+    {
+        return [
+            [
+                'row_id' => 'complete-posting-test',
+                'pricing_id' => 19,
+                'quantity' => '1',
+                'components' => [
+                    [
+                        'material_id' => 2,
+                        'quantity' => '1.0000',
+                        'mark_up' => '25.0000',
+                    ],
+                    [
+                        'material_id' => 13,
+                        'quantity' => '1.0000',
+                        'mark_up' => '15.0000',
+                    ],
+                    [
+                        'material_id' => 16,
+                        'quantity' => '1.0000',
+                        'mark_up' => '40.0000',
+                    ],
+                    [
+                        'material_id' => 29,
+                        'quantity' => '1.0000',
+                        'mark_up' => '25.0000',
+                    ],
+                ],
+            ],
+        ];
+    }
+
+    private function assertMoney(
+        string $expected,
+        mixed $actual,
+        string $message = ''
+    ): void {
+        $this->assertNotNull($actual, $message);
+
+        $this->assertSame(
+            0,
+            bccomp((string) $actual, $expected, 2),
+            $message ?: "Expected {$expected}, got {$actual}"
+        );
+    }
+
+    private function assertBatch(
+        int $id,
+        string $qty,
+        string $fact,
+        string $cost,
+        ?int $uses
+    ): void {
+        $batch = DB::table('store_batches')
+            ->where('id', $id)
+            ->first();
+
+        $this->assertNotNull($batch);
+
+        $this->assertSame(
+            0,
+            bccomp((string) $batch->qty_left, $qty, 4),
+            "Batch {$id}: qty_left"
+        );
+
+        $this->assertSame(
+            0,
+            bccomp((string) $batch->fact_qty_left, $fact, 4),
+            "Batch {$id}: fact_qty_left"
+        );
+
+        $this->assertMoney(
+            $cost,
+            $batch->cost_left,
+            "Batch {$id}: cost_left"
+        );
+
+        $this->assertSame(
+            $uses,
+            $batch->uses_left === null
+                ? null
+                : (int) $batch->uses_left,
+            "Batch {$id}: uses_left"
+        );
+    }
+
+    private function snapshot(): array
+    {
+        $result = [];
+
+        foreach (self::TABLES as $table) {
+            $result[$table] = DB::selectOne(
+                "SELECT md5(
+                    COALESCE(
+                        string_agg(
+                            row_to_json(t)::text,
+                            ',' ORDER BY row_to_json(t)::text
+                        ),
+                        ''
+                    )
+                ) AS hash
+                FROM {$table} t"
+            )->hash;
+        }
+
+        return $result;
+    }
+}
