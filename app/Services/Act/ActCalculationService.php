@@ -77,6 +77,8 @@ class ActCalculationService
             'materials_margin' => '0.00',
             'gross_revenue' => '0.00',
             'gross_margin' => '0.00',
+            'loss_amount' => '0.00',
+            'margin_after_losses' => '0.00',
             'total' => '0.00',
         ];
 
@@ -176,6 +178,7 @@ class ActCalculationService
 
         $materialsCost = '0.00';
         $materialsAmount = '0.00';
+        $lossAmount = '0.00';
 
         $components = [];
         $processedMaterials = [];
@@ -221,7 +224,8 @@ class ActCalculationService
                 $component,
                 $material,
                 $pricingItem,
-                $availableBatches
+                $availableBatches,
+                $errorKey
             );
 
             $components[] = $result;
@@ -237,6 +241,8 @@ class ActCalculationService
                 $result['materials_amount'],
                 self::MONEY_SCALE
             );
+
+            $lossAmount = bcadd($lossAmount, $result['loss_amount'], self::MONEY_SCALE);
 
             if ($result['has_shortage']) {
                 $hasShortage = true;
@@ -277,6 +283,8 @@ class ActCalculationService
 
             'gross_revenue' => $grossRevenue,
             'gross_margin' => $grossMargin,
+            'loss_amount' => $lossAmount,
+            'margin_after_losses' => bcsub($grossMargin, $lossAmount, self::MONEY_SCALE),
 
             'total' => $grossRevenue,
 
@@ -292,7 +300,8 @@ class ActCalculationService
         array $component,
         object $material,
         ?object $pricingItem,
-        array &$availableBatches
+        array &$availableBatches,
+        string $errorKey
     ): array {
         $materialId = (int) $material->id;
 
@@ -326,6 +335,39 @@ class ActCalculationService
             $isInstrument
         );
 
+        $brokenIds = $component['broken_batch_ids'] ?? [];
+        $writeOffs = [];
+        $lossAmount = '0.00';
+        $selectedIds = [];
+        $allocatedBatches = array_column($allocation['batches'], null, 'batch_id');
+
+        if (!is_array($brokenIds) || !array_is_list($brokenIds)
+            || (!$isInstrument && $brokenIds !== [])) {
+            throw ValidationException::withMessages([
+                "{$errorKey}.broken_batch_ids" => 'Некоректний перелік пошкоджених інструментів.',
+            ]);
+        }
+
+        foreach ($brokenIds as $id) {
+            $batchId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ((!is_int($id) && !is_string($id)) || $batchId === false
+                || isset($selectedIds[$batchId]) || !isset($allocatedBatches[$batchId])) {
+                throw ValidationException::withMessages([
+                    "{$errorKey}.broken_batch_ids" => 'Пошкоджений інструмент не відповідає поточному розподілу ресурсу або вибраний повторно.',
+                ]);
+            }
+            $selectedIds[$batchId] = true;
+
+            // Повністю використаний ресурс не списуємо повторно.
+            if ($allocatedBatches[$batchId]['is_exhausted']) {
+                continue;
+            }
+
+            $writeOff = $this->batchAllocation->writeOffInstrument($availableBatches, $batchId);
+            $writeOffs[] = $writeOff;
+            $lossAmount = bcadd($lossAmount, $writeOff['loss_amount'], self::MONEY_SCALE);
+        }
+
         $rawCost = $allocation['raw_cost'];
 
         $markupMultiplier = bcadd(
@@ -356,6 +398,10 @@ class ActCalculationService
 
         return [
             ...$allocation,
+
+            'broken_batch_ids' => array_keys($selectedIds),
+            'write_offs' => $writeOffs,
+            'loss_amount' => $lossAmount,
 
             'material_name' => $material->name,
 
