@@ -33,8 +33,16 @@ export function serializeActRows(rows: readonly ActRow[]): ActRowInput[] {
         const material_id = positiveId(component.material_id, 'material_id');
         if (materials.has(material_id)) throw new Error('Матеріал вже присутній у рядку.');
         materials.add(material_id);
+        const brokenIds = component.broken_batch_ids ?? [];
+        if (!Array.isArray(brokenIds) || brokenIds.some(id => !Number.isSafeInteger(id) || id < 1)) {
+          throw new Error('Некоректний ідентифікатор партії зламаного інструмента.');
+        }
+        if (new Set(brokenIds).size !== brokenIds.length) {
+          throw new Error('Партія зламаного інструмента повторюється.');
+        }
         return {
           material_id,
+          ...(brokenIds.length ? { broken_batch_ids: [...brokenIds] } : {}),
           quantity: decimal(component.quantity, /^\d{1,8}(\.\d{1,4})?$/, true),
           ...(component.mark_up === undefined ? {} : {
             mark_up: decimal(component.mark_up, /^\d{1,6}(\.\d{1,4})?$/, false),

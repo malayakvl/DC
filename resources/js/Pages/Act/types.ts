@@ -4,6 +4,7 @@ export interface ActComponentInput {
   material_id: number;
   quantity: Decimal;
   mark_up?: Decimal;
+  broken_batch_ids?: number[];
 }
 export interface ActRowInput {
   row_id: string;
@@ -45,7 +46,17 @@ export interface ActTotals {
   materials_margin: Decimal;
   gross_revenue: Decimal;
   gross_margin: Decimal;
+  loss_amount: Decimal;
+  margin_after_losses: Decimal;
   total: Decimal;
+}
+export interface ActInstrumentWriteOff {
+  batch_id: number;
+  material_id: number;
+  uses_qty: Decimal;
+  cost_amount: Decimal;
+  loss_amount: Decimal;
+  operation: 'write_off';
 }
 export interface ActCalculatedComponent {
   material_id: number;
@@ -66,6 +77,9 @@ export interface ActCalculatedComponent {
   unit_id: number | null;
   expected_uses: number | string | null;
   batches?: unknown[];
+  broken_batch_ids: number[];
+  write_offs: ActInstrumentWriteOff[];
+  loss_amount: Decimal;
 }
 export interface ActCalculatedRow extends ActTotals {
   row_id: string;
