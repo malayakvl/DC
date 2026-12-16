@@ -168,53 +168,112 @@ class ActController extends Controller
 
     public function index(Request $request)
     {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            if (!$request->user()->canClinic('act-view')) {
-                return Inertia::render('Act/List', ['error' => 'Insufficient permissions']);
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
+
+                $user = $request->user();
+
+                $filialId = (int) $request->session()
+                    ->get('filial_id');
+
+                abort_unless($filialId > 0, 403);
+
+                abort_unless(
+                    $user->canClinic('act-view'),
+                    403
+                );
+
+                $clinic = $user->clinicByFilial($clinicId);
+
+                $schema = "clinic_{$clinicId}";
+
+                // Агрегуємо платежі за актами.
+                $paymentsQuery = DB::table("{$schema}.payments")
+                    ->select('act_id')
+                    ->selectRaw('SUM(amount) as payment_amount')
+                    ->where('filial_id', $filialId)
+                    ->whereNotNull('act_id')
+                    ->groupBy('act_id');
+
+                $acts = DB::table("{$schema}.acts as acts")
+                    ->select(
+                        'acts.*',
+
+                        // Пацієнт
+                        'patient_user.first_name as patient_first_name',
+                        'patient_user.last_name as patient_last_name',
+
+                        // Лікар
+                        'doctor_user.first_name as doctor_first_name',
+                        'doctor_user.last_name as doctor_last_name',
+
+                        // Валюта
+                        'currencies.name as currency_name'
+                    )
+                    ->selectRaw(
+                        'COALESCE(payments.payment_amount, 0) as payment_amount'
+                    )
+
+                    // Пацієнт
+                    ->leftJoin(
+                        "{$schema}.patients as patients",
+                        'patients.id',
+                        '=',
+                        'acts.patient_id'
+                    )
+                    ->leftJoin(
+                        'core.users as patient_user',
+                        'patient_user.id',
+                        '=',
+                        'patients.user_id'
+                    )
+
+                    // Лікар
+                    ->leftJoin(
+                        'core.users as doctor_user',
+                        'doctor_user.id',
+                        '=',
+                        'acts.doctor_id'
+                    )
+
+                    // Валюта
+                    ->leftJoin(
+                        "{$schema}.currencies as currencies",
+                        'currencies.id',
+                        '=',
+                        'acts.currency_id'
+                    )
+
+                    // Загальна сума платежів за актом
+                    ->leftJoinSub(
+                        $paymentsQuery,
+                        'payments',
+                        function ($join) {
+                            $join->on(
+                                'payments.act_id',
+                                '=',
+                                'acts.id'
+                            );
+                        }
+                    )
+
+                    // Ізоляція поточного філіалу
+                    ->where('acts.filial_id', $filialId)
+
+                    // Стабільне сортування
+                    ->orderByDesc('acts.created_at')
+                    ->orderByDesc('acts.id')
+
+                    ->paginate(20)
+                    ->withQueryString();
+
+                return Inertia::render('Act/List', [
+                    'clinicData' => $clinic,
+                    'listData' => $acts,
+                ]);
             }
-            $clinic = $request->user()->clinicByFilial($clinicId);
-            $filialId = $request->session()->get('filial_id');
-            $query = DB::table("clinic_{$clinicId}.acts as acts")
-                ->select(
-                    'acts.*',
-                    'payments.amount as payment_amount',
-
-                    // Пациент
-                    'patient_user.first_name as patient_first_name',
-                    'patient_user.last_name  as patient_last_name',
-
-                    // Доктор
-                    'doctor_user.first_name  as doctor_first_name',
-                    'doctor_user.last_name   as doctor_last_name',
-
-                    // currency
-                    'currencies.name as currency_name',
-                )
-
-                // --- пациент ---
-                ->leftJoin("clinic_{$clinicId}.patients as patients", 'patients.id', '=', 'acts.patient_id')
-                ->leftJoin("clinic_{$clinicId}.currencies as currencies", 'currencies.id', '=', 'acts.currency_id')
-                ->leftJoin('core.users as patient_user', 'patient_user.id', '=', 'patients.user_id')
-
-                // --- доктор ---
-                ->leftJoin('core.users as doctor_user', 'doctor_user.id', '=', 'acts.doctor_id')
-                ->leftJoin("clinic_{$clinicId}.payments as payments", 'payments.act_id', '=', 'acts.id')
-                // --- Фільтр: тільки за сьогодні ---
-//                ->whereDate('acts.act_date', today())
-//                ->where('acts.id', 9626)
-                ->orderBy('acts.created_at', 'DESC');
-
-
-            if ($request->user()->roles[0]->name !== 'Admin') {
-                $query->where('acts.filial_id', $filialId);
-            }
-            $acts = $query->paginate(20);
-
-            return Inertia::render('Act/List', [
-                'clinicData' => $clinic,
-                'listData'   => $acts
-            ]);
-        });
+        );
     }
 
 

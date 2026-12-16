@@ -827,12 +827,7 @@ class ActDraftServiceTest extends TestCase
                 $actDraft->total_amount,
                 "Act {$actId}: total amount from {$actDraft->act_number}"
             );
-
-
-
-
-
-        } catch (ValidationException $e) {
+        } finally {
             DB::rollBack();
         }
     }

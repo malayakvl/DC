@@ -700,6 +700,690 @@ class ActControllerTest extends TestCase
         );
     }
 
+
+    public function test_can_view_act_list(): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+
+        // ARRANGE
+
+        $this->authenticateClinicUser('act-view');
+
+        $expectedTotal = DB::table('acts')
+            ->where('filial_id', self::FILIAL_ID)
+            ->count();
+
+        $this->assertGreaterThan(0, $expectedTotal);
+
+        $before = $this->snapshot();
+
+        // ACT
+
+        $response = $this->get(route('act.index'));
+
+        // ASSERT
+
+        $response->assertOk();
+
+        $response->assertInertia(
+            fn (Assert $page) => $page
+                ->component('Act/List')
+                ->has('clinicData')
+                ->has('listData')
+                ->where('listData.total', $expectedTotal)
+                ->where('listData.per_page', 20)
+                ->where('listData.current_page', 1)
+                ->has('listData.data', min(20, $expectedTotal))
+                ->etc()
+        );
+
+        $this->setClinicSchema();
+
+        $this->assertSame(
+            $before,
+            $this->snapshot()
+        );
+
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
+    public function test_cannot_view_act_list_without_permission(): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+
+        // ARRANGE
+
+        $this->authenticateClinicUserWithoutPermission('act-view');
+
+        $this->assertFalse(
+            auth()->user()->canClinic('act-view')
+        );
+
+        $before = $this->snapshot();
+
+        // ACT & ASSERT
+
+        $this->get(route('act.index'))
+            ->assertForbidden();
+
+        $this->setClinicSchema();
+
+        // Перевіряємо незмінність даних.
+
+        $this->assertSame(
+            $before,
+            $this->snapshot()
+        );
+
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
+
+    public function test_act_list_contains_only_current_filial_acts(): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+
+        DB::beginTransaction();
+
+        try {
+            // ARRANGE
+
+            $this->authenticateClinicUser('act-view');
+
+            $act = DB::table('acts')
+                ->where('id', self::ACT_ID)
+                ->first();
+
+            $this->assertNotNull($act);
+
+            $this->assertSame(
+                self::FILIAL_ID,
+                (int) $act->filial_id
+            );
+
+            // Переносимо акт до іншого філіалу.
+
+            $updated = DB::table('acts')
+                ->where('id', self::ACT_ID)
+                ->update([
+                    'filial_id' => self::OTHER_FILIAL_ID,
+                ]);
+
+            $this->assertSame(1, $updated);
+
+            $this->assertSame(
+                self::OTHER_FILIAL_ID,
+                (int) DB::table('acts')
+                    ->where('id', self::ACT_ID)
+                    ->value('filial_id')
+            );
+
+            $expectedTotal = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->count();
+
+            $this->assertGreaterThan(0, $expectedTotal);
+
+            $expectedIds = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(20)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            $before = $this->snapshot();
+
+            // ACT
+
+            $response = $this->get(route('act.index'));
+
+            // ASSERT
+
+            $response->assertOk();
+
+            $response->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Act/List')
+                    ->where('listData.total', $expectedTotal)
+                    ->has('listData.data', count($expectedIds))
+                    ->where(
+                        'listData.data',
+                        function ($rows) use ($expectedIds) {
+                            $rows = collect($rows);
+
+                            $actualIds = $rows
+                                ->pluck('id')
+                                ->map(fn ($id) => (int) $id)
+                                ->all();
+
+                            return $actualIds === $expectedIds
+                                && !in_array(
+                                    self::ACT_ID,
+                                    $actualIds,
+                                    true
+                                )
+                                && $rows->every(
+                                    fn ($row) =>
+                                        (int) $row['filial_id']
+                                        === self::FILIAL_ID
+                                );
+                        }
+                    )
+                    ->etc()
+            );
+
+            $this->setClinicSchema();
+
+            $this->assertSame(
+                $before,
+                $this->snapshot()
+            );
+
+            $this->assertSame(1, DB::transactionLevel());
+
+        } finally {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+        }
+
+        $this->assertSame(0, DB::transactionLevel());
+
+        $this->setClinicSchema();
+
+        // Перевіряємо відновлення початкового філіалу.
+
+        $this->assertSame(
+            self::FILIAL_ID,
+            (int) DB::table('acts')
+                ->where('id', self::ACT_ID)
+                ->value('filial_id')
+        );
+    }
+
+    public function test_act_list_aggregates_multiple_payments(): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+
+        DB::beginTransaction();
+
+        try {
+            // ARRANGE
+
+            $this->authenticateClinicUser('act-view');
+
+            $act = DB::table('acts')
+                ->where('id', self::POSTED_ACT_ID)
+                ->first();
+
+            $this->assertNotNull($act);
+
+            $this->assertSame('posted', $act->status);
+
+            $this->assertSame(
+                self::FILIAL_ID,
+                (int) $act->filial_id
+            );
+
+            // Гарантуємо присутність акта на першій сторінці.
+
+            DB::table('acts')
+                ->where('id', self::POSTED_ACT_ID)
+                ->update([
+                    'created_at' => now()->addDay(),
+                ]);
+
+            // Видаляємо наявні платежі лише в межах транзакції.
+
+            DB::table('payments')
+                ->where('act_id', self::POSTED_ACT_ID)
+                ->delete();
+
+            $expectedTotal = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->count();
+
+            // Створюємо три платежі за одним актом.
+
+            foreach (['100.25', '200.50', '50.15'] as $amount) {
+                DB::table('payments')->insert([
+                    'filial_id' => self::FILIAL_ID,
+                    'patient_id' => $act->patient_id,
+                    'act_id' => self::POSTED_ACT_ID,
+                    'payment_date' => now(),
+                    'amount' => $amount,
+                ]);
+            }
+
+            $this->assertSame(
+                3,
+                DB::table('payments')
+                    ->where('act_id', self::POSTED_ACT_ID)
+                    ->count()
+            );
+
+            $before = $this->snapshot();
+
+            $paymentsBefore = DB::table('payments')
+                ->where('act_id', self::POSTED_ACT_ID)
+                ->orderBy('id')
+                ->get()
+                ->toArray();
+
+            // ACT
+
+            $response = $this->get(route('act.index'));
+
+            // ASSERT
+
+            $response->assertOk();
+
+            $response->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Act/List')
+                    ->where('listData.total', $expectedTotal)
+                    ->has('listData.data', min(20, $expectedTotal))
+                    ->where('listData.data', function ($rows) {
+                        $rows = collect($rows);
+
+                        $actRows = $rows->filter(
+                            fn ($row) =>
+                                (int) $row['id'] === self::POSTED_ACT_ID
+                        );
+
+                        $this->assertCount(1, $actRows);
+
+                        $row = $actRows->first();
+
+                        $this->assertSame(
+                            self::FILIAL_ID,
+                            (int) $row['filial_id']
+                        );
+
+                        $this->assertArrayHasKey(
+                            'payment_amount',
+                            $row
+                        );
+
+                        $this->assertNotNull(
+                            $row['payment_amount']
+                        );
+
+                        $this->assertSame(
+                            0,
+                            bccomp(
+                                (string) $row['payment_amount'],
+                                '350.90',
+                                2
+                            )
+                        );
+
+                        // Жоден акт не дублюється.
+
+                        $this->assertSame(
+                            $rows->count(),
+                            $rows->pluck('id')->unique()->count()
+                        );
+
+                        return true;
+                    })
+                    ->etc()
+            );
+
+            $this->setClinicSchema();
+
+            // Перегляд списку не змінює дані.
+
+            $this->assertSame(
+                $before,
+                $this->snapshot()
+            );
+
+            $this->assertEquals(
+                $paymentsBefore,
+                DB::table('payments')
+                    ->where('act_id', self::POSTED_ACT_ID)
+                    ->orderBy('id')
+                    ->get()
+                    ->toArray()
+            );
+
+            $this->assertSame(1, DB::transactionLevel());
+
+        } finally {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+        }
+
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
+    public function test_act_list_excludes_payments_from_another_filial(): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+
+        DB::beginTransaction();
+
+        try {
+            // ARRANGE
+
+            $this->authenticateClinicUser('act-view');
+
+            $act = DB::table('acts')
+                ->where('id', self::POSTED_ACT_ID)
+                ->first();
+
+            $this->assertNotNull($act);
+
+            $this->assertSame('posted', $act->status);
+
+            $this->assertSame(
+                self::FILIAL_ID,
+                (int) $act->filial_id
+            );
+
+            // Гарантуємо присутність акта на першій сторінці.
+
+            DB::table('acts')
+                ->where('id', self::POSTED_ACT_ID)
+                ->update([
+                    'created_at' => now()->addDay(),
+                ]);
+
+            // Видаляємо наявні платежі в межах транзакції.
+
+            DB::table('payments')
+                ->where('act_id', self::POSTED_ACT_ID)
+                ->delete();
+
+            // Коректний платіж поточного філіалу.
+
+            DB::table('payments')->insert([
+                'filial_id' => self::FILIAL_ID,
+                'patient_id' => $act->patient_id,
+                'act_id' => self::POSTED_ACT_ID,
+                'payment_date' => now(),
+                'amount' => '125.75',
+            ]);
+
+            // Некоректний платіж іншого філіалу.
+
+            DB::table('payments')->insert([
+                'filial_id' => self::OTHER_FILIAL_ID,
+                'patient_id' => $act->patient_id,
+                'act_id' => self::POSTED_ACT_ID,
+                'payment_date' => now(),
+                'amount' => '999.99',
+            ]);
+
+            $this->assertSame(
+                2,
+                DB::table('payments')
+                    ->where('act_id', self::POSTED_ACT_ID)
+                    ->count()
+            );
+
+            $expectedTotal = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->count();
+
+            $before = $this->snapshot();
+
+            $paymentsBefore = DB::table('payments')
+                ->where('act_id', self::POSTED_ACT_ID)
+                ->orderBy('id')
+                ->get()
+                ->toArray();
+
+            // ACT
+
+            $response = $this->get(route('act.index'));
+
+            // ASSERT
+
+            $response->assertOk();
+
+            $response->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Act/List')
+                    ->where('listData.total', $expectedTotal)
+                    ->has('listData.data', min(20, $expectedTotal))
+                    ->where('listData.data', function ($rows) {
+                        $rows = collect($rows);
+
+                        $actRows = $rows->filter(
+                            fn ($row) =>
+                                (int) $row['id'] === self::POSTED_ACT_ID
+                        );
+
+                        $this->assertCount(1, $actRows);
+
+                        $row = $actRows->first();
+
+                        $this->assertSame(
+                            self::FILIAL_ID,
+                            (int) $row['filial_id']
+                        );
+
+                        $this->assertArrayHasKey(
+                            'payment_amount',
+                            $row
+                        );
+
+                        $this->assertNotNull(
+                            $row['payment_amount']
+                        );
+
+                        // Враховується лише платіж поточного філіалу.
+
+                        $this->assertSame(
+                            0,
+                            bccomp(
+                                (string) $row['payment_amount'],
+                                '125.75',
+                                2
+                            )
+                        );
+
+                        return true;
+                    })
+                    ->etc()
+            );
+
+            $this->setClinicSchema();
+
+            // Перегляд списку не змінює дані.
+
+            $this->assertSame(
+                $before,
+                $this->snapshot()
+            );
+
+            $this->assertEquals(
+                $paymentsBefore,
+                DB::table('payments')
+                    ->where('act_id', self::POSTED_ACT_ID)
+                    ->orderBy('id')
+                    ->get()
+                    ->toArray()
+            );
+
+            $this->assertSame(1, DB::transactionLevel());
+
+        } finally {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+        }
+
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
+
+    public function test_act_list_pagination_and_sorting(): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+
+        DB::beginTransaction();
+
+        try {
+            // ARRANGE
+
+            $this->authenticateClinicUser('act-view');
+
+            $expectedTotal = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->count();
+
+            $this->assertGreaterThanOrEqual(21, $expectedTotal);
+
+            $testIds = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->orderByDesc('id')
+                ->limit(21)
+                ->pluck('id')
+                ->all();
+
+            $this->assertCount(21, $testIds);
+
+            // Створюємо однаковий created_at для 21 акта.
+
+            $latestDate = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->max('created_at');
+
+            $testDate = \Illuminate\Support\Carbon::parse($latestDate)
+                ->addDay();
+
+            $updated = DB::table('acts')
+                ->whereIn('id', $testIds)
+                ->update([
+                    'created_at' => $testDate,
+                ]);
+
+            $this->assertSame(21, $updated);
+
+            $expectedIds = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(40)
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            $expectedFirstPage = array_slice($expectedIds, 0, 20);
+            $expectedSecondPage = array_slice($expectedIds, 20, 20);
+
+            $before = $this->snapshot();
+
+            // ACT & ASSERT — перша сторінка.
+
+            $firstResponse = $this->get(
+                route('act.index', ['page' => 1])
+            );
+
+            $firstResponse->assertOk();
+
+            $firstResponse->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Act/List')
+                    ->where('listData.total', $expectedTotal)
+                    ->where('listData.current_page', 1)
+                    ->where('listData.per_page', 20)
+                    ->where(
+                        'listData.last_page',
+                        (int) ceil($expectedTotal / 20)
+                    )
+                    ->has('listData.data', 20)
+                    ->where(
+                        'listData.data',
+                        fn ($rows) => collect($rows)
+                                ->pluck('id')
+                                ->map(fn ($id) => (int) $id)
+                                ->all() === $expectedFirstPage
+                    )
+                    ->etc()
+            );
+
+            $this->setClinicSchema();
+
+            // ACT & ASSERT — друга сторінка.
+
+            $secondResponse = $this->get(
+                route('act.index', ['page' => 2])
+            );
+
+            $secondResponse->assertOk();
+
+            $secondResponse->assertInertia(
+                fn (Assert $page) => $page
+                    ->component('Act/List')
+                    ->where('listData.total', $expectedTotal)
+                    ->where('listData.current_page', 2)
+                    ->where('listData.per_page', 20)
+                    ->where(
+                        'listData.last_page',
+                        (int) ceil($expectedTotal / 20)
+                    )
+                    ->has(
+                        'listData.data',
+                        count($expectedSecondPage)
+                    )
+                    ->where(
+                        'listData.data',
+                        function ($rows) use (
+                            $expectedFirstPage,
+                            $expectedSecondPage
+                        ) {
+                            $actualIds = collect($rows)
+                                ->pluck('id')
+                                ->map(fn ($id) => (int) $id)
+                                ->all();
+
+                            $this->assertSame(
+                                $expectedSecondPage,
+                                $actualIds
+                            );
+
+                            // Акти першої сторінки не повторюються.
+
+                            $this->assertEmpty(
+                                array_intersect(
+                                    $expectedFirstPage,
+                                    $actualIds
+                                )
+                            );
+
+                            return true;
+                        }
+                    )
+                    ->etc()
+            );
+
+            $this->setClinicSchema();
+
+            // Перегляд списку не змінює дані.
+
+            $this->assertSame(
+                $before,
+                $this->snapshot()
+            );
+
+            $this->assertSame(1, DB::transactionLevel());
+
+        } finally {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+        }
+
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
     public function test_act_posting_is_atomic_via_http(): void
     {
         $this->assertSame(0, DB::transactionLevel());
