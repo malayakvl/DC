@@ -192,18 +192,20 @@ class ActPostingService
     ): array {
         foreach ($rows as $rowIndex => $row) {
             foreach ($row['components'] as $componentIndex => $component) {
-                foreach ($component['batches'] as $batchIndex => $batch) {
+                foreach (['batches', 'write_offs'] as $group) {
+                    foreach (($component[$group] ?? []) as $batchIndex => $batch) {
 
-                    $movementId = $this->movement->consume(
-                        $schema,
-                        $batch,
-                        'act',
-                        $actId,
-                        $row['act_item_id'],
-                    );
+                        $movementId = $this->movement->consume(
+                            $schema,
+                            $batch,
+                            'act',
+                            $actId,
+                            $row['act_item_id'],
+                        );
 
-                    $rows[$rowIndex]['components'][$componentIndex]
-                    ['batches'][$batchIndex]['movement_id'] = $movementId;
+                        $rows[$rowIndex]['components'][$componentIndex]
+                        [$group][$batchIndex]['movement_id'] = $movementId;
+                    }
                 }
             }
         }
@@ -237,6 +239,11 @@ class ActPostingService
                     'quantity' => (string) $component['quantity'],
                     'mark_up' => (string) $component['mark_up'],
                 ];
+
+                if (!empty($component['broken_batch_ids'])) {
+                    $components[array_key_last($components)]['broken_batch_ids'] =
+                        $component['broken_batch_ids'];
+                }
             }
 
             $itemId = DB::table('act_items')->insertGetId([

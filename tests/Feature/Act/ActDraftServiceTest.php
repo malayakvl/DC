@@ -1020,4 +1020,38 @@ class ActDraftServiceTest extends TestCase
 
         $this->assertSame(0, DB::transactionLevel());
     }
+
+    public function test_draft_preserves_and_removes_breakage_without_stock_changes(): void
+    {
+        DB::beginTransaction();
+        try {
+            $act = DB::table('acts')->where('id', self::ACT_ID)->sole();
+            $before = $this->inventoryAndFinanceSnapshot();
+            $payload = [
+                'act_date' => $act->act_date, 'patient_id' => $act->patient_id,
+                'doctor_id' => $act->doctor_id, 'visit_id' => null, 'status' => 'draft',
+                'rows' => [['row_id' => 'breakage-draft', 'pricing_id' => 19, 'quantity' => '1',
+                    'components' => [['material_id' => 16, 'quantity' => '1.0000',
+                        'mark_up' => '40.0000', 'broken_batch_ids' => [196]]]]],
+            ];
+            $service = app(ActDraftService::class);
+            $id = $service->save(self::CLINIC_ID, self::FILIAL_ID, self::STORE_ID, self::ACT_ID, $payload);
+            $this->assertSame(self::ACT_ID, $id);
+            $item = DB::table('act_items')->where('act_id', $id)->sole();
+            $components = json_decode($item->components, true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame([196], $components[0]['broken_batch_ids']);
+            $this->assertMoney('171.98', $item->total);
+            $this->assertSame($before, $this->inventoryAndFinanceSnapshot());
+            $payload['rows'][0]['components'][0]['broken_batch_ids'] = [];
+            $service->save(self::CLINIC_ID, self::FILIAL_ID, self::STORE_ID, $id, $payload);
+            $item = DB::table('act_items')->where('act_id', $id)->sole();
+            $components = json_decode($item->components, true, 512, JSON_THROW_ON_ERROR);
+            $this->assertEmpty($components[0]['broken_batch_ids'] ?? []);
+            $this->assertMoney('171.98', $item->total);
+            $this->assertSame($before, $this->inventoryAndFinanceSnapshot());
+        } finally {
+            while (DB::transactionLevel() > 0) { DB::rollBack(); }
+        }
+    }
+
 }

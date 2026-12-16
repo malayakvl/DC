@@ -410,4 +410,100 @@ class ActPostingTest extends TestCase
 
         return $result;
     }
+
+    private function brokenRows(): array
+    {
+        $rows = $this->rows();
+        $rows[0]['components'][2]['broken_batch_ids'] = [196];
+        return $rows;
+    }
+
+    public function test_posting_broken_instrument_records_loss(): void
+    {
+        $before = $this->snapshot();
+        DB::beginTransaction();
+        try {
+            $result = app(ActPostingService::class)->post(
+                self::CLINIC_ID, self::ACT_ID, self::STORE_ID, $this->brokenRows()
+            );
+            $this->assertTrue($result['posted']);
+            $act = DB::table('acts')->where('id', self::ACT_ID)->first();
+            $this->assertSame('posted', $act->status);
+            $this->assertMoney('432.92', $act->total_amount);
+            $this->assertBatch(196, '0', '0', '0.00', 0);
+            $this->assertBatch(209, '1', '1', '1706.55', 49);
+            $financial = DB::table('act_service_financials')->where('act_id', self::ACT_ID)->sole();
+            foreach (['materials_cost' => '226.53', 'materials_amount' => '282.92',
+                'gross_margin' => '206.39', 'loss_amount' => '298.30',
+                'margin_after_losses' => '-91.91', 'revenue_amount' => '432.92'] as $field => $expected) {
+                $this->assertMoney($expected, $financial->$field, $field);
+            }
+            $details = DB::table('act_material_financials')->where('act_service_financial_id', $financial->id);
+            $this->assertSame(6, (clone $details)->where('operation', 'consume')->count());
+            $loss = (clone $details)->where('operation', 'write_off')->sole();
+            $this->assertSame(196, (int) $loss->batch_id);
+            $this->assertSame(16, (int) $loss->material_id);
+            $this->assertTrue((bool) $loss->is_instrument);
+            foreach (['cost_amount' => '298.30', 'gross_revenue' => '0',
+                'markup_percent' => '0', 'discount_amount' => '0', 'margin_amount' => '-298.30',
+                'uses_quantity' => '19', 'quantity' => '0'] as $field => $expected) {
+                $this->assertMoney($expected, $loss->$field, $field);
+            }
+            $movements = DB::table('store_movements')->where('document_type', 'act')->where('document_id', self::ACT_ID);
+            $this->assertSame(7, (clone $movements)->count());
+            $this->assertMoney('524.83', (clone $movements)->sum('cost_amount'));
+            $movement = (clone $movements)->where('id', $loss->movement_id)->sole();
+            $this->assertSame(-1, (int) $movement->direction);
+            $this->assertMoney('19', $movement->uses_qty);
+            $this->assertMoney('1', $movement->fact_qty);
+            $this->assertMoney('298.30', $movement->cost_amount);
+            $this->assertSame(1, DB::transactionLevel());
+        } finally {
+            while (DB::transactionLevel() > 0) { DB::rollBack(); }
+        }
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_breakage_posting_rolls_back_on_write_off_financial_failure(): void
+    {
+        DB::beginTransaction();
+        try {
+            DB::statement("ALTER TABLE act_material_financials ADD CONSTRAINT test_breakage_failure CHECK (operation <> 'write_off') NOT VALID");
+            $before = $this->snapshot();
+            try {
+                app(ActPostingService::class)->post(self::CLINIC_ID, self::ACT_ID, self::STORE_ID, $this->brokenRows());
+                $this->fail('Expected write-off constraint violation.');
+            } catch (\Illuminate\Database\QueryException $e) {
+                $this->assertSame('23514', (string) $e->getCode());
+                $this->assertStringContainsString('test_breakage_failure', $e->getMessage());
+            }
+            $this->assertSame(1, DB::transactionLevel());
+            $this->assertSame($before, $this->snapshot());
+        } finally {
+            while (DB::transactionLevel() > 0) { DB::rollBack(); }
+        }
+    }
+
+    public function test_invalid_breakage_selections_are_rejected(): void
+    {
+        $before = $this->snapshot();
+        foreach ([[2, [209]], [2, [196, 196]], [0, [194]]] as [$index, $ids]) {
+            $rows = $this->rows();
+            $rows[0]['components'][$index]['broken_batch_ids'] = $ids;
+            DB::beginTransaction();
+            try {
+                try {
+                    app(ActPostingService::class)->post(self::CLINIC_ID, self::ACT_ID, self::STORE_ID, $rows);
+                    $this->fail('Invalid breakage selection accepted.');
+                } catch (ValidationException $e) {
+                    $this->assertTrue(collect(array_keys($e->errors()))->contains(fn ($key) => str_ends_with($key, '.broken_batch_ids')));
+                }
+                $this->assertSame($before, $this->snapshot());
+                $this->assertSame(1, DB::transactionLevel());
+            } finally {
+                while (DB::transactionLevel() > 0) { DB::rollBack(); }
+            }
+        }
+    }
+
 }

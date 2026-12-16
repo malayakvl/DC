@@ -3173,4 +3173,34 @@ class ActControllerTest extends TestCase
             }
         });
     }
+
+    public function test_breakage_can_be_posted_via_http(): void
+    {
+        DB::beginTransaction();
+        try {
+            $this->authenticateClinicUser('act-edit');
+            $act = DB::table('acts')->where('id', self::ACT_ID)->sole();
+            $payload = [
+                'act_date' => $act->act_date, 'patient_id' => $act->patient_id,
+                'doctor_id' => $act->doctor_id, 'visit_id' => null, 'status' => 'posted',
+                'rows' => [['row_id' => 'http-breakage', 'pricing_id' => 19, 'quantity' => '1',
+                    'components' => [['material_id' => 16, 'quantity' => '1.0000',
+                        'mark_up' => '40.0000', 'broken_batch_ids' => [196]]]]],
+            ];
+            $this->post(route('act.updated'), ['id' => self::ACT_ID, 'payload' => $payload])
+                ->assertSessionHasNoErrors()->assertRedirect(route('act.index'));
+            $this->setClinicSchema();
+            $act = DB::table('acts')->where('id', self::ACT_ID)->sole();
+            $this->assertSame('posted', $act->status);
+            $this->assertSame(0, bccomp('171.98', (string) $act->total_amount, 2));
+            $financial = DB::table('act_service_financials')->where('act_id', self::ACT_ID)->sole();
+            $this->assertSame(0, bccomp('298.30', (string) $financial->loss_amount, 2));
+            $item = DB::table('act_items')->where('act_id', self::ACT_ID)->sole();
+            $components = json_decode($item->components, true, 512, JSON_THROW_ON_ERROR);
+            $this->assertSame([196], $components[0]['broken_batch_ids']);
+        } finally {
+            while (DB::transactionLevel() > 0) { DB::rollBack(); }
+        }
+    }
+
 }

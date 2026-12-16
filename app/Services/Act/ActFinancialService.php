@@ -110,6 +110,7 @@ class ActFinancialService
                 'service_amount' => $row['service_amount'],
                 'materials_cost' => $row['materials_cost'],
                 'materials_amount' => $row['materials_amount'],
+                'loss_amount' => $row['loss_amount'] ?? '0.00',
 
                 'patient_discount_id' => null,
                 'discount_name' => null,
@@ -125,6 +126,7 @@ class ActFinancialService
 
         $totalCost = '0.00';
         $totalRevenue = '0.00';
+        $totalLoss = '0.00';
 
         foreach ($row['components'] as $component) {
             $result = $this->saveComponent(
@@ -140,6 +142,8 @@ class ActFinancialService
                 $result['cost'],
                 2
             );
+
+            $totalLoss = bcadd($totalLoss, $result['loss'], 2);
 
             $totalRevenue = bcadd(
                 $totalRevenue,
@@ -159,6 +163,12 @@ class ActFinancialService
             $totalRevenue,
             $row['materials_amount'],
             'Вартість матеріалів не збігається.'
+        );
+
+        $this->assertAmount(
+            $totalLoss,
+            (string) ($row['loss_amount'] ?? '0.00'),
+            'Сума втрат послуги не збігається.'
         );
 
         return (int) $financialId;
@@ -255,7 +265,39 @@ class ActFinancialService
             'Розподілена вартість партій не збігається.'
         );
 
+        $loss = '0.00';
+        foreach (($component['write_offs'] ?? []) as $batch) {
+            if (($batch['operation'] ?? null) !== 'write_off') {
+                throw new LogicException('Некоректна операція списання.');
+            }
+
+            $this->assertAmount(
+                (string) $batch['cost_amount'],
+                (string) $batch['loss_amount'],
+                'Сума втрат партії не збігається.'
+            );
+
+            $this->saveBatch(
+                $financialId,
+                $component,
+                $batch,
+                '0.00',
+                $now,
+                $actId,
+                $actItemId,
+                'write_off'
+            );
+            $loss = bcadd($loss, (string) $batch['cost_amount'], 2);
+        }
+
+        $this->assertAmount(
+            $loss,
+            (string) ($component['loss_amount'] ?? '0.00'),
+            'Сума втрат матеріалу не збігається.'
+        );
+
         return [
+            'loss' => $loss,
             'cost' => $actualCost,
             'revenue' => $allocatedRevenue,
         ];
@@ -271,7 +313,8 @@ class ActFinancialService
         string $revenue,
         $now,
         int $actId,
-        int $actItemId
+        int $actItemId,
+        string $operation = 'consume'
     ): void {
         $movementId = (int) ($batch['movement_id'] ?? 0);
 
@@ -336,7 +379,18 @@ class ActFinancialService
 
         $isInstrument = (bool) $component['is_instrument'];
 
+        if ($operation === 'write_off' && (
+            !$isInstrument
+            || bccomp($revenue, '0', 2) !== 0
+            || bccomp((string) $batch['uses_qty'], '0', 4) <= 0
+            || bccomp((string) $batch['uses_left'], '0', 4) !== 0
+            || bccomp((string) $batch['fact_qty'], '1', 4) !== 0
+        )) {
+            throw new LogicException('Некоректне списання інструмента.');
+        }
+
         DB::table('act_material_financials')->insert([
+            'operation' => $operation,
             'act_service_financial_id' => $financialId,
 
             'material_id' => $component['material_id'],
@@ -356,7 +410,7 @@ class ActFinancialService
             'unit_cost' => $batch['unit_cost'],
             'cost_amount' => $batch['cost_amount'],
 
-            'markup_percent' => $component['mark_up'],
+            'markup_percent' => $operation === 'write_off' ? '0.00' : $component['mark_up'],
 
             'gross_revenue' => $revenue,
             'discount_amount' => '0.00',

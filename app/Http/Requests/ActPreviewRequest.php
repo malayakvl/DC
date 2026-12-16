@@ -59,7 +59,7 @@ class ActPreviewRequest extends FormRequest
 
             'rows.*.components.*' => [
                 'required',
-                'array:material_id,quantity,mark_up',
+                'array:material_id,quantity,mark_up,broken_batch_ids',
             ],
 
             'rows.*.components.*.material_id' => [
@@ -74,6 +74,18 @@ class ActPreviewRequest extends FormRequest
                 'regex:/^\d{1,8}(\.\d{1,4})?$/D',
                 'numeric',
                 'gt:0',
+            ],
+
+            'rows.*.components.*.broken_batch_ids' => [
+                'sometimes',
+                'array',
+                'list',
+            ],
+
+            'rows.*.components.*.broken_batch_ids.*' => [
+                'required',
+                'integer',
+                'min:1',
             ],
 
             'rows.*.components.*.mark_up' => [

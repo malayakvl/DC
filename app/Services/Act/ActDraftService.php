@@ -250,6 +250,9 @@ class ActDraftService
                         'material_id' => $component['material_id'],
                         'quantity'    => (string) $component['quantity'],
                         'mark_up'     => (string) $component['mark_up'],
+                        ...(!empty($component['broken_batch_ids'])
+                            ? ['broken_batch_ids' => $component['broken_batch_ids']]
+                            : []),
                     ],
                     $row['components']
                 );

@@ -71,7 +71,7 @@ class ActSaveRequest extends FormRequest
 
             'payload.rows.*.components.*' => [
                 'required',
-                'array:material_id,quantity,mark_up',
+                'array:material_id,quantity,mark_up,broken_batch_ids',
             ],
 
             'payload.rows.*.components.*.material_id' => [
@@ -84,6 +84,18 @@ class ActSaveRequest extends FormRequest
                 'regex:/^\d{1,8}(\.\d{1,4})?$/D',
                 'numeric',
                 'gt:0',
+            ],
+
+            'payload.rows.*.components.*.broken_batch_ids' => [
+                'sometimes',
+                'array',
+                'list',
+            ],
+
+            'payload.rows.*.components.*.broken_batch_ids.*' => [
+                'required',
+                'integer',
+                'min:1',
             ],
 
             'payload.rows.*.components.*.mark_up' => [
