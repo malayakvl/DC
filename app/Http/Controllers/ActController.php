@@ -282,77 +282,114 @@ class ActController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(Request $request): Response {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            if (!$request->user()->canClinic('act-create')) {
-                return Inertia::render('Act/List', ['error' => 'Insufficient permissions']);
-            }
-            $clinicData = $request->user()->clinicByFilial($clinicId);
-            $filialId = $request->session()->get('filial_id');
-            $typeData = array();
+    public function create(Request $request): Response
+    {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
+                $user = $request->user();
+                $filialId = (int) $request->session()->get('filial_id');
 
-            $formData = new Act();
-            $formData->act_date = now()->format('Y-m-d H:i:s');
-            $formData->status = 'draft';
-            $lastInvoiceNum = DB::table('acts')
-                ->max('act_number');
-            if (!$lastInvoiceNum) {
-                $num = 1;
-            } else {
-                $maxNum = (explode('-', $lastInvoiceNum));
-                if (intval($maxNum[1])) {
-                    $num = intval($maxNum[1]);
-                }
-                ++$num;
-            }
-            $formData->act_number = date("dmy").'-'.$paddedNumber = str_pad($num, 7, '0', STR_PAD_LEFT);
-            $patientsData = DB::table('patients')
-                ->join('core.users', 'core.users.id', '=', 'patients.user_id')
-                ->select('patients.id', 'users.first_name', 'users.last_name', 'users.email')
-                ->orderBy('users.last_name')
-                ->get();
-            $customerData = $this->customerService->getEmploeeClinicFilialData($clinicId, $filialId);
+                abort_unless($filialId > 0, 403);
+                abort_unless($user->canClinic('act-create'), 403);
 
-            $visitsData = DB::table('schedulers as schedulers')
-                ->leftJoin('patients as patients', 'patients.id', '=', 'schedulers.patient_id')
-                ->leftJoin('core.users as patient_user', 'patient_user.id', '=', 'patients.user_id')
-                ->select(
-                    'schedulers.id', 'schedulers.patient_id', 'schedulers.doctor_id',
-                    'schedulers.event_date', 'schedulers.event_time_from', 'schedulers.services',
-                    DB::raw("CONCAT(schedulers.event_date, ' — ', COALESCE(patient_user.last_name, ''), ' ', COALESCE(patient_user.first_name, '')) as name")
-                )
-                ->where('schedulers.clinic_id', $clinicId)
-                ->orderByDesc('schedulers.event_date')
-                ->orderByDesc('schedulers.event_time_from')
-                ->limit(100)
-                ->get()
+                $data = $request->validate([
+                    'visit_id' => ['nullable', 'integer', 'min:1'],
+                ]);
 
-                ->map(function ($visit) {
-                    $visit->services = json_decode($visit->services ?? '[]', true) ?: [];
-                    return $visit;
-                });
+                $clinicData = $user->clinicByFilial($clinicId);
 
-            if ($request->filled('visit_id')) {
-                $visit = $visitsData->firstWhere('id', (int) $request->visit_id);
-                if ($visit) {
+                $formData = new Act();
+                $formData->act_date = now()->format('Y-m-d H:i:s');
+                $formData->status = 'draft';
+
+                // Номер присвоюється лише під час першого збереження.
+                $formData->act_number = null;
+
+                $patientsData = DB::table('patients')
+                    ->join('core.users', 'core.users.id', '=', 'patients.user_id')
+                    ->select('patients.id', 'users.first_name', 'users.last_name', 'users.email')
+                    ->orderBy('users.last_name')
+                    ->get();
+
+                $customerData = $this->customerService
+                    ->getEmploeeClinicFilialData($clinicId, $filialId);
+
+                $visitsQuery = DB::table('schedulers as schedulers')
+                    ->leftJoin('patients as patients', 'patients.id', '=', 'schedulers.patient_id')
+                    ->leftJoin('core.users as patient_user', 'patient_user.id', '=', 'patients.user_id')
+                    ->select(
+                        'schedulers.id',
+                        'schedulers.patient_id',
+                        'schedulers.doctor_id',
+                        'schedulers.event_date',
+                        'schedulers.event_time_from',
+                        'schedulers.services',
+                        DB::raw("CONCAT(schedulers.event_date, ' — ', COALESCE(patient_user.last_name, ''), ' ', COALESCE(patient_user.first_name, '')) as name")
+                    )
+                    ->where('schedulers.clinic_id', $clinicId)
+                    ->where('schedulers.filial_id', $filialId);
+
+                $visitsData = (clone $visitsQuery)
+                    ->orderByDesc('schedulers.event_date')
+                    ->orderByDesc('schedulers.event_time_from')
+                    ->orderByDesc('schedulers.id')
+                    ->limit(100)
+                    ->get();
+
+                if (isset($data['visit_id'])) {
+                    $visit = (clone $visitsQuery)
+                        ->where('schedulers.id', (int) $data['visit_id'])
+                        ->first();
+
+                    abort_unless($visit !== null, 404);
+
+                    // Вибраний візит може бути старішим за останні 100.
+                    if (!$visitsData->contains('id', $visit->id)) {
+                        $visitsData->prepend($visit);
+                    }
+
                     $formData->visit_id = $visit->id;
                     $formData->patient_id = $visit->patient_id;
                     $formData->doctor_id = $visit->doctor_id;
                     $formData->act_date = trim($visit->event_date . ' ' . $visit->event_time_from);
                 }
-            }
 
-            return Inertia::render('Act/Create', [
-                'clinicData' => $clinicData,
-                'formData' => $formData,
-                'patientsData' => $patientsData,
-                'customerData' => $customerData,
-                'statusData' => Invoices::INVOICE_STATUSES,
-                'visitsData' => $visitsData,
-                'unitsData' => Unit::orderBy('name')->get(),
-                'typeData' => $typeData,
-            ]);
-        });
+                $visitsData = $visitsData->map(function ($visit) {
+                    $services = json_decode($visit->services ?? '[]', true);
+                    $visit->services = is_array($services) ? $services : [];
+
+                    return $visit;
+                })->values();
+//                dd([
+//                    'clinic_id' => $clinicId,
+//                    'filial_id' => $filialId,
+//                    'database' => DB::connection()->getDatabaseName(),
+//                    'schema' => DB::selectOne('SELECT current_schema() AS schema'),
+//                    'visit_53' => DB::table('schedulers')
+//                        ->where('id', 53)
+//                        ->first(),
+//                    'filtered_visits' => DB::table('schedulers')
+//                        ->where('clinic_id', $clinicId)
+//                        ->where('filial_id', $filialId)
+//                        ->count(),
+//                ]);
+
+                return Inertia::render('Act/Create', [
+                    'clinicData' => $clinicData,
+                    'formData' => $formData,
+                    'patientsData' => $patientsData,
+                    'customerData' => $customerData,
+                    'statusData' => [
+                        ['id' => 'draft', 'name' => 'Чернетка'],
+                        ['id' => 'posted', 'name' => 'Проведений'],
+                    ],
+                    'visitsData' => $visitsData,
+                    'unitsData' => Unit::orderBy('name')->get(),
+                    'typeData' => [],
+                ]);
+            }
+        );
     }
 
     public function edit(Request $request, $id)

@@ -21,9 +21,8 @@ class ActSaveRequest extends FormRequest
                 'array:act_number,act_date,patient_id,doctor_id,visit_id,status,rows',
             ],
 
-            'payload.act_number' => [
-                'required', 'string', 'max:50',
-            ],
+            // Номер акта присвоюється лише на сервері.
+            'payload.act_number' => ['exclude'],
 
             'payload.act_date' => [
                 'required', 'date_format:Y-m-d H:i:s',
@@ -102,7 +101,6 @@ class ActSaveRequest extends FormRequest
     {
         return [
             'id' => 'акт',
-            'payload.act_number' => 'номер акта',
             'payload.act_date' => 'дата акта',
             'payload.patient_id' => 'пацієнт',
             'payload.doctor_id' => 'лікар',

@@ -70,6 +70,19 @@ class ActDraftServiceTest extends TestCase
         );
     }
 
+    private function actNumberSequenceState(): array
+    {
+        $sequence = DB::selectOne("
+        SELECT last_value, is_called
+        FROM clinic_1.act_number_seq
+    ");
+
+        return [
+            'last_value' => (int) $sequence->last_value,
+            'is_called' => (bool) $sequence->is_called,
+        ];
+    }
+
     public function test_cannot_update_act_from_another_filial(): void {
         $service = app(ActDraftService::class);
 
@@ -617,6 +630,7 @@ class ActDraftServiceTest extends TestCase
                     ],
                 ],
             ];
+            $sequenceBefore = $this->actNumberSequenceState();
 
             // Act
             $updatedActId = $service->save(
@@ -652,9 +666,23 @@ class ActDraftServiceTest extends TestCase
 
             $this->assertSame('draft', $actDraft->status);
 
+            // Номер существующего акта не изменился.
             $this->assertSame(
+                $originalAct->act_number,
+                $actDraft->act_number
+            );
+
+// Номер, переданный клиентом, проигнорирован.
+            $this->assertNotSame(
                 $payload['act_number'],
                 $actDraft->act_number
+            );
+
+// Редактирование не расходует номер последовательности.
+            $this->assertSame(
+                $sequenceBefore,
+                $this->actNumberSequenceState(),
+                'Редагування акта змінило послідовність номерів.'
             );
 
             $this->assertSame(
@@ -752,6 +780,17 @@ class ActDraftServiceTest extends TestCase
         DB::beginTransaction();
 
         try {
+            $sequenceBefore = $this->actNumberSequenceState();
+
+            $expectedSequenceNumber = $sequenceBefore['last_value']
+                + ($sequenceBefore['is_called'] ? 1 : 0);
+
+            $expectedActNumber = now()->format('dmy') . '-' . str_pad(
+                    (string) $expectedSequenceNumber,
+                    7,
+                    '0',
+                    STR_PAD_LEFT
+                );
 
             $actId = $service->save(
                 self::CLINIC_ID,
@@ -791,9 +830,25 @@ class ActDraftServiceTest extends TestCase
                 $actDraft->patient_id
             );
 
+            // Проверяем точный номер, сгенерированный сервером.
             $this->assertSame(
+                $expectedActNumber,
+                $actDraft->act_number
+            );
+
+// Клиент не может назначить номер документа.
+            $this->assertNotSame(
                 $payload['act_number'],
                 $actDraft->act_number
+            );
+
+// Последовательность использована ровно один раз.
+            $this->assertSame(
+                [
+                    'last_value' => $expectedSequenceNumber,
+                    'is_called' => true,
+                ],
+                $this->actNumberSequenceState()
             );
 
             // проверяем итеми акта
@@ -830,5 +885,139 @@ class ActDraftServiceTest extends TestCase
         } finally {
             DB::rollBack();
         }
+    }
+
+    public function test_new_acts_receive_unique_sequential_numbers(): void
+    {
+        $service = app(ActDraftService::class);
+
+        $this->assertSame(0, DB::transactionLevel());
+
+        DB::beginTransaction();
+
+        try {
+            $originalAct = DB::table('acts')
+                ->where('id', self::ACT_ID)
+                ->first();
+
+            $this->assertNotNull($originalAct);
+
+            // Создаём акты вообще без номера в payload.
+
+            $payload = [
+                'act_date' => '2026-12-14 10:15:00',
+                'patient_id' => $originalAct->patient_id,
+                'doctor_id' => $originalAct->doctor_id,
+                'visit_id' => null,
+                'status' => 'draft',
+                'rows' => [
+                    [
+                        'row_id' => 'sequence-test-001',
+                        'pricing_id' => 19,
+                        'quantity' => '1',
+                        'components' => [],
+                    ],
+                ],
+            ];
+
+            $sequenceBefore = $this->actNumberSequenceState();
+
+            $expectedFirstNumber = $sequenceBefore['last_value']
+                + ($sequenceBefore['is_called'] ? 1 : 0);
+
+            $firstActId = $service->save(
+                self::CLINIC_ID,
+                self::FILIAL_ID,
+                self::STORE_ID,
+                null,
+                $payload
+            );
+
+            $secondActId = $service->save(
+                self::CLINIC_ID,
+                self::FILIAL_ID,
+                self::STORE_ID,
+                null,
+                $payload
+            );
+
+            $firstAct = DB::table('acts')
+                ->where('id', $firstActId)
+                ->first();
+
+            $secondAct = DB::table('acts')
+                ->where('id', $secondActId)
+                ->first();
+
+            $this->assertNotNull($firstAct);
+            $this->assertNotNull($secondAct);
+
+            $this->assertNotSame($firstActId, $secondActId);
+
+            $this->assertSame('draft', $firstAct->status);
+            $this->assertSame('draft', $secondAct->status);
+
+            $this->assertSame(
+                self::FILIAL_ID,
+                (int) $firstAct->filial_id
+            );
+
+            $this->assertSame(
+                self::FILIAL_ID,
+                (int) $secondAct->filial_id
+            );
+
+            $this->assertNotSame(
+                $firstAct->act_number,
+                $secondAct->act_number
+            );
+
+            $firstNumber = (int) explode(
+                '-',
+                $firstAct->act_number
+            )[1];
+
+            $secondNumber = (int) explode(
+                '-',
+                $secondAct->act_number
+            )[1];
+
+            $this->assertSame(
+                $expectedFirstNumber,
+                $firstNumber
+            );
+
+            $this->assertSame(
+                $firstNumber + 1,
+                $secondNumber
+            );
+
+            $this->assertSame(
+                [
+                    'last_value' => $secondNumber,
+                    'is_called' => true,
+                ],
+                $this->actNumberSequenceState()
+            );
+
+            $this->assertMoney(
+                '150.00',
+                $firstAct->total_amount
+            );
+
+            $this->assertMoney(
+                '150.00',
+                $secondAct->total_amount
+            );
+
+            $this->assertSame(1, DB::transactionLevel());
+
+        } finally {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+        }
+
+        $this->assertSame(0, DB::transactionLevel());
     }
 }

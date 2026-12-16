@@ -1,94 +1,74 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import axios from 'axios';
-import { useAppDispatch } from '@/hooks';
-import { setupActStoreErrorAction, updateServiceComponentsFifo } from '@/Redux/Act';
+import type { ActRow, ActPreviewResult } from '../types';
+import { buildActPreviewPayload } from '../functions/actPayload';
 
-export function useActFifoValidation(rows: any[], actStatus: string) {
-  const dispatch = useAppDispatch();
-  const requestId = useRef(0);
+type PreviewState = {
+  key: string;
+  result: ActPreviewResult | null;
+  error: string | null;
+  pending: boolean;
+};
+
+export function useActFifoValidation(
+  actDate: string,
+  rows: readonly ActRow[],
+  enabled = true,
+) {
+  const request = useMemo(() => {
+    if (!enabled || !rows.some(row => row.pricing_id !== null)) {
+      return { key: '', error: null };
+    }
+    try {
+      return { key: JSON.stringify(buildActPreviewPayload(actDate, rows)), error: null };
+    } catch (error) {
+      return { key: '', error: error instanceof Error ? error.message : 'Некоректні дані акта.' };
+    }
+  }, [actDate, rows, enabled]);
+
+  const [state, setState] = useState<PreviewState>({
+    key: '', result: null, error: null, pending: false,
+  });
+  const key = request.key;
+
   useEffect(() => {
-    const readonlyStatuses = ['completed', 'closed', 'cancelled'];
-    if (readonlyStatuses.includes(actStatus)) {
-      dispatch(setupActStoreErrorAction({}));
+    if (!key) {
+      setState({ key: '', result: null, error: null, pending: false });
       return;
     }
-
-    const validRows = (rows || []).filter((r) => r.service_id || r.product_id);
-    if (validRows.length === 0) {
-      dispatch(setupActStoreErrorAction({}));
-      return;
-    }
-
-    const currentReq = ++requestId.current;
-
-    const validateFifo = async () => {
+    const controller = new AbortController();
+    let active = true;
+    setState({ key, result: null, error: null, pending: true });
+    const timer = setTimeout(async () => {
       try {
-        const payload = {
-          services: validRows.map((row) => {
-            const sId = row.service_id || row.product_id;
-            return {
-              product_id: sId,
-              service_id: sId,
-              quantity: Number(row.quantity || 1),
-              price: Number(row.price || 0),
-              base_price: Number(row.base_price || 0),
-              components: (row.components || []).map((comp: any) => ({
-                material_id: comp.material_id || comp.product_id,
-                quantity:
-                  Number(comp.quantity || comp.base_quantity || 0) * Number(row.quantity || 1),
-              })),
-            };
-          }),
-        };
-        const response = await axios.post('/act/fifo-preview', payload);
-        if (currentReq !== requestId.current) return;
-
-        const storeItems = response.data.items || [];
-        const deficitsMap = response.data.deficits_map || {};
-
-        // 🚀 1. Встановлюємо мапу дефіцитів строго з бекенда
-        dispatch(setupActStoreErrorAction(deficitsMap));
-
-        // 🚀 2. Оновлюємо компоненти кожної послуги даними з бека
-        const fifoMap = new Map();
-        storeItems.forEach((item: any) => {
-          const uniqueKey = item.composite_key || `${item.service_id}_${item.material_id}`;
-          fifoMap.set(uniqueKey, item);
-        });
-        let materialsCost = 0;
-        validRows.forEach((row: any) => {
-          const serviceId = Number(row.service_id || row.product_id);
-          const updatedComponents = (row.components || []).map((comp: any) => {
-            const mId = Number(comp.material_id || comp.product_id);
-            const uniqueKey = `${serviceId}_${mId}`;
-            const fifoData = fifoMap.get(uniqueKey);
-
-            if (fifoData) {
-              materialsCost += fifoData.cost ?? 0;
-
-              return {
-                ...comp,
-                batches: fifoData.batches || [],
-                cost: fifoData.cost ?? 0,
-                available_qty: fifoData.available_qty ?? 0,
-                shortage_qty: fifoData.shortage_qty ?? 0,
-              };
-            }
-            return comp;
-          });
-          // Базова ціна самої послуги
-          const baseServicePrice = Number(row.base_price || 0);
-          // Фінальна ціна = база послуги + сума всіх матеріалів/компонентів
-          const finalServicePrice = baseServicePrice + materialsCost;
-
-          dispatch(updateServiceComponentsFifo(serviceId, updatedComponents, finalServicePrice));
-        });
+        const response = await axios.post<ActPreviewResult>(
+          '/act/fifo-preview', JSON.parse(key), { signal: controller.signal },
+        );
+        if (active) setState({ key, result: response.data, error: null, pending: false });
       } catch (error) {
-        console.error('FIFO validation error:', error);
+        if (!active || controller.signal.aborted) return;
+        const message = axios.isAxiosError(error)
+          ? error.response?.data?.message : null;
+        setState({ key, result: null, error: typeof message === 'string' ? message : 'Не вдалося розрахувати акт.', pending: false });
       }
+    }, 300);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      controller.abort();
     };
+  }, [key]);
 
-    const timer = setTimeout(validateFifo, 300);
-    return () => clearTimeout(timer);
-  }, [rows, actStatus, dispatch]);
+  const current = Boolean(key) && state.key === key;
+  const result = current ? state.result : null;
+  const pending = Boolean(key) && (!current || state.pending);
+  return {
+    result,
+    pending,
+    error: request.error ?? (current ? state.error : null),
+    canPost: !pending && result?.can_post === true,
+    hasShortage: result?.has_shortage ?? false,
+  };
 }
+
+export default useActFifoValidation;

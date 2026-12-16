@@ -1733,6 +1733,19 @@ class ActControllerTest extends TestCase
         );
     }
 
+    private function actNumberSequenceState(): array
+    {
+        $sequence = DB::selectOne("
+        SELECT last_value, is_called
+        FROM clinic_1.act_number_seq
+    ");
+
+        return [
+            'last_value' => (int) $sequence->last_value,
+            'is_called' => (bool) $sequence->is_called,
+        ];
+    }
+
 
     private function snapshot(): array
     {
@@ -1916,7 +1929,7 @@ class ActControllerTest extends TestCase
             $this->assertSame('draft', $originalAct->status);
 
             $payload = [
-                'act_number' => $originalAct->act_number,
+                'act_number' => '161226-0099003',
                 'act_date' => '2026-12-14 10:15:00',
                 'patient_id' => $originalAct->patient_id,
                 'doctor_id' => $originalAct->doctor_id,
@@ -1939,6 +1952,7 @@ class ActControllerTest extends TestCase
             ];
 
             $actsCount = DB::table('acts')->count();
+            $sequenceBefore = $this->actNumberSequenceState();
 
             // ACT
             $response = $this->post(
@@ -1970,6 +1984,24 @@ class ActControllerTest extends TestCase
 
             $this->assertNotNull($act);
             $this->assertSame('draft', $act->status);
+
+            // Номер існуючого акта не змінюється.
+            $this->assertSame(
+                $originalAct->act_number,
+                $act->act_number
+            );
+
+            $this->assertNotSame(
+                $payload['act_number'],
+                $act->act_number
+            );
+
+            // Послідовність не витрачається повторно.
+            $this->assertSame(
+                $sequenceBefore,
+                $this->actNumberSequenceState(),
+                'Updating draft consumed an act number.'
+            );
 
             $this->assertSame(
                 self::ACT_ID,
@@ -2174,7 +2206,7 @@ class ActControllerTest extends TestCase
             $this->assertSame('draft', $originalAct->status);
 
             $payload = [
-                'act_number' => $originalAct->act_number,
+                'act_number' => '161226-0099004',
                 'act_date' => $originalAct->act_date,
                 'patient_id' => $originalAct->patient_id,
                 'doctor_id' => $originalAct->doctor_id,
@@ -2212,6 +2244,7 @@ class ActControllerTest extends TestCase
             ];
 
             $actsCount = DB::table('acts')->count();
+            $sequenceBefore = $this->actNumberSequenceState();
 
             // ACT — проводим акт через HTTP.
 
@@ -2246,6 +2279,24 @@ class ActControllerTest extends TestCase
 
             $this->assertNotNull($act);
             $this->assertSame('posted', $act->status);
+
+            // Номер існуючого акта не змінюється.
+            $this->assertSame(
+                $originalAct->act_number,
+                $act->act_number
+            );
+
+            $this->assertNotSame(
+                $payload['act_number'],
+                $act->act_number
+            );
+
+            // Послідовність не витрачається повторно.
+            $this->assertSame(
+                $sequenceBefore,
+                $this->actNumberSequenceState(),
+                'Posting existing draft consumed an act number.'
+            );
 
             $this->assertSame(
                 self::FILIAL_ID,
@@ -2544,6 +2595,20 @@ class ActControllerTest extends TestCase
                     ->exists()
             );
 
+            $actsCountBefore = DB::table('acts')->count();
+
+            $sequenceBefore = $this->actNumberSequenceState();
+
+            $expectedSequenceNumber = $sequenceBefore['last_value']
+                + ($sequenceBefore['is_called'] ? 1 : 0);
+
+            $expectedActNumber = now()->format('dmy') . '-' . str_pad(
+                    (string) $expectedSequenceNumber,
+                    7,
+                    '0',
+                    STR_PAD_LEFT
+                );
+
             // ACT — отправляем настоящий HTTP-запрос.
 
             $response = $this->post(
@@ -2573,10 +2638,45 @@ class ActControllerTest extends TestCase
 
             $act = DB::table('acts')
                 ->where('filial_id', self::FILIAL_ID)
-                ->where('act_number', $actNumber)
+                ->where('act_number', $expectedActNumber)
                 ->first();
 
             $this->assertNotNull($act);
+
+// Створено рівно один новий акт.
+            $this->assertSame(
+                $actsCountBefore + 1,
+                DB::table('acts')->count()
+            );
+
+// Номер згенеровано сервером.
+            $this->assertSame(
+                $expectedActNumber,
+                $act->act_number
+            );
+
+// Номер, переданий клієнтом, проігноровано.
+            $this->assertNotSame(
+                $actNumber,
+                $act->act_number
+            );
+
+// Послідовність використано рівно один раз.
+            $this->assertSame(
+                [
+                    'last_value' => $expectedSequenceNumber,
+                    'is_called' => true,
+                ],
+                $this->actNumberSequenceState()
+            );
+
+// Акт із клієнтським номером не створено.
+            $this->assertFalse(
+                DB::table('acts')
+                    ->where('filial_id', self::FILIAL_ID)
+                    ->where('act_number', $actNumber)
+                    ->exists()
+            );
 
             $this->assertSame('draft', $act->status);
 
@@ -2658,5 +2758,419 @@ class ActControllerTest extends TestCase
         }
 
         $this->assertSame(0, DB::transactionLevel());
+    }
+
+    public function test_can_create_act_draft_without_number_via_http(): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+
+        DB::beginTransaction();
+
+        try {
+            // ARRANGE — подготавливаем данные.
+
+            $this->authenticateClinicUser();
+
+            $originalAct = DB::table('acts')
+                ->where('id', self::ACT_ID)
+                ->first();
+
+            $this->assertNotNull($originalAct);
+
+            $actNumber = '161226-0099001';
+
+            $payload = [
+                'act_date' => '2026-12-14 10:15:00',
+                'patient_id' => $originalAct->patient_id,
+                'doctor_id' => $originalAct->doctor_id,
+                'visit_id' => null,
+                'status' => 'draft',
+                'rows' => [
+                    [
+                        'row_id' => 'http-draft-no-number-001',
+                        'pricing_id' => 19,
+                        'quantity' => '1',
+                        'components' => [],
+                    ],
+                ],
+            ];
+
+            // Убеждаемся, что такого акта ещё нет.
+            $this->assertFalse(
+                DB::table('acts')
+                    ->where('filial_id', self::FILIAL_ID)
+                    ->where('act_number', $actNumber)
+                    ->exists()
+            );
+
+            $actsCountBefore = DB::table('acts')->count();
+
+            $sequenceBefore = $this->actNumberSequenceState();
+
+            $expectedSequenceNumber = $sequenceBefore['last_value']
+                + ($sequenceBefore['is_called'] ? 1 : 0);
+
+            $expectedActNumber = now()->format('dmy') . '-' . str_pad(
+                    (string) $expectedSequenceNumber,
+                    7,
+                    '0',
+                    STR_PAD_LEFT
+                );
+
+            // ACT — отправляем настоящий HTTP-запрос.
+
+            $response = $this->post(
+                route('act.updated'),
+                [
+                    'payload' => $payload,
+                ]
+            );
+
+            // ASSERT — проверяем HTTP-ответ.
+
+            $response->assertSessionHasNoErrors();
+
+            $response->assertRedirect(
+                route('act.index')
+            );
+
+            $response->assertSessionHas(
+                'success',
+                'Акт успішно збережено.'
+            );
+
+            // Восстанавливаем контекст схемы для проверки БД.
+            $this->setClinicSchema();
+
+            // Проверяем сохранённый акт.
+
+            $act = DB::table('acts')
+                ->where('filial_id', self::FILIAL_ID)
+                ->where('act_number', $expectedActNumber)
+                ->first();
+
+            $this->assertNotNull($act);
+
+// Створено рівно один новий акт.
+            $this->assertSame(
+                $actsCountBefore + 1,
+                DB::table('acts')->count()
+            );
+
+// Номер згенеровано сервером.
+            $this->assertSame(
+                $expectedActNumber,
+                $act->act_number
+            );
+
+// Номер, переданий клієнтом, проігноровано.
+            $this->assertNotSame(
+                $actNumber,
+                $act->act_number
+            );
+
+// Послідовність використано рівно один раз.
+            $this->assertSame(
+                [
+                    'last_value' => $expectedSequenceNumber,
+                    'is_called' => true,
+                ],
+                $this->actNumberSequenceState()
+            );
+
+// Акт із клієнтським номером не створено.
+            $this->assertFalse(
+                DB::table('acts')
+                    ->where('filial_id', self::FILIAL_ID)
+                    ->where('act_number', $actNumber)
+                    ->exists()
+            );
+
+            $this->assertSame('draft', $act->status);
+
+            $this->assertSame(
+                self::FILIAL_ID,
+                (int) $act->filial_id
+            );
+
+            $this->assertSame(
+                (int) $payload['patient_id'],
+                (int) $act->patient_id
+            );
+
+            $this->assertSame(
+                $payload['doctor_id'],
+                $act->doctor_id
+            );
+
+            $this->assertNull($act->visit_id);
+
+            $this->assertMoney(
+                '150.00',
+                $act->total_amount
+            );
+
+            // Проверяем позиции акта.
+
+            $items = DB::table('act_items')
+                ->where('act_id', $act->id)
+                ->get();
+
+            $this->assertCount(1, $items);
+
+            $item = $items->first();
+
+            $this->assertSame(
+                19,
+                (int) $item->service_id
+            );
+
+            $this->assertMoney('1.00', $item->qty);
+            $this->assertMoney('150.00', $item->price);
+            $this->assertMoney('150.00', $item->total);
+
+            $this->assertSame(
+                [],
+                json_decode(
+                    $item->components,
+                    true,
+                    512,
+                    JSON_THROW_ON_ERROR
+                )
+            );
+
+            // Черновик не должен создавать складские движения.
+
+            $this->assertFalse(
+                DB::table('store_movements')
+                    ->where('document_type', 'act')
+                    ->where('document_id', $act->id)
+                    ->exists()
+            );
+
+            // Черновик не должен создавать финансовые записи.
+
+            $this->assertFalse(
+                DB::table('act_service_financials')
+                    ->where('act_id', $act->id)
+                    ->exists()
+            );
+
+            // Внешняя тестовая транзакция должна оставаться открытой.
+            $this->assertSame(1, DB::transactionLevel());
+
+        } finally {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+        }
+
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
+    private function withCreateFormTransaction(\Closure $callback): void
+    {
+        $this->assertSame(0, DB::transactionLevel());
+        DB::beginTransaction();
+
+        try {
+            $callback();
+            $this->assertSame(1, DB::transactionLevel());
+        } finally {
+            while (DB::transactionLevel() > 0) {
+                DB::rollBack();
+            }
+        }
+
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
+    private function createFormSnapshot(): array
+    {
+        return [
+            'documents' => $this->snapshot(),
+            'sequence' => $this->actNumberSequenceState(),
+            'visits' => DB::selectOne("SELECT md5(COALESCE(string_agg(row_to_json(s)::text, ',' ORDER BY s.id), '')) AS checksum FROM schedulers s")->checksum,
+        ];
+    }
+
+    private function insertCreateFormVisit(array $overrides = []): int
+    {
+        $act = DB::table('acts')->where('id', self::ACT_ID)->first();
+        $this->assertNotNull($act);
+
+        return (int) DB::table('schedulers')->insertGetId(array_replace([
+            'title' => 'Act create regression test',
+            'clinic_id' => self::CLINIC_ID,
+            'filial_id' => self::FILIAL_ID,
+            'patient_id' => $act->patient_id,
+            'doctor_id' => $act->doctor_id,
+            'event_date' => '2026-12-14',
+            'event_time_from' => '10:15:00',
+            'event_time_to' => '10:30:00',
+            'services' => '[]',
+        ], $overrides));
+    }
+
+    private function assertCreateFormUnchanged(array $before): void
+    {
+        $this->setClinicSchema();
+        $this->assertSame($before, $this->createFormSnapshot());
+    }
+
+    public function test_can_open_act_create_form(): void
+    {
+        $this->withCreateFormTransaction(function () {
+            $this->authenticateClinicUser('act-create');
+            $before = $this->createFormSnapshot();
+
+            $this->get(route('act.create'))->assertOk()->assertInertia(
+                fn (Assert $page) => $page->component('Act/Create')
+                    ->where('formData.status', 'draft')
+                    ->where('formData.act_number', null)
+                    ->missing('formData.id')
+                    ->has('formData.act_date')
+                    ->has('clinicData')->has('patientsData')->has('customerData')
+                    ->has('visitsData')->has('unitsData')->has('typeData')
+                    ->has('statusData', 2)
+                    ->where('statusData.0.id', 'draft')
+                    ->where('statusData.1.id', 'posted')->etc()
+            );
+
+            $this->assertCreateFormUnchanged($before);
+        });
+    }
+
+    public function test_cannot_open_act_create_without_permission(): void
+    {
+        $this->withCreateFormTransaction(function () {
+            $this->authenticateClinicUserWithoutPermission('act-create');
+            $before = $this->createFormSnapshot();
+            $this->get(route('act.create'))->assertForbidden();
+            $this->assertCreateFormUnchanged($before);
+        });
+    }
+
+    public function test_act_create_contains_only_current_filial_visits(): void
+    {
+        $this->withCreateFormTransaction(function () {
+            $this->authenticateClinicUser('act-create');
+            $date = \Illuminate\Support\Carbon::parse(DB::table('schedulers')->max('event_date') ?? now())->addDay()->toDateString();
+            $own = $this->insertCreateFormVisit(['event_date' => $date]);
+            $foreign = $this->insertCreateFormVisit(['event_date' => $date, 'filial_id' => self::OTHER_FILIAL_ID]);
+            $unassigned = $this->insertCreateFormVisit(['event_date' => $date, 'filial_id' => null]);
+            // Некоректний clinic_id у поточній схемі також не повинен потрапити у форму.
+            $otherClinic = $this->insertCreateFormVisit(['event_date' => $date, 'clinic_id' => self::CLINIC_ID + 1]);
+            $expected = DB::table('schedulers')->where('clinic_id', self::CLINIC_ID)
+                ->where('filial_id', self::FILIAL_ID)->orderByDesc('event_date')
+                ->orderByDesc('event_time_from')->orderByDesc('id')->limit(100)
+                ->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $this->assertContains($own, $expected);
+            $before = $this->createFormSnapshot();
+
+            $this->get(route('act.create'))->assertOk()->assertInertia(
+                fn (Assert $page) => $page->component('Act/Create')
+                    ->where('visitsData', function ($rows) use ($expected, $foreign, $unassigned, $otherClinic) {
+                        $ids = collect($rows)->pluck('id')->map(fn ($id) => (int) $id)->all();
+                        $this->assertSame($expected, $ids);
+                        $this->assertEmpty(array_intersect([$foreign, $unassigned, $otherClinic], $ids));
+                        return true;
+                    })->etc()
+            );
+            $this->assertCreateFormUnchanged($before);
+        });
+    }
+
+    public function test_can_create_act_from_visit(): void
+    {
+        $this->withCreateFormTransaction(function () {
+            $this->authenticateClinicUser('act-create');
+            $services = [['pricing_id' => 19, 'quantity' => 1]];
+            $id = $this->insertCreateFormVisit(['services' => json_encode($services, JSON_THROW_ON_ERROR)]);
+            $visit = DB::table('schedulers')->where('id', $id)->first();
+            $before = $this->createFormSnapshot();
+
+            $this->get(route('act.create', ['visit_id' => $id]))->assertOk()->assertInertia(
+                fn (Assert $page) => $page->component('Act/Create')
+                    ->where('formData.visit_id', $id)
+                    ->where('formData.patient_id', (int) $visit->patient_id)
+                    ->where('formData.doctor_id', $visit->doctor_id === null ? null : (int) $visit->doctor_id)
+                    ->where('formData.act_date', '2026-12-14 10:15:00')
+                    ->where('formData.act_number', null)
+                    ->where('visitsData', function ($rows) use ($id, $services) {
+                        $matches = collect($rows)->filter(fn ($row) => (int) $row['id'] === $id);
+                        $this->assertCount(1, $matches);
+                        $this->assertSame($services, $matches->first()['services']);
+                        return true;
+                    })->etc()
+            );
+            $this->assertCreateFormUnchanged($before);
+        });
+    }
+
+    public function test_can_create_act_from_old_visit(): void
+    {
+        $this->withCreateFormTransaction(function () {
+            $this->authenticateClinicUser('act-create');
+            $id = $this->insertCreateFormVisit(['event_date' => '2020-01-01']);
+            for ($i = 0; $i < 100; $i++) {
+                $this->insertCreateFormVisit(['event_date' => '2026-12-14']);
+            }
+            $recent = DB::table('schedulers')->where('clinic_id', self::CLINIC_ID)
+                ->where('filial_id', self::FILIAL_ID)->orderByDesc('event_date')
+                ->orderByDesc('event_time_from')->orderByDesc('id')->limit(100)
+                ->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $this->assertCount(100, $recent);
+            $this->assertNotContains($id, $recent);
+            $before = $this->createFormSnapshot();
+
+            $this->get(route('act.create', ['visit_id' => $id]))->assertOk()->assertInertia(
+                fn (Assert $page) => $page->component('Act/Create')
+                    ->where('formData.visit_id', $id)
+                    ->where('formData.act_date', '2020-01-01 10:15:00')
+                    ->where('formData.act_number', null)
+                    ->has('visitsData', 101)
+                    ->where('visitsData', fn ($rows) => collect($rows)->pluck('id')
+                        ->map(fn ($value) => (int) $value)->all() === array_merge([$id], $recent))
+                    ->etc()
+            );
+            $this->assertCreateFormUnchanged($before);
+        });
+    }
+
+    public function test_cannot_create_act_from_another_filial_visit(): void
+    {
+        $this->withCreateFormTransaction(function () {
+            $this->authenticateClinicUser('act-create');
+            $id = $this->insertCreateFormVisit(['filial_id' => self::OTHER_FILIAL_ID]);
+            $before = $this->createFormSnapshot();
+            $this->get(route('act.create', ['visit_id' => $id]))->assertNotFound();
+            $this->assertCreateFormUnchanged($before);
+        });
+    }
+
+    public function test_cannot_create_act_from_nonexistent_visit(): void
+    {
+        $this->withCreateFormTransaction(function () {
+            $this->authenticateClinicUser('act-create');
+            $id = (int) DB::table('schedulers')->max('id') + 1;
+            $this->assertFalse(DB::table('schedulers')->where('id', $id)->exists());
+            $before = $this->createFormSnapshot();
+            $this->get(route('act.create', ['visit_id' => $id]))->assertNotFound();
+            $this->assertCreateFormUnchanged($before);
+        });
+    }
+
+    public function test_cannot_create_act_with_invalid_visit_id(): void
+    {
+        $this->withCreateFormTransaction(function () {
+            $this->authenticateClinicUser('act-create');
+            $before = $this->createFormSnapshot();
+            foreach (['abc', '0', '-1', '1.5'] as $id) {
+                $this->getJson(route('act.create', ['visit_id' => $id]))
+                    ->assertUnprocessable()->assertJsonValidationErrors('visit_id');
+                $this->assertCreateFormUnchanged($before);
+            }
+        });
     }
 }

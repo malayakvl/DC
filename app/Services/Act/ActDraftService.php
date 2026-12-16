@@ -5,6 +5,7 @@ namespace App\Services\Act;
 
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use LogicException;
 
 class ActDraftService
 {
@@ -92,6 +93,21 @@ class ActDraftService
         });
     }
 
+    private function generateActNumber(string $schema): string
+    {
+        $sequence = DB::selectOne(
+            'SELECT nextval(CAST(? AS regclass)) AS number',
+            ["{$schema}.act_number_seq"]
+        );
+
+        return now()->format('dmy') . '-' . str_pad(
+                (string) $sequence->number,
+                7,
+                '0',
+                STR_PAD_LEFT
+            );
+    }
+
     public function save(
         int $clinicId,
         int $filialId,
@@ -107,16 +123,11 @@ class ActDraftService
             $payload
         ): int {
 
-            // Здесь наши проверки схемы и склада
-            $schema = DB::selectOne(
-                'SELECT current_schema() AS schema'
-            )->schema;
+            // Перевірка контексту клініки.
 
-            if ($clinicId <= 0 || $schema !== "clinic_{$clinicId}") {
-                throw new \LogicException(
-                    'Контекст клініки не відповідає акту.'
-                );
-            }
+            $schema = $this->ensureClinicContext($clinicId);
+
+            // Перевірка складу поточного філіалу.
 
             $store = DB::table('stores')
                 ->where('id', $storeId)
@@ -131,7 +142,7 @@ class ActDraftService
                 ]);
             }
 
-
+            // Перевірка існуючої чернетки.
 
             if ($actId !== null) {
                 $act = DB::table('acts')
@@ -152,18 +163,6 @@ class ActDraftService
                     ]);
                 }
 
-                if (!$act) {
-                    throw ValidationException::withMessages([
-                        'act' => 'Акт не знайдено.',
-                    ]);
-                }
-
-                if ($act->status !== 'draft') {
-                    throw ValidationException::withMessages([
-                        'act' => 'Редагувати можна лише чернетку.',
-                    ]);
-                }
-
                 $hasMovements = DB::table('store_movements')
                     ->where('document_type', 'act')
                     ->where('document_id', $actId)
@@ -180,15 +179,20 @@ class ActDraftService
                 }
             }
 
+            // Розрахунок вартості послуг та матеріалів.
 
             $calculation = $this->calculator->calculate(
                 $storeId,
-                \Carbon\Carbon::parse($payload['act_date'])->toDateString(),
+                \Carbon\Carbon::parse(
+                    $payload['act_date']
+                )->toDateString(),
                 $payload['rows']
             );
 
+            // Спільні дані для створення та редагування.
+            // Номер акта не приймається від клієнта.
+
             $actData = [
-                'act_number'   => $payload['act_number'],
                 'act_date'     => $payload['act_date'],
                 'patient_id'   => $payload['patient_id'],
                 'doctor_id'    => $payload['doctor_id'] ?? null,
@@ -199,9 +203,12 @@ class ActDraftService
 
             if ($actId === null) {
 
-                // Создание нового черновика
+                // Створення нової чернетки.
+                // Номер генерується лише один раз.
+
                 $actId = DB::table('acts')->insertGetId([
                     ...$actData,
+                    'act_number' => $this->generateActNumber($schema),
                     'filial_id'  => $filialId,
                     'status'     => 'draft',
                     'created_at' => now(),
@@ -209,7 +216,9 @@ class ActDraftService
 
             } else {
 
-                // Редактирование существующего черновика
+                // Редагування існуючої чернетки.
+                // Номер акта залишається незмінним.
+
                 $updated = DB::table('acts')
                     ->where('id', $actId)
                     ->where('filial_id', $filialId)
@@ -226,6 +235,8 @@ class ActDraftService
                     ->where('act_id', $actId)
                     ->delete();
             }
+
+            // Збереження розрахованих позицій акта.
 
             foreach ($calculation['rows'] as $row) {
 
@@ -259,9 +270,6 @@ class ActDraftService
             }
 
             return (int) $actId;
-
         });
-
-
     }
 }
