@@ -690,7 +690,7 @@ label.float-label {
     grid-template-columns: repeat(16, minmax(0, 1fr));
 }
 .treatment-etap-win {
-    ax-height: 550px;
+    max-height: 550px;
     height: 550px;
     overflow-y: scroll;
 }

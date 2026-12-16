@@ -16,6 +16,8 @@ use App\Models\Tax;
 use App\Models\Unit;
 use App\Services\CustomerService;
 use Illuminate\Http\Request;
+use Illuminate\Database\QueryException;
+use Illuminate\Validation\ValidationException;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -372,252 +374,274 @@ class IncomingInvoiceController extends Controller
 
     public function update(InvoiceUpdateRequest $request)
     {
-        return $this->withClinicSchema(
-            $request,
-            function ($clinicId) use ($request) {
+        try {
+            return $this->withClinicSchema(
+                $request,
+                function ($clinicId) use ($request) {
 
-                $data = $request->validated();
+                    $data = $request->validated();
 
-                $filialId = (int) $request->session()->get('filial_id');
-                $schema = 'clinic_' . (int) $clinicId;
+                    $filialId = (int) $request->session()->get('filial_id');
+                    $schema = 'clinic_' . (int) $clinicId;
 
-                abort_unless($filialId > 0, 403, 'Filial not selected');
+                    abort_unless($filialId > 0, 403, 'Filial not selected');
 
-                $permission = !empty($data['id'])
-                    ? 'invoice-incoming-edit'
-                    : 'invoice-incoming-create';
+                    $permission = !empty($data['id'])
+                        ? 'invoice-incoming-edit'
+                        : 'invoice-incoming-create';
 
-                abort_unless(
-                    $request->user()->canClinic($permission),
-                    403,
-                    'No permission'
-                );
+                    abort_unless(
+                        $request->user()->canClinic($permission),
+                        403,
+                        'No permission'
+                    );
 
-                return DB::transaction(function () use (
-                    $data,
-                    $filialId,
-                    $schema
-                ) {
+                    return DB::transaction(function () use (
+                        $data,
+                        $filialId,
+                        $schema
+                    ) {
 
-                    // -----------------------------------------
-                    // 1. Проверяем существующий документ
-                    // -----------------------------------------
+                        // -----------------------------------------
+                        // 1. Проверяем существующий документ
+                        // -----------------------------------------
 
-                    if (!empty($data['id'])) {
+                        if (!empty($data['id'])) {
 
-                        $invoice = Invoice::query()
-                            ->where('document_type', 'income')
+                            $invoice = Invoice::query()
+                                ->where('document_type', 'income')
+                                ->where('filial_id', $filialId)
+                                ->lockForUpdate()
+                                ->findOrFail($data['id']);
+
+                            abort_unless(
+                                $invoice->status === 'draft',
+                                409,
+                                'Проведену накладну не можна змінювати.'
+                            );
+
+                            $hasBatches = DB::table('store_batches')
+                                ->where('invoice_id', $invoice->id)
+                                ->exists();
+
+                            abort_if(
+                                $hasBatches,
+                                409,
+                                'Накладна вже має складські партії.'
+                            );
+
+                        } else {
+                            $invoice = new Invoice();
+                        }
+
+                        // -----------------------------------------
+                        // 2. Проверяем склад и справочники
+                        // -----------------------------------------
+
+                        $store = Store::query()
                             ->where('filial_id', $filialId)
-                            ->lockForUpdate()
-                            ->findOrFail($data['id']);
+                            ->findOrFail($data['store_id']);
 
-                        abort_unless(
-                            $invoice->status === 'draft',
-                            409,
-                            'Проведену накладну не можна змінювати.'
-                        );
+                        Supplier::findOrFail($data['supplier_id']);
+                        Currency::findOrFail($data['currency_id']);
 
-                        $hasBatches = DB::table('store_batches')
-                            ->where('invoice_id', $invoice->id)
-                            ->exists();
+                        $tax = Tax::findOrFail($data['tax_id']);
 
-                        abort_if(
-                            $hasBatches,
-                            409,
-                            'Накладна вже має складські партії.'
-                        );
+                        // -----------------------------------------
+                        // 3. Сохраняем шапку документа
+                        // -----------------------------------------
 
-                    } else {
-                        $invoice = new Invoice();
-                    }
+                        $invoice->invoice_number = $data['invoice_number'];
+                        $invoice->invoice_date = $data['invoice_date'];
 
-                    // -----------------------------------------
-                    // 2. Проверяем склад и справочники
-                    // -----------------------------------------
+                        $invoice->supplier_id = $data['supplier_id'];
+                        $invoice->customer_id = $data['customer_id'];
+                        $invoice->store_id = $store->id;
 
-                    $store = Store::query()
-                        ->where('filial_id', $filialId)
-                        ->findOrFail($data['store_id']);
+                        $invoice->filial_id = $filialId;
 
-                    Supplier::findOrFail($data['supplier_id']);
-                    Currency::findOrFail($data['currency_id']);
+                        $invoice->type = 'income';
+                        $invoice->document_type = 'income';
 
-                    $tax = Tax::findOrFail($data['tax_id']);
+                        // До завершения всех операций — черновик
+                        $invoice->status = 'draft';
 
-                    // -----------------------------------------
-                    // 3. Сохраняем шапку документа
-                    // -----------------------------------------
+                        $invoice->tax_id = $data['tax_id'];
+                        $invoice->currency_id = $data['currency_id'];
+                        $invoice->ttn = $data['ttn'] ?? null;
 
-                    $invoice->invoice_number = $data['invoice_number'];
-                    $invoice->invoice_date = $data['invoice_date'];
+                        $rate = CurrencyExchange::query()
+                            ->where('currency_id', $data['currency_id'])
+                            ->whereDate('rate_date', '<=', $data['invoice_date'])
+                            ->orderByDesc('rate_date')
+                            ->first();
 
-                    $invoice->supplier_id = $data['supplier_id'];
-                    $invoice->customer_id = $data['customer_id'];
-                    $invoice->store_id = $store->id;
+                        $invoice->currency_rate = $rate->rate_value ?? 1;
 
-                    $invoice->filial_id = $filialId;
+                        $invoice->total_amount = 0;
 
-                    $invoice->type = 'income';
-                    $invoice->document_type = 'income';
-
-                    // До завершения всех операций — черновик
-                    $invoice->status = 'draft';
-
-                    $invoice->tax_id = $data['tax_id'];
-                    $invoice->currency_id = $data['currency_id'];
-                    $invoice->ttn = $data['ttn'] ?? null;
-
-                    $rate = CurrencyExchange::query()
-                        ->where('currency_id', $data['currency_id'])
-                        ->whereDate('rate_date', '<=', $data['invoice_date'])
-                        ->orderByDesc('rate_date')
-                        ->first();
-
-                    $invoice->currency_rate = $rate->rate_value ?? 1;
-
-                    $invoice->total_amount = 0;
-
-                    $invoice->save();
-
-                    $invoiceId = $invoice->id;
-
-                    // -----------------------------------------
-                    // 4. Удаляем только позиции черновика
-                    // -----------------------------------------
-
-                    DB::table('invoice_items')
-                        ->where('invoice_id', $invoiceId)
-                        ->delete();
-
-                    // Никаких удалений store_batches,
-                    // store_movements или store_balances!
-
-                    // -----------------------------------------
-                    // 5. Сохраняем позиции
-                    // -----------------------------------------
-
-                    foreach ($data['rows'] as $rowIndex => $row) {
-                        $path = "rows.{$rowIndex}";
-                        $material = Material::findOrFail($row['product_id']);
-                        $isKit = filter_var($row['is_kit'] ?? false, FILTER_VALIDATE_BOOLEAN);
-                        if ($isKit !== (bool) $material->is_kit) {
-                            $this->invalidIncomingRow($path, 'Тип позиції не відповідає довіднику.');
-                        }
-                        if (!$isKit) {
-                            $this->saveIncomingMaterial($invoiceId, $row, $material, $path);
-                            continue;
-                        }
-
-                        Unit::findOrFail($row['unit_id']);
-                        if ((int) $row['unit_id'] !== (int) $material->unit_id) {
-                            $this->invalidIncomingRow($path, 'Невірна одиниця комплекту.');
-                        }
-                        $children = $row['kit_items'];
-                        $allowed = DB::table('material_kit_items')
-                            ->where('kit_id', $material->id)->pluck('material_id')
-                            ->map(fn ($id) => (int) $id)->all();
-                        $childMaterials = [];
-                        $commonUnit = null;
-                        foreach ($children as $i => $child) {
-                            $childPath = "{$path}.kit_items.{$i}";
-                            $component = Material::findOrFail($child['product_id']);
-                            if (!in_array((int) $component->id, $allowed, true) || $component->is_kit) {
-                                $this->invalidIncomingRow($childPath, 'Матеріал не належить комплекту.');
-                            }
-                            // Поки підтримуємо однорідні комплекти без перерахунку фасовки.
-                            if ((int) $component->unit_id !== (int) $component->weightunit_id
-                                || (float) $component->weight !== 1.0
-                                || (int) $child['unit_id'] !== (int) $component->unit_id
-                                || (float) $child['quantity'] !== (float) $child['fact_qty']
-                                || ($commonUnit !== null && $commonUnit !== (int) $component->weightunit_id)) {
-                                $this->invalidIncomingRow($childPath, 'Змішані одиниці або фасовки комплекту поки не підтримуються.');
-                            }
-                            $commonUnit = (int) $component->weightunit_id;
-                            $childMaterials[$i] = $component;
-                        }
-                        $parentId = DB::table('invoice_items')->insertGetId([
-                            'invoice_id' => $invoiceId, 'material_id' => $material->id,
-                            'qty' => 1, 'fact_qty' => null, 'pack_qty' => null,
-                            'price' => $row['price'], 'total' => $row['price'], 'price_per_unit' => 0,
-                            'pack_unit_id' => $row['unit_id'], 'unit_id' => null,
-                            'is_kit' => true, 'parent_item_id' => null, 'expiry_date' => null,
-                            'created_at' => now(), 'updated_at' => now(),
-                        ]);
-                        $allocated = $this->allocateIncomingKit($row['price'], $children);
-                        foreach ($children as $i => $child) {
-                            $child['price'] = $allocated[$i];
-                            $this->saveIncomingMaterial($invoiceId, $child, $childMaterials[$i], "{$path}.kit_items.{$i}", $parentId);
-                        }
-                    }
-
-                    // Точна десяткова арифметика PostgreSQL; дочірні рядки не дублюють підсумок.
-                    $totals = DB::selectOne('SELECT net, vat, net + vat AS gross FROM (
-                        SELECT net, round(net * CAST(? AS numeric) / 100, 2) AS vat FROM (
-                            SELECT COALESCE(sum(total), 0) AS net FROM invoice_items
-                            WHERE invoice_id = ? AND parent_item_id IS NULL
-                        ) n
-                    ) t', [$tax->rate ?? 0, $invoiceId]);
-                    $totalAmount = $totals->net;
-                    $vatAmount = $totals->vat;
-                    $totalWithVat = $totals->gross;
-
-                    $invoice->net_amount = $totalAmount;
-                    $invoice->total_tax = $vatAmount;
-                    $invoice->total_amount = $totalWithVat;
-
-                    $invoice->save();
-
-                    // -----------------------------------------
-                    // 7. Проведение документа
-                    // -----------------------------------------
-
-                    if ($data['status'] === 'posted') {
-
-                        // Защита от повторной финансовой записи
-                        $hasSupplierMovement = DB::table('supplier_movements')
-                            ->where('document_type', 'income')
-                            ->where('document_id', $invoiceId)
-                            ->exists();
-
-                        abort_if(
-                            $hasSupplierMovement,
-                            409,
-                            'Накладна вже має фінансові проводки.'
-                        );
-
-                        // Создание партий и складских движений
-                        DB::statement(
-                            'SELECT core.post_invoice(?, ?)',
-                            [$schema, $invoiceId]
-                        );
-
-                        // Задолженность поставщику
-                        DB::table('supplier_movements')->insert([
-                            'supplier_id' => $invoice->supplier_id,
-                            'document_type' => 'income',
-                            'document_id' => $invoiceId,
-
-                            'total_sum' => $totalWithVat,
-                            'net_sum' => $totalAmount,
-                            'tax_sum' => $vatAmount,
-
-                            'tax_type' => $invoice->tax_id,
-                            'currency_id' => $invoice->currency_id,
-
-                            'created_at' => $invoice->invoice_date,
-                            'updated_at' => now(),
-                        ]);
-
-                        // Статус меняем только после успешных операций
-                        $invoice->status = 'posted';
                         $invoice->save();
-                    }
 
-                    return redirect()->route('invoice.incoming.index');
+                        $invoiceId = $invoice->id;
 
-                });
+                        // -----------------------------------------
+                        // 4. Удаляем только позиции черновика
+                        // -----------------------------------------
+
+                        DB::table('invoice_items')
+                            ->where('invoice_id', $invoiceId)
+                            ->delete();
+
+                        // Никаких удалений store_batches,
+                        // store_movements или store_balances!
+
+                        // -----------------------------------------
+                        // 5. Сохраняем позиции
+                        // -----------------------------------------
+
+                        foreach ($data['rows'] as $rowIndex => $row) {
+                            $path = "rows.{$rowIndex}";
+                            $material = Material::findOrFail($row['product_id']);
+                            $isKit = filter_var($row['is_kit'] ?? false, FILTER_VALIDATE_BOOLEAN);
+                            if ($isKit !== (bool) $material->is_kit) {
+                                $this->invalidIncomingRow($path, 'Тип позиції не відповідає довіднику.');
+                            }
+                            if (!$isKit) {
+                                $this->saveIncomingMaterial($invoiceId, $row, $material, $path);
+                                continue;
+                            }
+
+                            Unit::findOrFail($row['unit_id']);
+                            if ((int) $row['unit_id'] !== (int) $material->unit_id) {
+                                $this->invalidIncomingRow($path, 'Невірна одиниця комплекту.');
+                            }
+                            $children = $row['kit_items'];
+                            $allowed = DB::table('material_kit_items')
+                                ->where('kit_id', $material->id)->pluck('material_id')
+                                ->map(fn ($id) => (int) $id)->all();
+                            $childMaterials = [];
+                            $commonUnit = null;
+                            foreach ($children as $i => $child) {
+                                $childPath = "{$path}.kit_items.{$i}";
+                                $component = Material::findOrFail($child['product_id']);
+                                if (!in_array((int) $component->id, $allowed, true) || $component->is_kit) {
+                                    $this->invalidIncomingRow($childPath, 'Матеріал не належить комплекту.');
+                                }
+                                // Поки підтримуємо однорідні комплекти без перерахунку фасовки.
+                                if ((int) $component->unit_id !== (int) $component->weightunit_id
+                                    || (float) $component->weight !== 1.0
+                                    || (int) $child['unit_id'] !== (int) $component->unit_id
+                                    || (float) $child['quantity'] !== (float) $child['fact_qty']
+                                    || ($commonUnit !== null && $commonUnit !== (int) $component->weightunit_id)) {
+                                    $this->invalidIncomingRow($childPath, 'Змішані одиниці або фасовки комплекту поки не підтримуються.');
+                                }
+                                $commonUnit = (int) $component->weightunit_id;
+                                $childMaterials[$i] = $component;
+                            }
+                            $parentId = DB::table('invoice_items')->insertGetId([
+                                'invoice_id' => $invoiceId, 'material_id' => $material->id,
+                                'qty' => 1, 'fact_qty' => null, 'pack_qty' => null,
+                                'price' => $row['price'], 'total' => $row['price'], 'price_per_unit' => 0,
+                                'pack_unit_id' => $row['unit_id'], 'unit_id' => null,
+                                'is_kit' => true, 'parent_item_id' => null, 'expiry_date' => null,
+                                'created_at' => now(), 'updated_at' => now(),
+                            ]);
+                            $allocated = $this->allocateIncomingKit($row['price'], $children);
+                            foreach ($children as $i => $child) {
+                                $child['price'] = $allocated[$i];
+                                $this->saveIncomingMaterial($invoiceId, $child, $childMaterials[$i], "{$path}.kit_items.{$i}", $parentId);
+                            }
+                        }
+
+                        // Точна десяткова арифметика PostgreSQL; дочірні рядки не дублюють підсумок.
+                        $totals = DB::selectOne('SELECT net, vat, net + vat AS gross FROM (
+                            SELECT net, round(net * CAST(? AS numeric) / 100, 2) AS vat FROM (
+                                SELECT COALESCE(sum(total), 0) AS net FROM invoice_items
+                                WHERE invoice_id = ? AND parent_item_id IS NULL
+                            ) n
+                        ) t', [$tax->rate ?? 0, $invoiceId]);
+                        $totalAmount = $totals->net;
+                        $vatAmount = $totals->vat;
+                        $totalWithVat = $totals->gross;
+
+                        $limits = DB::selectOne('SELECT CASE WHEN
+                            abs(CAST(? AS numeric)) < 1000000000000
+                            AND abs(CAST(? AS numeric)) < 1000000000000
+                            AND abs(CAST(? AS numeric)) < 10000000000
+                            THEN 1 ELSE 0 END AS fits',
+                            [$totalAmount, $vatAmount, $totalWithVat]);
+                        if ((int) $limits->fits !== 1) {
+                            throw ValidationException::withMessages([
+                                'rows' => 'Перевищено допустиму суму накладної з урахуванням ПДВ.',
+                            ]);
+                        }
+
+                        $invoice->net_amount = $totalAmount;
+                        $invoice->total_tax = $vatAmount;
+                        $invoice->total_amount = $totalWithVat;
+
+                        $invoice->save();
+
+                        // -----------------------------------------
+                        // 7. Проведение документа
+                        // -----------------------------------------
+
+                        if ($data['status'] === 'posted') {
+
+                            // Защита от повторной финансовой записи
+                            $hasSupplierMovement = DB::table('supplier_movements')
+                                ->where('document_type', 'income')
+                                ->where('document_id', $invoiceId)
+                                ->exists();
+
+                            abort_if(
+                                $hasSupplierMovement,
+                                409,
+                                'Накладна вже має фінансові проводки.'
+                            );
+
+                            // Создание партий и складских движений
+                            DB::statement(
+                                'SELECT core.post_invoice(?, ?)',
+                                [$schema, $invoiceId]
+                            );
+
+                            // Задолженность поставщику
+                            DB::table('supplier_movements')->insert([
+                                'supplier_id' => $invoice->supplier_id,
+                                'document_type' => 'income',
+                                'document_id' => $invoiceId,
+
+                                'total_sum' => $totalWithVat,
+                                'net_sum' => $totalAmount,
+                                'tax_sum' => $vatAmount,
+
+                                'tax_type' => $invoice->tax_id,
+                                'currency_id' => $invoice->currency_id,
+
+                                'created_at' => $invoice->invoice_date,
+                                'updated_at' => now(),
+                            ]);
+
+                            // Статус меняем только после успешных операций
+                            $invoice->status = 'posted';
+                            $invoice->save();
+                        }
+
+                        return redirect()->route('invoice.incoming.index');
+
+                    });
+                }
+            );
+        } catch (QueryException $e) {
+            if ((string) ($e->errorInfo[0] ?? $e->getCode()) !== '22003') {
+                throw $e;
             }
-        );
+
+            throw ValidationException::withMessages([
+                'rows' => 'Перевищено допустиму суму, собівартість або складський залишок.',
+            ]);
+        }
     }
 
 
@@ -663,6 +687,11 @@ class IncomingInvoiceController extends Controller
         }
         $unitCost = DB::selectOne('SELECT round(CAST(? AS numeric) / CAST(? AS numeric), 8) AS cost',
             [$row['price'], $row['fact_qty']])->cost;
+        $limit = DB::selectOne('SELECT CASE WHEN abs(CAST(? AS numeric)) < 1000000000000
+            THEN 1 ELSE 0 END AS fits', [$unitCost]);
+        if ((int) $limit->fits !== 1) {
+            $this->invalidIncomingRow($path, 'Перевищено допустиму собівартість одиниці матеріалу.');
+        }
         DB::table('invoice_items')->insert([
             'invoice_id' => $invoiceId, 'material_id' => $material->id,
             'qty' => $row['quantity'], 'fact_qty' => $row['fact_qty'],
@@ -787,7 +816,76 @@ class IncomingInvoiceController extends Controller
     /**
      * Remove the specified resource from storage.
      */
-    public function destroy(Invoice $invoice) {
-        //
+    public function destroy(Request $request, int $id)
+    {
+        $filialId = (int) session('filial_id');
+
+        abort_if($filialId <= 0, 403);
+
+        return $this->withClinicSchema($request, function () use ($id, $filialId) {
+
+            // Проверяем разрешение после переключения схемы
+            abort_unless(
+                auth()->user()->canClinic('invoice-incoming-delete'),
+                403
+            );
+
+            DB::transaction(function () use ($id, $filialId) {
+
+                $invoice = Invoice::query()
+                    ->where('document_type', 'income')
+                    ->where('filial_id', $filialId)
+                    ->lockForUpdate()
+                    ->findOrFail($id);
+
+                abort_unless(
+                    $invoice->status === 'draft',
+                    409,
+                    'Видаляти можна лише чернетки накладних.'
+                );
+
+                $hasBatches = DB::table('store_batches')
+                    ->where('invoice_id', $invoice->id)
+                    ->exists();
+
+                abort_if(
+                    $hasBatches,
+                    409,
+                    'Накладна має пов’язані складські партії.'
+                );
+
+                $hasMovements = DB::table('store_movements')
+                    ->where('document_type', 'income')
+                    ->where('document_id', $invoice->id)
+                    ->exists();
+
+                abort_if(
+                    $hasMovements,
+                    409,
+                    'Накладна має пов’язані складські рухи.'
+                );
+
+                $hasSupplierMovements = DB::table('supplier_movements')
+                    ->where('document_type', 'income')
+                    ->where('document_id', $invoice->id)
+                    ->exists();
+
+                abort_if(
+                    $hasSupplierMovements,
+                    409,
+                    'Накладна має пов’язані фінансові операції.'
+                );
+
+                DB::table('invoice_items')
+                    ->where('invoice_id', $invoice->id)
+                    ->delete();
+
+                $invoice->delete();
+            });
+
+            return redirect()
+                ->route('invoice.incoming.index')
+                ->with('success', 'Чернетку накладної видалено.');
+        });
     }
 }

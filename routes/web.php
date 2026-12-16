@@ -429,7 +429,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/invoice-incoming/view/{id}', [IncomingInvoiceController::class, 'view'])->name('invoice.incoming.view');
     Route::post('/invoice-incoming/update', [IncomingInvoiceController::class, 'update'])->name('invoice.incoming.updated');
     Route::post('/invoice-incoming/payment', [IncomingInvoiceController::class, 'payment'])->name('invoice.incoming.payment');
-
+    Route::delete(
+        '/invoice-incoming/{id}',
+        [IncomingInvoiceController::class, 'destroy']
+    )
+        ->whereNumber('id')
+        ->name('invoice.incoming.destroy');
 
     Route::get('/opening-balance', [OpeningBalanceController::class, 'index'])->name('opening-balance.index');
     Route::get('/opening-balance/create', [OpeningBalanceController::class, 'create'])->name('opening-balance.create');

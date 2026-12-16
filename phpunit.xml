@@ -9,12 +9,16 @@
             <directory>tests/Unit</directory>
         </testsuite>
 
-        <testsuite name="DentalCare">
+        <testsuite name="Invoice">
+            <directory>tests/Feature/Invoice</directory>
+        </testsuite>
+
+        <testsuite name="Act">
             <directory>tests/Feature/Act</directory>
         </testsuite>
 
         <testsuite name="Smoke">
-            <file>tests/Feature/ExampleTest.php</file>
+            <directory>tests/Feature/Smoke</directory>
         </testsuite>
     </testsuites>
 
