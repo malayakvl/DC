@@ -3203,4 +3203,82 @@ class ActControllerTest extends TestCase
         }
     }
 
+
+    public function test_edit_restores_broken_batch_selection(): void
+    {
+        $before = $this->snapshot();
+        DB::beginTransaction();
+        try {
+            $this->authenticateClinicUser('act-edit');
+            $act = DB::table('acts')->where('id', self::ACT_ID)->sole();
+            $payload = [
+                'act_date' => $act->act_date,
+                'patient_id' => $act->patient_id,
+                'doctor_id' => $act->doctor_id,
+                'visit_id' => null,
+                'status' => 'draft',
+                'rows' => $this->breakagePreviewRows(),
+            ];
+            $this->post(route('act.updated'), ['id' => self::ACT_ID, 'payload' => $payload])
+                ->assertSessionHasNoErrors()->assertRedirect(route('act.index'));
+            $this->setClinicSchema();
+            $saved = $this->snapshot();
+            foreach (['store_batches', 'store_balances', 'store_movements',
+                'act_service_financials', 'act_material_financials'] as $table) {
+                $this->assertSame($before[$table], $saved[$table]);
+            }
+            $this->get(route('act.edit', ['id' => self::ACT_ID]))->assertOk()
+                ->assertInertia(fn (Assert $page) => $page->component('Act/Edit')
+                    ->where('formData.status', 'draft')
+                    ->has('formRowData', 1)
+                    ->where('formRowData.0.components.0.material_id', 16)
+                    ->where('formRowData.0.components.0.broken_batch_ids', [196])
+                    ->etc());
+            $this->setClinicSchema();
+            $this->assertSame($saved, $this->snapshot());
+            $this->assertSame(1, DB::transactionLevel());
+        } finally {
+            while (DB::transactionLevel() > 0) { DB::rollBack(); }
+        }
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    private function breakagePreviewRows(): array
+    {
+        return [['row_id' => 'preview-breakage', 'pricing_id' => 19, 'quantity' => '1',
+            'components' => [['material_id' => 16, 'quantity' => '1.0000',
+                'mark_up' => '40.0000', 'broken_batch_ids' => [196]]]]];
+    }
+
+    public function test_fifo_preview_breakage_is_read_only(): void
+    {
+        $this->authenticateClinicUser('act-edit');
+        $before = $this->snapshot();
+        $rows = $this->breakagePreviewRows();
+        $normal = $rows;
+        unset($normal[0]['components'][0]['broken_batch_ids']);
+        $baseline = $this->postJson('/act/fifo-preview', ['act_date' => '2026-12-14', 'rows' => $normal])
+            ->assertOk()->assertJsonPath('can_post', true)->json();
+        $this->setClinicSchema();
+        $this->assertSame($before, $this->snapshot());
+        $result = $this->postJson('/act/fifo-preview', ['act_date' => '2026-12-14', 'rows' => $rows])
+            ->assertOk()->assertJsonPath('can_post', true)->json();
+        $component = $result['rows'][0]['components'][0];
+        $this->assertSame([196], $component['broken_batch_ids']);
+        $this->assertCount(1, $component['write_offs']);
+        $this->assertSame(196, (int) $component['write_offs'][0]['batch_id']);
+        $this->assertMoney('19', $component['write_offs'][0]['uses_qty']);
+        $this->assertMoney('298.30', $component['loss_amount']);
+        $this->assertMoney('298.30', $result['totals']['loss_amount']);
+        $this->assertMoney('171.98', $result['totals']['total']);
+        $this->assertMoney('0', $baseline['totals']['loss_amount']);
+        foreach (['total', 'materials_cost', 'materials_amount', 'gross_margin'] as $field) {
+            $this->assertMoney((string) $baseline['totals'][$field], $result['totals'][$field]);
+        }
+        $this->assertMoney('-142.02', $result['totals']['margin_after_losses']);
+        $this->setClinicSchema();
+        $this->assertSame($before, $this->snapshot());
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
 }

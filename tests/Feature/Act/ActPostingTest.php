@@ -506,4 +506,59 @@ class ActPostingTest extends TestCase
         }
     }
 
+
+    public function test_breakage_reallocates_instrument_for_next_service(): void
+    {
+        $before = $this->snapshot();
+        DB::beginTransaction();
+        try {
+            // Existing fixture: material 29 has batches 209 and 210.
+            $rows = [
+                ['row_id' => 'breakage-first', 'pricing_id' => 19, 'quantity' => '1',
+                    'components' => [['material_id' => 29, 'quantity' => '1.0000',
+                        'mark_up' => '25.0000', 'broken_batch_ids' => [209]]]],
+                ['row_id' => 'breakage-next', 'pricing_id' => 21, 'quantity' => '1',
+                    'components' => [['material_id' => 29, 'quantity' => '1.0000',
+                        'mark_up' => '25.0000']]],
+            ];
+            $result = app(ActPostingService::class)->post(
+                self::CLINIC_ID, self::ACT_ID, self::STORE_ID, $rows
+            );
+            $this->assertTrue($result['posted']);
+            $calculation = $result['calculation'];
+            $first = $calculation['rows'][0]['components'][0];
+            $next = $calculation['rows'][1]['components'][0];
+            $this->assertCount(1, $first['batches']);
+            $this->assertCount(1, $first['write_offs']);
+            $this->assertCount(1, $next['batches']);
+            $this->assertSame(209, (int) $first['batches'][0]['batch_id']);
+            $this->assertSame(209, (int) $first['write_offs'][0]['batch_id']);
+            $this->assertSame(210, (int) $next['batches'][0]['batch_id']);
+            $this->assertEmpty($next['write_offs']);
+            $this->assertMoney('1706.55', $calculation['totals']['loss_amount']);
+            $this->assertBatch(209, '0', '0', '0.00', 0);
+            $this->assertBatch(210, '1', '1', '1706.54', 49);
+            $financials = DB::table('act_service_financials')->where('act_id', self::ACT_ID)->get();
+            $this->assertCount(2, $financials);
+            $firstFinancial = $financials->firstWhere('pricing_id', 19);
+            $nextFinancial = $financials->firstWhere('pricing_id', 21);
+            $this->assertNotNull($firstFinancial);
+            $this->assertNotNull($nextFinancial);
+            $this->assertMoney('1706.55', $firstFinancial->loss_amount);
+            $this->assertMoney('0', $nextFinancial->loss_amount);
+            $details = DB::table('act_material_financials');
+            $this->assertSame(2, (clone $details)->where('act_service_financial_id', $firstFinancial->id)->count());
+            $nextDetail = (clone $details)->where('act_service_financial_id', $nextFinancial->id)->sole();
+            $this->assertSame('consume', $nextDetail->operation);
+            $this->assertSame(210, (int) $nextDetail->batch_id);
+            $this->assertSame(3, DB::table('store_movements')->where('document_type', 'act')
+                ->where('document_id', self::ACT_ID)->count());
+            $this->assertSame(1, DB::transactionLevel());
+        } finally {
+            while (DB::transactionLevel() > 0) { DB::rollBack(); }
+        }
+        $this->assertSame($before, $this->snapshot());
+        $this->assertSame(0, DB::transactionLevel());
+    }
+
 }
