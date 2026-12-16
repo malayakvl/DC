@@ -26,6 +26,7 @@ use App\Http\Requests\ActSaveRequest;
 use App\Services\Act\ActCalculationService;
 use App\Services\Act\ActPostingService;
 use Illuminate\Validation\ValidationException;
+use App\Services\Act\ActDraftService;
 
 
 class ActController extends Controller
@@ -46,6 +47,8 @@ class ActController extends Controller
         protected CustomerService $customerService,
         protected ActCalculationService $actCalculationService,
         protected ActPostingService $actPostingService,
+        protected ActDraftService $actDraftService,
+
     ) {}
 
     private function actStatuses(): array
@@ -293,54 +296,146 @@ class ActController extends Controller
         });
     }
 
-    public function edit(Request $request, $id) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request, $id) {
-            if ($request->user()->can('act-edit')) {
-                $clinicData = $request->user()->clinicByFilial($clinicId);
-                $formData = Act::find($id);
+    public function edit(Request $request, $id)
+    {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request, $id) {
 
-                // Підтягуємо послуги та прив'язані до акта матеріали
-                $rowData = ActItem::select('act_items.*', 'pricings.name as product')
-                    ->leftJoin('pricings', 'pricings.id', '=', 'act_items.service_id')
-                    ->where('act_id', $id)
+                $filialId = (int) $request->session()
+                    ->get('filial_id');
+
+                abort_unless($filialId > 0, 403);
+
+                $user = $request->user();
+
+                $canView = $user->canClinic('act-view');
+                $canEdit = $user->canClinic('act-edit');
+
+                abort_unless($canView || $canEdit, 403);
+
+                // Акт повинен належати поточному філіалу
+                $formData = Act::query()
+                    ->where('filial_id', $filialId)
+                    ->whereKey($id)
+                    ->firstOrFail();
+
+                // Дозволені статуси документа
+                abort_unless(
+                    in_array(
+                        $formData->status,
+                        ['draft', 'posted'],
+                        true
+                    ),
+                    404
+                );
+
+                $isPosted = $formData->status === 'posted';
+
+                // Проведений акт — перегляд.
+                // Чернетка — редагування.
+                abort_unless(
+                    $isPosted ? $canView : $canEdit,
+                    403
+                );
+
+                $clinicData = $user->clinicByFilial($clinicId);
+
+                // Послуги та матеріали акта
+                $rowData = ActItem::select(
+                    'act_items.*',
+                    'pricings.name as product'
+                )
+                    ->leftJoin(
+                        'pricings',
+                        'pricings.id',
+                        '=',
+                        'act_items.service_id'
+                    )
+                    ->where('act_items.act_id', $formData->id)
                     ->get();
 
-                // Збираємо назви матеріалів для виводу специфікації
+                // Нормалізація компонентів
                 $materialIds = [];
+
                 foreach ($rowData as $item) {
-                    $components = is_string($item->components) ? json_decode($item->components, true) : ($item->components ?? []);
-                    if (is_string($components)) $components = json_decode($components, true);
+                    $components = $item->components ?? [];
 
-                    foreach ($components as $comp) {
-                        if (!empty($comp['material_id'])) $materialIds[] = $comp['material_id'];
+                    // Підтримка старих JSON-даних
+                    if (is_string($components)) {
+                        $components = json_decode(
+                            $components,
+                            true
+                        );
                     }
-                }
 
-                $materialMap = !empty($materialIds) ? DB::table('materials')
-                    ->whereIn('id', array_unique($materialIds))
-                    ->pluck('name', 'id')
-                    ->toArray() : [];
+                    if (is_string($components)) {
+                        $components = json_decode(
+                            $components,
+                            true
+                        );
+                    }
 
-                $rowData->each(function ($item) use ($materialMap) {
-                    $components = is_string($item->components) ? json_decode($item->components, true) : ($item->components ?? []);
-                    if (is_string($components)) $components = json_decode($components, true);
+                    $components = is_array($components)
+                        ? $components
+                        : [];
 
-                    foreach ($components as &$comp) {
-                        $mId = $comp['material_id'] ?? null;
-                        if ($mId && isset($materialMap[$mId])) {
-                            $comp['product'] = $materialMap[$mId];
+                    foreach ($components as $component) {
+                        if (!empty($component['material_id'])) {
+                            $materialIds[] = $component['material_id'];
                         }
                     }
+
+                    $item->components = $components;
+                }
+
+                // Назви матеріалів одним запитом
+                $materialMap = !empty($materialIds)
+                    ? DB::table('materials')
+                        ->whereIn(
+                            'id',
+                            array_unique($materialIds)
+                        )
+                        ->pluck('name', 'id')
+                        ->toArray()
+                    : [];
+
+                $rowData->each(function ($item) use ($materialMap) {
+                    $components = $item->components;
+
+                    foreach ($components as &$component) {
+                        $materialId = $component['material_id'] ?? null;
+
+                        if (
+                            $materialId &&
+                            isset($materialMap[$materialId])
+                        ) {
+                            $component['product'] = $materialMap[$materialId];
+                        }
+                    }
+
+                    unset($component);
+
                     $item->components = $components;
                 });
 
-                // Підтягуємо інформацію про пацієнта та лікаря для друкованої шапки
+                // Пацієнт
                 $patient = DB::table('patients')
-                    ->join('core.users', 'core.users.id', '=', 'patients.user_id')
+                    ->join(
+                        'core.users',
+                        'core.users.id',
+                        '=',
+                        'patients.user_id'
+                    )
                     ->where('patients.id', $formData->patient_id)
-                    ->select('users.first_name', 'users.last_name', 'users.email')
+                    ->select(
+                        'users.first_name',
+                        'users.last_name',
+                        'users.email'
+                    )
                     ->first();
 
+                // Лікар
                 $doctor = DB::table('core.users')
                     ->where('id', $formData->doctor_id)
                     ->select('first_name', 'last_name')
@@ -354,29 +449,50 @@ class ActController extends Controller
                     'doctor' => $doctor,
                 ];
 
-                // 🚀 Якщо акт проведений — показуємо View (Тільки читання / Друк)
-                if ($formData->status === 'posted') {
+                // Проведений акт — тільки перегляд
+                if ($isPosted) {
                     return Inertia::render('Act/View', $props);
                 }
 
-                // Якщо ні — режим редагування
+                // Додаткові дані для редагування чернетки
                 $props['patientsData'] = DB::table('patients')
-                    ->join('core.users', 'core.users.id', '=', 'patients.user_id')
-                    ->select('users.first_name', 'users.last_name', 'patients.id')
-                    ->orderBy('users.last_name')->get();
+                    ->join(
+                        'core.users',
+                        'core.users.id',
+                        '=',
+                        'patients.user_id'
+                    )
+                    ->select(
+                        'users.first_name',
+                        'users.last_name',
+                        'patients.id'
+                    )
+                    ->orderBy('users.last_name')
+                    ->get();
 
                 $props['customerData'] = DB::table('core.clinic_user')
-                    ->join('core.users', 'clinic_user.user_id', '=', 'users.id')
-                    ->select('users.id', 'users.first_name', 'users.last_name')
-                    ->where('clinic_user.clinic_id', $clinicId)->get();
+                    ->join(
+                        'core.users',
+                        'clinic_user.user_id',
+                        '=',
+                        'users.id'
+                    )
+                    ->select(
+                        'users.id',
+                        'users.first_name',
+                        'users.last_name'
+                    )
+                    ->where('clinic_user.clinic_id', $clinicId)
+                    ->get();
 
-                $props['statusData'] = Invoices::INVOICE_STATUSES;
+                $props['statusData'] = [
+                    ['id' => 'draft', 'name' => 'Чернетка'],
+                    ['id' => 'posted', 'name' => 'Проведений'],
+                ];
 
                 return Inertia::render('Act/Edit', $props);
-            } else {
-                return Inertia::render('Layouts/NoPermission', []);
             }
-        });
+        );
     }
 
     /**
@@ -401,21 +517,27 @@ class ActController extends Controller
             $request,
             function ($clinicId) use ($request) {
 
-                if (!$request->user()->can('act-edit')) {
-                    abort(403, 'No permission');
-                }
-
                 $data = $request->validated();
                 $payload = $data['payload'];
+
+                $actId = isset($data['id'])
+                    ? (int) $data['id']
+                    : null;
+
+                $permission = $actId === null
+                    ? 'act-create'
+                    : 'act-edit';
+
+                abort_unless(
+                    $request->user()->canClinic($permission),
+                    403,
+                    'No permission'
+                );
 
                 $clinicId = (int) $clinicId;
 
                 $filialId = (int) $request->session()
                     ->get('filial_id');
-
-                $actId = isset($data['id'])
-                    ? (int) $data['id']
-                    : null;
 
                 $storeId = DB::table('stores')
                     ->where('clinic_id', $clinicId)
@@ -465,123 +587,6 @@ class ActController extends Controller
             }
         );
     }
-
-    public function updateOld(Request $request)
-    {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            if (!$request->user()->can('act-edit')) {
-                abort(403, 'No permission');
-            }
-            $data = $request->validate([
-                'payload' => ['required', 'array'], // проверяем, что сам payload существует
-                'payload.act_number' => ['required', 'string', 'max:50'],
-                'payload.act_date' => ['required', 'date'],
-                'payload.patient_id' => ['required', 'integer'],
-                'payload.doctor_id' => ['nullable', 'integer'],
-                'payload.visit_id' => ['nullable', 'integer'],
-                'payload.status' => ['required', 'in:draft,posted,cancelled'],
-                'payload.rows' => ['required', 'array', 'min:1'],
-                'payload.rows.*.product_id' => ['nullable', 'integer'],
-                'payload.rows.*.service_id' => ['nullable', 'integer'],
-                'payload.rows.*.quantity' => ['required', 'numeric', 'gt:0'],
-                'payload.rows.*.price' => ['required', 'numeric', 'min:0'],
-                'payload.rows.*.total' => ['required', 'numeric', 'min:0'],
-                'payload.rows.*.components' => ['present', 'array'],
-                'payload.rows.*.components.*.material_id' => ['required', 'integer'],
-                'payload.rows.*.components.*.quantity' => ['required', 'numeric', 'min:0'],
-            ]);
-
-            // После успешной валидации данные можно забрать через $data['payload']
-            $validatedPayload = $data['payload'];
-            $filialId = (int) $request->session()->get('filial_id');
-            $storeId = DB::table('stores')->where('filial_id', $filialId)->value('id');
-            if (!$storeId) {
-                return back()->withErrors(['error' => 'Для поточного філіалу не знайдено склад']);
-            }
-            try {
-                DB::transaction(function () use ($validatedPayload, $request, $filialId, $storeId, $clinicId) {
-                    $act = $request->id
-                        ? Act::whereKey($request->id)->lockForUpdate()->firstOrFail()
-                        : new Act();
-
-                    // Якщо акт вже існував, повертаємо попередні рухи назад і чистимо старі рядки
-                    if ($act->exists) {
-
-                        if ($act->status !== 'draft') {
-                            throw \Illuminate\Validation\ValidationException::withMessages([
-                                'error' => 'Редагувати можна лише чернетку акта.',
-                            ]);
-                        }
-
-                        if (DB::table('store_movements')
-                            ->where('document_type', 'act')
-                            ->where('document_id', $act->id)
-                            ->exists()) {
-
-                            throw \Illuminate\Validation\ValidationException::withMessages([
-                                'error' => 'Акт вже має складські рухи.',
-                            ]);
-                        }
-
-                        ActItem::where('act_id', $act->id)->delete();
-                    }
-
-                    $act->act_number = $validatedPayload['act_number'];
-                    $act->act_date = $validatedPayload['act_date'];
-                    $act->patient_id = $validatedPayload['patient_id'];
-                    $act->doctor_id = $validatedPayload['doctor_id'] ?? null;
-                    $act->visit_id = $validatedPayload['visit_id'] ?? null;
-                    $act->filial_id = $filialId;
-                    $act->status = $validatedPayload['status'];
-                    $act->total_amount = 0;
-                    $act->save();
-
-                    $totalAmount = 0.0;
-                    $calculatedData = $this->calculateItemsFifoCost($storeId, $validatedPayload['rows']);
-                    // 1. Спочатку створюємо всі рядки акта та їх компоненти
-                    foreach ($validatedPayload['rows'] as $row) {
-                        $serviceId = $row['service_id'] ?? $row['product_id'] ?? null;
-                        if (!$serviceId) {
-                            throw new \Exception('Не вказано послугу в рядку акта');
-                        }
-
-                        $components = $this->componentsWithMarkup($serviceId, $row['components']);
-                        ActItem::create([
-                            'act_id' => $act->id,
-                            'service_id' => $serviceId,
-                            'components' => json_encode($components),
-                            'qty' => $row['quantity'],
-                            'price' => $row['price'],
-                            'total' => $row['total'],
-                        ]);
-
-                        // Попередній підрахунок суми для не-posted або як базовий
-                        $totalAmount += (float) $row['total'];
-                    }
-//                    $totalAmount = $calculatedData['total_amount'];
-
-                    // 2. Якщо акт проведений — викликаємо FIFO-функцію на ВСІЙ акт одразу у базі даних
-                    if ($act->status === 'posted') {
-                        // Функція тепер приймає склад і ID акта, а все інше бере з таблиць act_items
-                        $this->applyActFifo($storeId, $act->id, $clinicId);
-
-                        // Перераховуємо загальну суму акта на основі актуальних даних після FIFO
-                        $totalAmount = (float) ActItem::where('act_id', $act->id)->sum('total');
-                    }
-
-                    $act->total_amount = round($totalAmount, 2);
-                    $act->save();
-                });
-
-                return redirect()->route('act.index')->with('success', 'Акт успішно збережено');
-            } catch (\Throwable $e) {
-                report($e);
-                return back()->withErrors(['error' => $e->getMessage()]);
-            }
-        });
-    }
-
-
 
     /**
      * Remove the specified resource from storage.
