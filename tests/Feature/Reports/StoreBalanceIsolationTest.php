@@ -5,9 +5,43 @@ namespace Tests\Feature\Reports;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Tests\Support\StoreReportTestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class StoreBalanceIsolationTest extends StoreReportTestCase
 {
+    private const REPORT_DATE = '2026-01-15';
+
+    public static function reportModes(): array
+    {
+        return [
+            'current' => [null],
+            'historical' => [self::REPORT_DATE],
+        ];
+    }
+
+    private function reportUrl(array $filters, ?string $asOf): string
+    {
+        if ($asOf !== null) {
+            $filters['as_of'] = $asOf;
+        }
+
+        return route('reports.store.balances', $filters);
+    }
+
+    private function dateInvoiceMovements(array $payload): void
+    {
+        $this->assertSame('dentalcare_test', DB::connection()->getDatabaseName());
+        $this->assertGreaterThan(0, DB::transactionLevel());
+
+        $updated = DB::table($this->clinicTable('store_movements'))
+            ->where('store_id', $payload['store_id'])
+            ->where('material_id', $payload['rows'][0]['product_id'])
+            ->where('direction', 1)
+            ->update(['created_at' => self::REPORT_DATE . ' 10:00:00']);
+
+        $this->assertSame(1, $updated);
+    }
+
     protected function createMainStore(): int
     {
         return DB::table(
@@ -49,7 +83,8 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
         ]);
     }
 
-    public function test_employee_cannot_access_main_store(): void
+    #[DataProvider('reportModes')]
+    public function test_employee_cannot_access_main_store(?string $asOf): void
     {
         $this->createReportContext([
             'report-all',
@@ -58,9 +93,9 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
 
         $mainStoreId = $this->createMainStore();
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $mainStoreId,
-        ]))->assertForbidden();
+        ], $asOf))->assertForbidden();
 
         $stores = app(
             \App\Services\Reports\StoreAccessService::class
@@ -76,7 +111,8 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
         );
     }
 
-    public function test_owner_can_access_all_clinic_stores(): void
+    #[DataProvider('reportModes')]
+    public function test_owner_can_access_all_clinic_stores(?string $asOf): void
     {
         $this->createReportContext();
 
@@ -98,9 +134,9 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
         ];
 
         foreach ($expectedStoreIds as $storeId) {
-            $this->get(route('reports.store.balances', [
+            $this->get($this->reportUrl([
                 'store_id' => $storeId,
-            ]))->assertOk();
+            ], $asOf))->assertOk();
         }
 
         $stores = app(
@@ -125,7 +161,8 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
         );
     }
 
-    public function test_owner_without_required_permissions_cannot_view_report(): void
+    #[DataProvider('reportModes')]
+    public function test_owner_without_required_permissions_cannot_view_report(?string $asOf): void
     {
         $this->createClinicContext([
             'store-all',
@@ -139,12 +176,13 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
 
         $mainStoreId = $this->createMainStore();
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $mainStoreId,
-        ]))->assertForbidden();
+        ], $asOf))->assertForbidden();
     }
 
-    public function test_employee_cannot_spoof_filial_context(): void
+    #[DataProvider('reportModes')]
+    public function test_employee_cannot_spoof_filial_context(?string $asOf): void
     {
         $this->createReportContext([
             'report-all',
@@ -163,21 +201,22 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
 
         $this->assertNotNull($foreignFilialId);
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $own['store_id'],
-        ]))->assertOk();
+        ], $asOf))->assertOk();
 
         $this->withSession([
             'clinic_id' => $this->clinicId,
             'filial_id' => $foreignFilialId,
         ]);
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $foreignStoreId,
-        ]))->assertForbidden();
+        ], $asOf))->assertForbidden();
     }
 
-    public function test_user_without_clinic_membership_cannot_view_report(): void
+    #[DataProvider('reportModes')]
+    public function test_user_without_clinic_membership_cannot_view_report(?string $asOf): void
     {
         $this->createReportContext([
             'report-all',
@@ -191,29 +230,32 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
             ->where('user_id', $this->clinicUser->id)
             ->delete();
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $own['store_id'],
-        ]))->assertForbidden();
+        ], $asOf))->assertForbidden();
     }
 
-    public function test_report_ignores_client_supplied_tenant_context(): void
+    #[DataProvider('reportModes')]
+    public function test_report_ignores_client_supplied_tenant_context(?string $asOf): void
     {
         $this->createReportContext();
 
         $own = $this->createPostedInvoice();
+        $this->dateInvoiceMovements($own);
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $own['store_id'],
             'clinic_id' => 999999,
             'filial_id' => 999999,
             'schema' => 'core',
             'p_schema' => 'public',
-        ]))
+        ], $asOf))
             ->assertOk()
             ->assertInertia(fn (
                 \Inertia\Testing\AssertableInertia $page
             ) => $page
                 ->component('Report/Store/Balance')
+                ->where('filters.as_of', $asOf)
                 ->has('report.data', 1)
                 ->where(
                     'report.data.0.material_id',
@@ -247,6 +289,7 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
             'units',
             'store_balances',
             'store_batches',
+            'store_movements',
         ], $tables);
     }
 
@@ -420,6 +463,7 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
             'units',
             'store_balances',
             'store_batches',
+            'store_movements',
         ];
 
         if ($withAccessTables) {
@@ -461,7 +505,8 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
     }
 
 
-    public function test_employee_cannot_access_another_clinic_report(): void
+    #[DataProvider('reportModes')]
+    public function test_employee_cannot_access_another_clinic_report(?string $asOf): void
     {
         $this->createReportContext([
             'report-all',
@@ -509,9 +554,9 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
         );
 
         // В собственной клинике доступ разрешён.
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $storeId,
-        ]))->assertOk();
+        ], $asOf))->assertOk();
 
         // Подменяем tenant-контекст.
         $this->withSession([
@@ -521,9 +566,9 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
 
         // Несмотря на совпадающий ID склада,
         // доступ к чужой клинике запрещён.
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $storeId,
-        ]))->assertForbidden();
+        ], $asOf))->assertForbidden();
 
         // Возвращаем исходный контекст.
         $this->withSession([
@@ -531,12 +576,13 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
             'filial_id' => $this->filialId,
         ]);
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $storeId,
-        ]))->assertOk();
+        ], $asOf))->assertOk();
     }
 
-    public function test_employee_cannot_access_foreign_filial_store(): void
+    #[DataProvider('reportModes')]
+    public function test_employee_cannot_access_foreign_filial_store(?string $asOf): void
     {
         $this->createReportContext([
             'report-all',
@@ -547,13 +593,13 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
 
         $foreignStoreId = $this->createForeignStore();
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $own['store_id'],
-        ]))->assertOk();
+        ], $asOf))->assertOk();
 
-        $this->get(route('reports.store.balances', [
+        $this->get($this->reportUrl([
             'store_id' => $foreignStoreId,
-        ]))->assertForbidden();
+        ], $asOf))->assertForbidden();
     }
 
     public function test_foreign_store_is_not_in_available_stores(): void
@@ -586,10 +632,12 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
         );
     }
 
-    public function test_authorized_user_can_switch_between_clinics_without_data_leakage(): void
+    #[DataProvider('reportModes')]
+    public function test_authorized_user_can_switch_between_clinics_without_data_leakage(?string $asOf): void
     {
         $this->createReportContext();
         $payload = $this->createPostedInvoice();
+        $this->dateInvoiceMovements($payload);
         $storeId = (int) $payload['store_id'];
         $materialId = (int) $payload['rows'][0]['product_id'];
         $firstSchema = $this->clinicSchema();
@@ -641,7 +689,7 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
         foreach (['stores' => $storeId, 'materials' => $materialId] as $table => $id) {
             DB::statement("INSERT INTO {$schema}.{$table} SELECT * FROM {$firstSchema}.{$table} WHERE id = ?", [$id]);
         }
-        foreach (['store_balances', 'store_batches'] as $table) {
+        foreach (['store_balances', 'store_batches', 'store_movements'] as $table) {
             DB::statement("INSERT INTO {$schema}.{$table} SELECT * FROM {$firstSchema}.{$table} WHERE store_id = ? AND material_id = ?", [$storeId, $materialId]);
         }
         DB::table("{$schema}.stores")->where('id', $storeId)->update([
@@ -660,6 +708,17 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
             'price_per_unit' => 18, 'cost_total' => 900, 'cost_left' => 900,
         ]);
 
+        DB::table("{$schema}.store_movements")
+            ->where('store_id', $storeId)
+            ->where('material_id', $materialId)
+            ->update([
+                'qty' => 5,
+                'fact_qty' => 50,
+                'uses_qty' => 0,
+                'price_per_unit' => 18,
+                'cost_amount' => 900,
+            ]);
+
         $firstName = DB::table("{$firstSchema}.materials")->where('id', $materialId)->value('name');
         $firstStoreName = DB::table("{$firstSchema}.stores")->where('id', $storeId)->value('name');
         $firstRole = DB::table("{$firstSchema}.roles")->where('id', $this->roleId)->value('name');
@@ -673,10 +732,11 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
 
         foreach ($contexts as [$clinicId, $filialId, $name, $storeName, $role, $qty, $factQty, $cost]) {
             $this->withSession(['clinic_id' => $clinicId, 'filial_id' => $filialId]);
-            $this->get(route('reports.store.balances', ['store_id' => $storeId]))
+            $this->get($this->reportUrl(['store_id' => $storeId], $asOf))
                 ->assertOk()
                 ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
                     ->component('Report/Store/Balance')
+                    ->where('filters.as_of', $asOf)
                     ->where('auth.clinic_id', $clinicId)
                     ->where('auth.filial_id', $filialId)
                     ->where('auth.role', [$role])
@@ -697,5 +757,54 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
                 );
             $this->assertSame($originalSearchPath, DB::selectOne('SHOW search_path')->search_path);
         }
+    }
+
+    #[DataProvider('reportModes')]
+    public function test_owner_defaults_to_current_filial_store(?string $asOf): void
+    {
+        $this->createReportContext();
+        DB::table('core.clinics')->where('id', $this->clinicId)
+            ->update(['user_id' => $this->clinicUser->id]);
+
+        $own = $this->createPostedInvoice();
+        $this->dateInvoiceMovements($own);
+        $mainStoreId = $this->createMainStore();
+        $this->createForeignStore();
+
+        $this->get($this->reportUrl([], $asOf))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->component('Report/Store/Balance')
+                ->where('filters.store_id', (int) $own['store_id'])
+                ->where('filters.as_of', $asOf)
+                ->has('report.data', 1)
+                ->where('report.summary.cost_total', fn ($value) => (float) $value === 200.0)
+                ->etc());
+
+        $this->get($this->reportUrl(['store_id' => $mainStoreId], $asOf))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('filters.store_id', $mainStoreId)
+                ->where('filters.as_of', $asOf)
+                ->has('report.data', 0)
+                ->etc());
+    }
+
+    #[DataProvider('reportModes')]
+    public function test_employee_defaults_to_current_filial_store(?string $asOf): void
+    {
+        $this->createReportContext();
+        $own = $this->createPostedInvoice();
+        $this->dateInvoiceMovements($own);
+        $this->createMainStore();
+        $this->createForeignStore();
+
+        $this->get($this->reportUrl([], $asOf))
+            ->assertOk()
+            ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                ->where('filters.store_id', (int) $own['store_id'])
+                ->where('filters.as_of', $asOf)
+                ->has('report.data', 1)
+                ->etc());
     }
 }

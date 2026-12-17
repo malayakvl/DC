@@ -35,7 +35,8 @@ class StoreBalanceReport
                 CAST(? AS boolean),
                 CAST(? AS boolean),
                 CAST(? AS integer),
-                CAST(? AS integer)
+                CAST(? AS integer),
+                CAST(? AS date)
             ) AS report
             ',
             [
@@ -52,6 +53,8 @@ class StoreBalanceReport
 
                 (int) ($filters['page'] ?? 1),
                 (int) ($filters['per_page'] ?? 25),
+
+                $filters['as_of'] ?? null,
             ]
         );
 

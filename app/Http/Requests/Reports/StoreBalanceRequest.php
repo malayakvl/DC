@@ -25,6 +25,8 @@ class StoreBalanceRequest extends FormRequest
             'per_page' => $this->input('per_page', 25),
 
             'hide_zero' => $this->input('hide_zero', true),
+
+            'as_of' => $this->input('as_of'),
         ]);
     }
 
@@ -59,6 +61,14 @@ class StoreBalanceRequest extends FormRequest
             'hide_zero' => [
                 'required',
                 'boolean',
+            ],
+
+            'as_of' => [
+                'bail',
+                'nullable',
+                'string',
+                'date_format:Y-m-d',
+                'before_or_equal:' . now('Europe/Kyiv')->toDateString(),
             ],
 
             'page' => [

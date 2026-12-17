@@ -29,10 +29,20 @@ class StoreBalanceController extends Controller
         // Только доступные пользователю склады.
         $stores = $this->storeAccess->availableStores($user);
 
-        // Выбранный склад или первый доступный.
+        $filialId = (int) $request->session()->get('filial_id');
+
+        // Приоритет — склад текущего филиала.
+        // Если такого нет — первый доступный склад.
+        $defaultStore = $stores->first(
+            static fn ($store): bool =>
+                $store->filial_id !== null
+                && (int) $store->filial_id === $filialId
+        ) ?? $stores->first();
+
+        // Явно выбранный склад имеет приоритет.
         $storeId = isset($filters['store_id'])
             ? (int) $filters['store_id']
-            : $stores->first()?->id;
+            : $defaultStore?->id;
 
         $report = [
             'data' => [],
@@ -97,7 +107,9 @@ class StoreBalanceController extends Controller
 
                 'hide_zero' => (bool) $filters['hide_zero'],
 
-                'page' => (int) $filters['page'],
+                'as_of' => $filters['as_of'] ?? null,
+
+                'page' => (int) $report['pagination']['current_page'],
 
                 'per_page' => (int) $filters['per_page'],
             ],
