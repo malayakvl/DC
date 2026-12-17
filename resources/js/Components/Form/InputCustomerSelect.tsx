@@ -104,7 +104,7 @@ export default function InputCustomerSelect({
       <div
         id={elId || name}
         onClick={() => setIsOpen(!isOpen)}
-        className={`w-full rounded-xl border bg-white text-slate-800 text-sm py-2.5 px-3.5 shadow-xs cursor-pointer flex items-center justify-between transition ${className} ${
+        className={`w-full rounded-xl border bg-white text-slate-800 text-sm py-1.5 px-3.5 shadow-xs cursor-pointer flex items-center justify-between transition ${className} ${
           displayError ? 'border-rose-500' : 'border-slate-300 hover:border-brand-500'
         }`}
         {...props}

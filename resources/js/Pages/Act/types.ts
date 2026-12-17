@@ -14,6 +14,9 @@ export interface ActRowInput {
 }
 export interface ActComponent extends ActComponentInput {
   material_name: string;
+  // undefined = origin not yet known; null = additional material.
+  base_quantity?: Decimal | null;
+  scale_anchor?: { quantity: Decimal; serviceQuantity: number };
 }
 export interface ActRow {
   row_id: string;

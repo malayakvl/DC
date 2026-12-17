@@ -32,6 +32,7 @@ function normalizeRow(row: any): ActRow {
       material_id: Number(c.material_id ?? c.product_id ?? c.id),
       material_name: c.material_name ?? c.product ?? c.name ?? '',
       quantity: String(c.quantity),
+      ...(c.base_quantity === undefined ? {} : { base_quantity: c.base_quantity === null ? null : String(c.base_quantity) }),
       ...(c.mark_up == null ? {} : { mark_up: String(c.mark_up) }),
       ...(Array.isArray(c.broken_batch_ids)
         ? { broken_batch_ids: c.broken_batch_ids.map(Number) }
@@ -55,8 +56,6 @@ export default function Form({
   formData: any;
   formRowData?: any[];
 }) {
-  console.log('visitsData:', visitsData);
-
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({ messages: lngAct, locale: appLang });
   const [values, setValues] = useState<ActFields>({
@@ -100,6 +99,7 @@ export default function Form({
             quantity,
             components: (response.data.items ?? []).map((c: any) => ({
               ...c,
+              base_quantity: String(c.base_quantity ?? c.quantity),
               quantity: (Number(c.quantity ?? c.base_quantity) * quantity).toFixed(4),
             })),
           });
@@ -151,19 +151,24 @@ export default function Form({
   function handleChangeCalendar(date: any) {
     setValues((v) => ({ ...v, act_date: dateTime(date) }));
   }
-  function submit(event: React.FormEvent) {
+
+  const submit = (event: React.FormEvent) => {
     event.preventDefault();
     if (submitting.current || loadingVisit || formData.status === 'posted') return;
     setError('');
+
     try {
       if (controller.rows.some((r) => r.pricing_id === null && r.service_name.trim()))
         throw new Error('Завершіть вибір послуги або очистіть рядок.');
+
       const payload = buildActSavePayload(values, controller.rows);
       if (values.status === 'posted' && !preview.canPost)
         throw new Error('Дочекайтеся розрахунку та усуньте дефіцит перед проведенням.');
+
       submitting.current = true;
       setProcessing(true);
       setRecentlySuccessful(false);
+
       router.post(
         '/act/update',
         {
@@ -190,8 +195,10 @@ export default function Form({
       setProcessing(false);
       setError(e instanceof Error ? e.message : 'Помилка збереження.');
     }
-  }
+  };
+
   if (formData.status === 'posted') return <p>Проведений акт доступний лише для перегляду.</p>;
+
   return (
     <section>
       <div className="flex flex-col gap-3 mt-2">
@@ -205,37 +212,36 @@ export default function Form({
       <form onSubmit={submit} className="space-y-4 py-6">
         <fieldset disabled={processing || loadingVisit} className="space-y-4">
           {/* Картка реквізитів */}
-          <div className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-4">
+          <div className="bg-white px-6 py-5 rounded-2xl shadow-sm border border-gray-100 flex flex-col gap-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-teal-600 text-[20px]">
-                  description
-                </span>
-                <h2 className="text-base font-semibold text-gray-900">Реквізити акта та пацієнт</h2>
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-500 mt-1 mb-1 p-0">
+                  Реквізити акта та пацієнт
+                </h2>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="flex flex-col gap-1.5">
-                <label className="text-sm">Номер акта</label>
-                <input
-                  readOnly
-                  value={formData.act_number ?? 'Буде присвоєно при збереженні'}
-                  className="filter-select-bordered w-full"
-                />
-              </div>
-
-              <div className="flex flex-col gap-1.5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+              <div className="flex flex-col ">
                 <InputCalendar
                   name="act_date"
                   values={values}
                   onChange={handleChangeCalendar}
                   label="Дата та час"
-                  className="filter-select-bordered w-full"
+                  className="input-text filter-select-bordered w-full"
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col ">
+                <label className="input-label ">Номер акта</label>
+                <input
+                  readOnly
+                  value={formData.act_number ?? 'Буде присвоєно при збереженні'}
+                  className="input-text filter-select-bordered w-full"
+                />
+              </div>
+
+              <div className="flex flex-col ">
                 <InputSelect
                   translatable={false}
                   name={'status'}
@@ -249,7 +255,7 @@ export default function Form({
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col ">
                 <InputSelect
                   translatable={false}
                   name={'visit_id'}
@@ -262,7 +268,7 @@ export default function Form({
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col ">
                 <InputCustomerSelect
                   name={'patient_id'}
                   values={values}
@@ -275,7 +281,7 @@ export default function Form({
                 />
               </div>
 
-              <div className="flex flex-col gap-1.5">
+              <div className="flex flex-col ">
                 <InputCustomerSelect
                   name={'doctor_id'}
                   className="filter-select-bordered w-full"

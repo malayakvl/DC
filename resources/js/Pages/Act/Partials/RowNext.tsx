@@ -95,7 +95,7 @@ function Materials({
   const [query, setQuery] = useState('');
   const search = useSearch('/material/find', 1);
   return (
-    <div className="mt-2.5 p-3 bg-white text-slate-700">
+    <div className="w-full p-3 bg-white text-slate-700">
       <div className="bg-[#f0fdfa] py-2 px-2 font-semibold text-slate-800 mb-2 flex items-center justify-between">
         <span>Матеріали</span>
         <span>{money(calculated?.materials_amount)}</span>
@@ -104,7 +104,7 @@ function Materials({
         {row.components.map((component) => {
           const calc = calculated?.components.find((c) => c.material_id === component.material_id);
           return (
-            <li key={component.material_id} className="p-2.5 bg-white text-[13px] shadow-2xs">
+            <li key={component.material_id} className="act-comp-block">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <span
@@ -377,9 +377,13 @@ function ServiceRow({
     }
   }
   const locked = disabled || loading;
+  const quantityLocked = locked || row.components.some(c =>
+    c.base_quantity === undefined && calculated?.components.find(item => item.material_id === c.material_id)?.base_quantity === undefined
+  );
   return (
-    <tr className="border-b border-slate-100 last:border-none">
-      <td className="py-3 px-3 align-top w-full pl-0 md:w-[850px]">
+    <>
+    <tr className={row.pricing_id === null ? "border-b border-slate-100" : ""}>
+      <td className="py-3 px-3 align-top w-full pl-0">
         <div className="relative">
           <input
             disabled={locked}
@@ -397,14 +401,7 @@ function ServiceRow({
           {(error || search.error) && (
             <div className="text-red-500 text-xs">{error || search.error}</div>
           )}
-          {row.pricing_id !== null && (
-            <Materials
-              row={row}
-              calculated={calculated}
-              controller={controller}
-              disabled={locked}
-            />
-          )}
+
         </div>
       </td>
       <td className="py-3 px-3 align-top w-qty">
@@ -415,23 +412,23 @@ function ServiceRow({
                 <input
                   key={delta}
                   aria-label="Кількість послуг"
-                  disabled={locked}
+                  disabled={quantityLocked}
                   type="number"
                   min={1}
                   max={99999999}
                   className="w-14 text-center bg-transparent font-bold text-slate-900 text-xs border-0"
                   value={row.quantity}
                   onChange={(e) =>
-                    controller.setServiceQuantity(row.row_id, Number(e.target.value))
+                    controller.setServiceQuantity(row.row_id, Number(e.target.value), calculated)
                   }
                 />
               ) : (
                 <button
                   key={delta}
-                  disabled={locked}
+                  disabled={quantityLocked}
                   type="button"
                   className="w-7 h-7 rounded-lg bg-white text-xs font-bold"
-                  onClick={() => controller.setServiceQuantity(row.row_id, row.quantity + delta)}
+                  onClick={() => controller.setServiceQuantity(row.row_id, row.quantity + delta, calculated)}
                 >
                   {delta < 0 ? '-' : '+'}
                 </button>
@@ -468,6 +465,19 @@ function ServiceRow({
         )}
       </td>
     </tr>
+    {row.pricing_id !== null && (
+      <tr className="border-b border-slate-100">
+        <td colSpan={6} className="w-full pb-3 align-top">
+          <Materials
+            row={row}
+            calculated={calculated}
+            controller={controller}
+            disabled={locked}
+          />
+        </td>
+      </tr>
+    )}
+    </>
   );
 }
 export default function ActRows({

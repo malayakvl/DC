@@ -108,9 +108,12 @@ export default function Form({
     const text = String(value ?? '').trim();
     const pattern = new RegExp(`^\\d+(?:\\.\\d{1,${scale}})?$`);
     const number = Number(text);
-    return pattern.test(text) && Number.isFinite(number) &&
+    return (
+      pattern.test(text) &&
+      Number.isFinite(number) &&
       Number.isSafeInteger(Math.round(number * 10 ** scale)) &&
-      (positive ? number > 0 : number >= 0);
+      (positive ? number > 0 : number >= 0)
+    );
   };
 
   const validId = (value: unknown) => Number.isSafeInteger(Number(value)) && Number(value) > 0;
@@ -124,10 +127,20 @@ export default function Form({
     }
     if (!Array.isArray(row.kit_items) || !row.kit_items.length) return false;
     const children: KitItem[] = row.kit_items;
-    if (new Set(children.map(child => String(child.material_id))).size !== children.length) return false;
-    if (!children.every(child => validId(child.material_id) &&
-      validId(child.unit_id) && validId(child.weightunit_id) && validQty(child.quantity) &&
-      (!child.is_instrument || (Number.isInteger(Number(child.quantity)) && validId(child.expected_uses))))) return false;
+    if (new Set(children.map((child) => String(child.material_id))).size !== children.length)
+      return false;
+    if (
+      !children.every(
+        (child) =>
+          validId(child.material_id) &&
+          validId(child.unit_id) &&
+          validId(child.weightunit_id) &&
+          validQty(child.quantity) &&
+          (!child.is_instrument ||
+            (Number.isInteger(Number(child.quantity)) && validId(child.expected_uses)))
+      )
+    )
+      return false;
     const allocated = allocateKitCost(String(row.price), children);
     return allocated.reduce((sum, child) => sum + toCents(child.price), 0) === toCents(row.price);
   };
@@ -158,7 +171,7 @@ export default function Form({
           fact_qty: null,
           pack_qty: null,
           expiry_date: null,
-          kit_items: allocateKitCost(String(row.price), row.kit_items).map(child => ({
+          kit_items: allocateKitCost(String(row.price), row.kit_items).map((child) => ({
             product_id: child.material_id,
             unit_id: child.unit_id,
             fact_unit_id: child.weightunit_id,
