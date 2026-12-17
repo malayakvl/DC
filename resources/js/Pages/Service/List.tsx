@@ -9,6 +9,7 @@ import PrimaryButton from '../../Components/Form/PrimaryButton';
 import NavLink from '../../Components/Links/NavLink';
 import { Link } from '@inertiajs/react';
 import ListHeader from '../../Components/Common/ListHeader';
+import { Edit3Icon, TrashOffIcon } from 'lucide-react';
 
 export default function List({
   clinicData,
@@ -105,11 +106,13 @@ export default function List({
           <table className="w-full text-left border-collapse">
             <thead>
               <tr className="bg-slate-50/50 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200/60">
-                <th className="py-3 px-4 font-bold text-center">Код</th>
-                <th className="py-3 px-4 font-bold">Назва послуги</th>
-                <th className="py-3 px-4 font-bold text-center">Тривалість</th>
-                <th className="py-3 px-4 font-bold text-right">Ціна</th>
-                <th className="py-3 px-4 font-bold text-right">Дії</th>
+                <th className="py-3 px-4 font-bold text-center">{msg.get('service.tbl_code')}</th>
+                <th className="py-3 px-4 font-bold">{msg.get('service.tbl_name')}</th>
+                <th className="py-3 px-4 font-bold text-center">
+                  {msg.get('service.tbl_duration')}
+                </th>
+                <th className="py-3 px-4 font-bold text-right">{msg.get('service.tbl_price')}</th>
+                <th className="py-3 px-4 font-bold text-right">{msg.get('service.tbl_actions')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-800 text-sm">
@@ -157,19 +160,17 @@ export default function List({
                     </span>
                   </td>
 
-                  <td className="py-0.5 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1.5">
+                  <td>
+                    <div className="tbl-actions-block">
                       <Link
                         href={`service/edit/${_item.id}`}
-                        className="p-1.5 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
-                        title="Редагувати"
+                        className="actn-btns actn-edit"
+                        title={msg.get('service.btn_endit')}
                       >
-                        <span className="action-btn">
-                          <span className="material-symbols-outlined text-[18px] block">edit</span>
-                        </span>
+                        <Edit3Icon className="actn-icons green" />
                       </Link>
                       <button
-                        className={'actn-btns'}
+                        className="actn-btns actn-delete"
                         type="button"
                         onClick={() => {
                           if (confirm('Ви впевнені, що хочете видалити цю послугу?')) {
@@ -178,7 +179,7 @@ export default function List({
                         }}
                         title="Видалити"
                       >
-                        <span className="material-symbols-outlined text-[18px] block">delete</span>
+                        <TrashOffIcon className="actn-icons red" />
                       </button>
                     </div>
                   </td>

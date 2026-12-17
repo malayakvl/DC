@@ -3,21 +3,44 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Material extends Model
 {
     protected $fillable = [
         'name',
-        'clinic_id',
         'category_id',
+        'producer_id',
         'unit_id',
         'weight',
         'weightunit_id',
-        'retail_price',
-        'producer_id',
         'price',
+        'retail_price',
+        'percent',
         'price_per_unit',
+        'articul',
         'image',
-        'articul'
+        'is_instrument',
+        'expected_uses',
+        'is_kit',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_instrument' => 'boolean',
+            'is_kit' => 'boolean',
+            'expected_uses' => 'integer',
+        ];
+    }
+
+    public function kitItems(): HasMany
+    {
+        return $this->hasMany(MaterialKitItem::class, 'kit_id');
+    }
+
+    public function usedInKits(): HasMany
+    {
+        return $this->hasMany(MaterialKitItem::class, 'material_id');
+    }
 }

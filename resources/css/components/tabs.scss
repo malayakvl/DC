@@ -54,11 +54,11 @@
         //background-size: 100px 50px;
 
     }
-    .formula-tab {
-        background: white url('../../images/patients/formula.svg');
-        background-size: contain;
-        background-repeat: no-repeat;
-    }
+    //.formula-tab {
+    //    background: white url('../../images/patients/formula.svg');
+    //    background-size: contain;
+    //    background-repeat: no-repeat;
+    //}
 }
 .stage-tabs .active {
     .icon {
@@ -136,18 +136,18 @@
 }
 
 .formula-tab {
-    background: white url('../../images/patients/formula.svg');
+    //background: white url('../../images/patients/formula.svg');
     background-size: contain;
     background-repeat: no-repeat;
     color: #fff;
 }
 .perio-tab {
-    background: white url('../../images/patients/perio.svg');
+    //background: white url('../../images/patients/perio.svg');
     background-size: contain;
     background-repeat: no-repeat;
 }
 .psr-tab {
-    background: white url('../../images/patients/psr.svg');
+    //background: white url('../../images/patients/psr.svg');
     background-size: contain;
     background-repeat: no-repeat;
 }
@@ -157,4 +157,12 @@
 }
 .stage-tabs .icon {
     border-color: #0ea5a4 !important
+}
+
+
+.inline-tab {
+    @apply flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900 font-semibold;
+}
+.inline-tab.active {
+    @apply flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs transition bg-gradient-to-br from-teal-800 to-teal-950 text-white font-bold shadow-sm
 }

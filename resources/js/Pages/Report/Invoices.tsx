@@ -1,13 +1,13 @@
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
-import { Head, usePage } from '@inertiajs/react';
-import React, { useCallback, useEffect, useState } from 'react';
+import { Head } from '@inertiajs/react';
+import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { appLangSelector } from '../../Redux/Layout/selectors';
+import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import lngReport from '../../Lang/Report/translation';
 import PrimaryButton from '../../Components/Form/PrimaryButton';
 import InputSelect from '../../Components/Form/InputSelect';
-import { setDataLoadingAction } from '../../Redux/Layout/actions';
+import { setDataLoadingAction } from '@/Redux/Layout';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
 import axios from 'axios';
@@ -18,17 +18,6 @@ interface BalanceProps {
   dateTo: string;
   suppliers: any[];
 }
-
-type ReportRow = {
-  row_type: 'opening_balance' | 'movement' | 'closing_balance' | string;
-  created_at?: string | null;
-  material_id?: number;
-  document_type?: string | null;
-  document_id?: number | null;
-  qty?: string | number | null;
-  running_balance?: string | number | null;
-};
-
 const tableStyle: React.CSSProperties = {
   width: '100%',
   borderCollapse: 'collapse',
@@ -90,10 +79,9 @@ export default function Invoices({ filials, dateFrom, dateTo, suppliers }: Balan
   const [storeError, setStoreError] = useState('');
   const [reportFromDate, setReportFromDate] = useState(dateFrom ? new Date(dateFrom) : new Date());
   const [reportToDate, setReportToDate] = useState(dateTo ? new Date(dateTo) : new Date());
-  const [serchResults, setSerchResults] = useState([]);
   const [reportResult, setReportResult] = useState([]);
 
-  const handleChangeSelect = (e) => {
+  const handleChangeSelect = (e: any) => {
     const key = e.target.id;
     const value = e.target.value;
     setValues((values) => ({
@@ -141,9 +129,9 @@ export default function Invoices({ filials, dateFrom, dateTo, suppliers }: Balan
       });
   };
 
-  const clearReport = () => {
-    setReportResult([]);
-  };
+  // const clearReport = () => {
+  //   setReportResult([]);
+  // };
 
   const renderReportResult = () => {
     if (!reportResult || reportResult.length === 0) return null;
@@ -153,26 +141,26 @@ export default function Invoices({ filials, dateFrom, dateTo, suppliers }: Balan
     let currentGroup: any = null;
 
     reportResult.forEach((item) => {
-      if (item.row_type === 'opening_balance') {
+      if ((item as any).row_type === 'opening_balance') {
         if (currentGroup) groups.push(currentGroup);
         currentGroup = {
-          supplier_id: item.supplier_id,
-          supplier_name: item.supplier_name,
-          opening: Number(item.running_balance || 0),
+          supplier_id: (item as any).supplier_id,
+          supplier_name: (item as any).supplier_name,
+          opening: Number((item as any).running_balance || 0),
           items: [],
           totalIn: 0,
           totalOut: 0,
           closing: 0,
         };
-      } else if (item.row_type === 'movement') {
+      } else if ((item as any).row_type === 'movement') {
         if (currentGroup) {
           currentGroup.items.push(item);
-          currentGroup.totalIn += Number(item.debit || 0);
-          currentGroup.totalOut += Number(item.credit || 0);
+          currentGroup.totalIn += Number((item as any).debit || 0);
+          currentGroup.totalOut += Number((item as any).credit || 0);
         }
-      } else if (item.row_type === 'closing_balance') {
+      } else if ((item as any).row_type === 'closing_balance') {
         if (currentGroup) {
-          currentGroup.closing = Number(item.running_balance || 0);
+          currentGroup.closing = Number((item as any).running_balance || 0);
         }
       }
     });
@@ -253,7 +241,7 @@ export default function Invoices({ filials, dateFrom, dateTo, suppliers }: Balan
                 </tr>
 
                 {/* Movement Rows */}
-                {group.items.map((item, mIdx) => {
+                {group.items.map((item: any, mIdx: any) => {
                   return (
                     <tr key={mIdx}>
                       <td style={{ ...tdStyle, paddingLeft: 16, color: '#9ca3af', fontSize: 12 }}>
@@ -309,78 +297,78 @@ export default function Invoices({ filials, dateFrom, dateTo, suppliers }: Balan
     );
   };
 
-  const th: React.CSSProperties = {
-    borderBottom: '2px solid #ddd',
-    padding: '8px',
-    textAlign: 'left',
-    background: '#fff',
-    color: '#000',
-  };
+  // const th: React.CSSProperties = {
+  //   borderBottom: '2px solid #ddd',
+  //   padding: '8px',
+  //   textAlign: 'left',
+  //   background: '#fff',
+  //   color: '#000',
+  // };
 
-  const td: React.CSSProperties = {
-    borderBottom: '1px solid #eee',
-    background: '#fff',
-    padding: '8px',
-    color: '#000',
-  };
+  // const td: React.CSSProperties = {
+  //   borderBottom: '1px solid #eee',
+  //   background: '#fff',
+  //   padding: '8px',
+  //   color: '#000',
+  // };
 
-  const handleChangePatient = (e) => {
-    const value = e.target.value;
-    setValues((values) => ({
-      ...values,
-      patient: value,
-    }));
-    // fetch patient
-    if (value.length >= 3) {
-      fetchPatient(value);
-    }
-  };
+  // const handleChangePatient = (e) => {
+  //   const value = e.target.value;
+  //   setValues((values) => ({
+  //     ...values,
+  //     patient: value,
+  //   }));
+  //   // fetch patient
+  //   if (value.length >= 3) {
+  //     fetchPatient(value);
+  //   }
+  // };
 
-  const calcPos = (index) => {
-    return 50;
-  };
+  // const calcPos = (index: any) => {
+  //   return 50;
+  // };
 
-  const renderSearchPatientResult = (index) => {
-    if (serchResults.length > 0) {
-      return (
-        <div
-          className="absolute autocomplete"
-          style={{ top: calcPos(index) + 'px', width: '500px' }}
-        >
-          <ul>
-            {serchResults.map((_res) => (
-              <li
-                className="cursor-pointer py-0.5"
-                onClick={() => {
-                  setSerchResults([]);
-                  setValues((values) => ({
-                    ...values,
-                    patient_id: _res.id,
-                    patient: _res.name,
-                  }));
-                }}
-              >
-                {_res.name}
-              </li>
-            ))}
-          </ul>
-        </div>
-      );
-    } else {
-      return <></>;
-    }
-  };
+  // const renderSearchPatientResult = (index) => {
+  //   if (serchResults.length > 0) {
+  //     return (
+  //       <div
+  //         className="absolute autocomplete"
+  //         style={{ top: calcPos(index) + 'px', width: '500px' }}
+  //       >
+  //         <ul>
+  //           {serchResults.map((_res) => (
+  //             <li
+  //               className="cursor-pointer py-0.5"
+  //               onClick={() => {
+  //                 setSerchResults([]);
+  //                 setValues((values) => ({
+  //                   ...values,
+  //                   patient_id: _res.id,
+  //                   patient: _res.name,
+  //                 }));
+  //               }}
+  //             >
+  //               {_res.name}
+  //             </li>
+  //           ))}
+  //         </ul>
+  //       </div>
+  //     );
+  //   } else {
+  //     return <></>;
+  //   }
+  // };
 
-  const fetchPatient = (value) => {
-    axios
-      .get(`/report-patients/${value}`)
-      .then((response) => {
-        setSerchResults(response.data);
-      })
-      .catch((error) => {
-        console.log(error);
-      });
-  };
+  // const fetchPatient = (value) => {
+  //   axios
+  //     .get(`/report-patients/${value}`)
+  //     .then((response) => {
+  //       setSerchResults(response.data);
+  //     })
+  //     .catch((error) => {
+  //       console.log(error);
+  //     });
+  // };
 
   return (
     <AuthenticatedLayout header={<Head />}>

@@ -1,0 +1,42 @@
+-- Tenant indexes from the PostgreSQL schema dump.
+-- Run after 01-08 with search_path set to the new tenant schema.
+
+CREATE INDEX audit_logs_clinic_id_created_at_idx ON audit_logs USING btree (clinic_id, created_at);
+
+CREATE INDEX audit_logs_created_at_idx ON audit_logs USING btree (created_at);
+
+CREATE INDEX audit_logs_entity_type_entity_id_idx ON audit_logs USING btree (entity_type, entity_id);
+
+CREATE INDEX audit_logs_user_id_created_at_idx ON audit_logs USING btree (user_id, created_at);
+
+CREATE INDEX ch_conversation_participants_user_id_conversation_id_index ON ch_conversation_participants USING btree (user_id, conversation_id);
+
+CREATE INDEX ch_conversations_type_created_at_index ON ch_conversations USING btree (type, created_at);
+
+CREATE INDEX ch_messages_conversation_id_created_at_index ON ch_messages USING btree (conversation_id, created_at);
+
+CREATE INDEX ch_user_blocks_blocked_user_id_index ON ch_user_blocks USING btree (blocked_user_id);
+
+CREATE INDEX idx_store_batches_parent_id ON store_batches USING btree (parent_batch_id);
+
+CREATE INDEX idx_store_movements_store_material_date ON store_movements USING btree (store_id, material_id, created_at);
+
+CREATE INDEX idx_supplier_movements_created_at ON supplier_movements USING btree (created_at);
+
+CREATE INDEX idx_supplier_movements_document ON supplier_movements USING btree (document_type, document_id);
+
+CREATE INDEX idx_supplier_movements_supplier ON supplier_movements USING btree (supplier_id);
+
+CREATE INDEX idx_supplier_movements_tax_currency ON supplier_movements USING btree (tax_type, currency_id);
+
+CREATE INDEX idx_treatment_plan_items_stage ON treatment_plan_items USING btree (stage_id);
+
+CREATE INDEX idx_treatment_plans_patient ON treatment_plans USING btree (patient_id);
+
+CREATE INDEX patient_documents_category_idx ON patient_documents USING btree (category);
+
+CREATE INDEX patient_documents_patient_id_idx ON patient_documents USING btree (patient_id);
+
+CREATE UNIQUE INDEX patient_login_links_token_uq ON patient_login_links USING btree (token);
+
+CREATE UNIQUE INDEX salary_contracts_active_unique ON salary_contracts USING btree (user_id, filial_id) WHERE (valid_to IS NULL);

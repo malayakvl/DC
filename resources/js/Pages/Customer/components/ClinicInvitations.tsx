@@ -35,49 +35,10 @@ interface ClinicInvitation {
 
 interface Props {
   canInvite: boolean;
+  msg: any;
 }
 
 type StatusFilter = 'all' | InvitationStatus;
-
-const STATUS_CONFIG = {
-  pending: {
-    label: 'Очікує відповіді',
-    icon: Clock,
-    className: 'bg-amber-50 text-amber-700',
-  },
-  accepted: {
-    label: 'Прийнято',
-    icon: CheckCircle2,
-    className: 'bg-emerald-50 text-emerald-700',
-  },
-  rejected: {
-    label: 'Відхилено',
-    icon: XCircle,
-    className: 'bg-red-50 text-red-600',
-  },
-  cancelled: {
-    label: 'Скасовано',
-    icon: Ban,
-    className: 'bg-slate-100 text-slate-500',
-  },
-  expired: {
-    label: 'Термін дії минув',
-    icon: CalendarX,
-    className: 'bg-slate-100 text-slate-500',
-  },
-};
-
-const FILTERS: {
-  value: StatusFilter;
-  label: string;
-}[] = [
-  { value: 'all', label: 'Усі' },
-  { value: 'pending', label: 'Очікують' },
-  { value: 'accepted', label: 'Прийняті' },
-  { value: 'rejected', label: 'Відхилені' },
-  { value: 'cancelled', label: 'Скасовані' },
-  { value: 'expired', label: 'Прострочені' },
-];
 
 const formatDate = (value: string | null) => {
   if (!value) return '—';
@@ -99,18 +60,53 @@ const getStatus = (invitation: ClinicInvitation): InvitationStatus => {
   return invitation.status;
 };
 
-export default function ClinicInvitations({ canInvite }: Props) {
+export default function ClinicInvitations({ canInvite, msg }: Props) {
   const [invitations, setInvitations] = useState<ClinicInvitation[]>([]);
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [filter, setFilter] = useState<StatusFilter>('all');
-
   const [modalOpen, setModalOpen] = useState(false);
-
   const [cancellingId, setCancellingId] = useState<number | null>(null);
-
   const [cancelTarget, setCancelTarget] = useState<ClinicInvitation | null>(null);
+  const STATUS_CONFIG = {
+    pending: {
+      label: msg.get('customer.caption_waiting'),
+      icon: Clock,
+      className: 'inline-tab',
+    },
+    accepted: {
+      label: msg.get('customer.caption_accept'),
+      icon: CheckCircle2,
+      className: 'inline-tab',
+    },
+    rejected: {
+      label: msg.get('customer.caption_reject'),
+      icon: XCircle,
+      className: 'inline-tab tab-red',
+    },
+    cancelled: {
+      label: msg.get('customer.caption_cancell'),
+      icon: Ban,
+      className: 'inline-tab',
+    },
+    expired: {
+      label: msg.get('customer.caption_expire'),
+      icon: CalendarX,
+      className: 'inline-tab',
+    },
+  };
+
+  const FILTERS: {
+    value: StatusFilter;
+    label: string;
+  }[] = [
+    { value: 'all', label: msg.get('customer.filter_tab_all') },
+    { value: 'pending', label: msg.get('customer.filter_tab_pending') },
+    { value: 'accepted', label: msg.get('customer.filter_tab_accepted') },
+    { value: 'rejected', label: msg.get('customer.filter_tab_rejected') },
+    { value: 'cancelled', label: msg.get('customer.filter_tab_cancelled') },
+    { value: 'expired', label: msg.get('customer.filter_tab_expired') },
+  ];
 
   const [notice, setNotice] = useState<{
     message: string;
@@ -132,8 +128,8 @@ export default function ClinicInvitations({ canInvite }: Props) {
     } catch (error) {
       setError(
         axios.isAxiosError(error) && error.response?.status === 403
-          ? 'У вас немає дозволу на перегляд запрошень.'
-          : 'Не вдалося завантажити запрошення.'
+          ? msg.get('customer.no_repmission_view_invite')
+          : msg.get('customer.cant_load_invite')
       );
     } finally {
       setLoading(false);
@@ -171,7 +167,7 @@ export default function ClinicInvitations({ canInvite }: Props) {
       setCancelTarget(null);
 
       setNotice({
-        message: data.message || 'Запрошення скасовано.',
+        message: data.message || msg.get('customer.invite_cancel'),
         type: 'success',
       });
 
@@ -183,8 +179,8 @@ export default function ClinicInvitations({ canInvite }: Props) {
 
       setError(
         axios.isAxiosError(error)
-          ? error.response?.data?.message || 'Не вдалося скасувати запрошення.'
-          : 'Не вдалося скасувати запрошення.'
+          ? error.response?.data?.message || msg.get('customer.cant_cancel_invite')
+          : msg.get('customer.cant_cancel_invite')
       );
     } finally {
       setCancellingId(null);
@@ -200,7 +196,7 @@ export default function ClinicInvitations({ canInvite }: Props) {
       >
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold">Запрошення до співпраці</h2>
+            <h2 className="text-lg font-semibold">{msg.get('customer.invite_head')}</h2>
 
             {pendingCount > 0 && (
               <span
@@ -208,21 +204,21 @@ export default function ClinicInvitations({ canInvite }: Props) {
                                px-3 py-1 text-xs
                                font-medium text-amber-700"
               >
-                {pendingCount} очікують
+                {pendingCount} {msg.get('customer.t_waiting')}
               </span>
             )}
           </div>
 
-          <p className="mt-1 text-sm text-slate-500">
-            Керуйте запрошеннями співробітників до вашої клініки
+          <p className="mt-[-15px] text-sm text-slate-500">
+            {msg.get('customer.invite_description')}
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             type="button"
-            title="Оновити список"
-            aria-label="Оновити список"
+            title={msg.get('customer.update_list')}
+            aria-label={msg.get('customer.update_list')}
             disabled={loading}
             onClick={() => void loadInvitations()}
             className="rounded-xl border border-slate-200
@@ -243,7 +239,7 @@ export default function ClinicInvitations({ canInvite }: Props) {
                          hover:bg-teal-700"
             >
               <MailPlus size={18} />
-              Запросити співробітника
+              {msg.get('customer.invite_customer')}
             </button>
           )}
         </div>
@@ -264,7 +260,11 @@ export default function ClinicInvitations({ canInvite }: Props) {
 
           <span className="flex-1">{notice.message}</span>
 
-          <button type="button" aria-label="Закрити повідомлення" onClick={() => setNotice(null)}>
+          <button
+            type="button"
+            aria-label={msg.get('customer.close_message')}
+            onClick={() => setNotice(null)}
+          >
             <XCircle size={16} />
           </button>
         </div>
@@ -295,17 +295,10 @@ export default function ClinicInvitations({ canInvite }: Props) {
               type="button"
               aria-pressed={filter === item.value}
               onClick={() => setFilter(item.value)}
-              className={`inline-flex items-center gap-2
-                          rounded-lg px-3 py-2 text-sm
-                          transition-colors ${
-                            filter === item.value
-                              ? 'bg-teal-50 text-teal-700 font-medium'
-                              : 'text-slate-500 hover:bg-slate-50'
-                          }`}
+              className={`inline-tab ${filter === item.value ? 'active' : ''}`}
             >
               {item.label}
-
-              <span className="text-xs opacity-60">{count}</span>
+              <span className="text-xs opacity-1">{count}</span>
             </button>
           );
         })}
@@ -318,7 +311,7 @@ export default function ClinicInvitations({ canInvite }: Props) {
                         gap-3 py-16 text-sm text-slate-400"
         >
           <Loader2 size={22} className="animate-spin" />
-          Завантаження...
+          {msg.get('customer.loading')}
         </div>
       ) : filteredInvitations.length === 0 ? (
         /* Empty state */
@@ -339,18 +332,18 @@ export default function ClinicInvitations({ canInvite }: Props) {
 
           <h3 className="font-medium text-slate-700">
             {error
-              ? 'Не вдалося отримати дані'
+              ? msg.get('customer.cant_receive_data')
               : filter === 'all'
-                ? 'Запрошення відсутні'
-                : 'Запрошення не знайдено'}
+                ? msg.get('customer.empty_invite')
+                : msg.get('customer.invite_not_found')}
           </h3>
 
           <p className="mt-2 max-w-sm text-sm text-slate-400">
             {error
               ? 'Спробуйте оновити список.'
               : filter === 'all'
-                ? 'Надішліть перше запрошення майбутньому співробітнику вашої клініки.'
-                : 'Немає запрошень з обраним статусом.'}
+                ? msg.get('customer.send_first_invite')
+                : msg.get('customer.not_found_with_status')}
           </p>
         </div>
       ) : (
@@ -362,11 +355,13 @@ export default function ClinicInvitations({ canInvite }: Props) {
                 className="border-b border-slate-100
                              text-left text-xs text-slate-500"
               >
-                <th className="px-4 py-4 font-medium">Співробітник</th>
-                <th className="px-4 py-4 font-medium">Статус</th>
-                <th className="px-4 py-4 font-medium">Створено</th>
-                <th className="px-4 py-4 font-medium">Дійсне до</th>
-                <th className="px-4 py-4 text-right font-medium">Дії</th>
+                <th className="px-4 py-4 font-medium">{msg.get('customer.tbl_customer')}</th>
+                <th className="px-4 py-4 font-medium">{msg.get('customer.tbl_status')}</th>
+                <th className="px-4 py-4 font-medium">{msg.get('customer.tbl_created')}</th>
+                <th className="px-4 py-4 font-medium">{msg.get('customer.tbl_activeuntill')}</th>
+                <th className="px-4 py-4 text-right font-medium">
+                  {msg.get('customer.tbl_actions')}
+                </th>
               </tr>
             </thead>
 
@@ -451,7 +446,7 @@ export default function ClinicInvitations({ canInvite }: Props) {
                                      disabled:opacity-50"
                         >
                           <Ban size={14} />
-                          Скасувати
+                          {msg.get('customer.action_cancel')}
                         </button>
                       ) : (
                         <span className="text-slate-300">—</span>
@@ -506,16 +501,16 @@ export default function ClinicInvitations({ canInvite }: Props) {
             </div>
 
             <h3 id="cancel-invitation-title" className="text-lg font-semibold">
-              Скасувати запрошення?
+              {msg.get('customer.q_cancel_invitation')}
             </h3>
 
             <p
               className="mt-3 text-sm leading-relaxed
                           text-slate-500"
             >
-              Запрошення для{' '}
-              <strong className="break-all text-slate-700">{cancelTarget.email}</strong> стане
-              недійсним. Співробітник більше не зможе його прийняти.
+              {msg.get('customer.invite_for')}{' '}
+              <strong className="break-all text-slate-700">{cancelTarget.email}</strong>{' '}
+              {msg.get('customer.text_expire')}
             </p>
 
             <div className="mt-6 flex justify-end gap-3">
@@ -526,7 +521,7 @@ export default function ClinicInvitations({ canInvite }: Props) {
                 className="rounded-xl border border-slate-200
                            px-4 py-2.5 text-sm text-slate-600"
               >
-                Назад
+                {msg.get('customer.btn_back')}
               </button>
 
               <button
@@ -540,7 +535,7 @@ export default function ClinicInvitations({ canInvite }: Props) {
                            disabled:opacity-50"
               >
                 {cancellingId !== null && <Loader2 size={16} className="animate-spin" />}
-                Скасувати запрошення
+                {msg.get('customer.btn_cancel_invite')}
               </button>
             </div>
           </div>

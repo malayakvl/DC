@@ -78,18 +78,9 @@ body {
     padding: 0;
     min-height: 100vh;
     font-family: 'Sora', sans-serif;
-    // background-image: url(../images/main-page/landing/2.png);
-    background-image: url(../images/bg/main.png);
-    background-size: contain;
-    background-repeat: no-repeat;
-    // background-color: radial-gradient(circle at 20% 30%, rgba(0, 198, 255, 0.15), transparent 60%),
-    //     radial-gradient(circle at 80% 70%, rgba(183, 75, 213, 0.15), transparent 60%),
-    //     linear-gradient(135deg, #0a0f1c, #1c2733);
 }
 
 .bg-main {
-    //background-image: url(../images/bg/1.jpeg);
-    background-image: url(../images/bg/3.png);
     background-repeat: no-repeat;
     background-size: cover;
     background-color: #000a22;
@@ -258,8 +249,6 @@ hr {
 }
 
 .bg-no-permission {
-    //background: url(../../images/bg/maxresdefault.jpg);
-    background: url(../../images/bg/no-access.jpg);
     background-repeat: no-repeat;
     background-position: center;
     background-size: cover;
@@ -267,8 +256,6 @@ hr {
 }
 
 .back-system-button {
-    background: url(../../images/bg/back-home-removebg-preview.png);
-    background-repeat: no-repeat;
     background-size: cover;
     height: 200px;
     width: 400px;

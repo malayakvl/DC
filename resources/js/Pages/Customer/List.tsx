@@ -44,12 +44,12 @@ export default function List({ customerData, canInvite = false }: Props) {
   const tabs = [
     {
       key: 'employees' as const,
-      label: 'Співробітники',
+      label: msg.get('customer.tab_emploee'),
       icon: Users,
     },
     {
       key: 'invitations' as const,
-      label: 'Запрошення',
+      label: msg.get('customer.tab_invite'),
       icon: MailPlus,
     },
   ];
@@ -75,8 +75,8 @@ export default function List({ customerData, canInvite = false }: Props) {
     },
     {
       key: 'qualification',
-      label: 'Освіта та кваліфікація',
-      href: `/customer/${item.id}/qualification`,
+      label: msg.get('customer.personal_information'),
+      href: `/customer/view-professional-profile/${item.id}`,
       icon: <GraduationCap className="w-4 h-4" />,
     },
     {
@@ -194,7 +194,7 @@ export default function List({ customerData, canInvite = false }: Props) {
           )}
 
           {/* Запрошення */}
-          {activeTab === 'invitations' && <ClinicInvitations canInvite={canInvite} />}
+          {activeTab === 'invitations' && <ClinicInvitations canInvite={canInvite} msg={msg} />}
         </div>
       </div>
     </AuthenticatedLayout>

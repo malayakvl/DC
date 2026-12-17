@@ -204,8 +204,83 @@ class ClinicController extends Controller
     }
 
 
+    public function filialEnter(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'clinicId' => ['required', 'integer', 'min:1'],
+            'filialId' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $clinicId = (int) $validated['clinicId'];
+        $filialId = (int) $validated['filialId'];
+        $userId = $request->user()->id;
+
+        // Проверяем принадлежность пользователя к клинике
+        $isClinicMember = DB::table('core.clinic_user')
+            ->where('clinic_id', $clinicId)
+            ->where('user_id', $userId)
+            ->exists();
+
+        abort_unless(
+            $isClinicMember,
+            403,
+            'Ви не маєте доступу до цієї клініки.'
+        );
+
+        $schema = 'clinic_' . $clinicId;
+
+        // Проверяем филиал, назначение пользователя и его роль
+        $assignment = DB::table("{$schema}.clinic_filial_user as cfu")
+            ->join(
+                "{$schema}.clinic_filials as cf",
+                'cf.id',
+                '=',
+                'cfu.filial_id'
+            )
+            ->join(
+                "{$schema}.roles as r",
+                'r.id',
+                '=',
+                'cfu.role_id'
+            )
+            ->where('cfu.clinic_id', $clinicId)
+            ->where('cf.clinic_id', $clinicId)
+            ->where('cfu.filial_id', $filialId)
+            ->where('cfu.user_id', $userId)
+            ->select([
+                'cfu.clinic_id',
+                'cfu.filial_id',
+                'cfu.role_id',
+                'r.name as role_name',
+            ])
+            ->first();
+
+        abort_unless(
+            $assignment,
+            403,
+            'Ви не маєте доступу до цього филиалу.'
+        );
+
+        // Очищаем предыдущий рабочий контекст
+        $request->session()->forget([
+            'clinic_id',
+            'filial_id',
+            'auth_roles',
+            'auth_permissions',
+        ]);
+
+        // Устанавливаем новый рабочий контекст
+        $request->session()->put([
+            'clinic_id' => $clinicId,
+            'filial_id' => $filialId,
+        ]);
+
+        return Redirect::route('dashboard.filial');
+    }
+
+
     
-    public function filialEnter(Request $request) {
+    public function filialEnterOld(Request $request) {
         // Get clinicId and filialId from query parameters
         $clinicId = $request->query('clinicId');
         $filialId = $request->query('filialId');

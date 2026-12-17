@@ -16,7 +16,7 @@ import schedulerReducer from '../Redux/Scheduler/index';
 import staffReducer from '../Redux/Staff/index';
 import formulaReducer from '../Redux/Formula/index';
 import patientReducer from '../Redux/Patient/index';
-import actReducer from '../Redux/Act/index';
+// import actReducer from '../Redux/Act/index';
 import reportReducer from '../Redux/Report/index';
 
 const reducers = combineReducers({
@@ -31,7 +31,7 @@ const reducers = combineReducers({
   staff: staffReducer,
   formula: formulaReducer,
   patient: patientReducer,
-  act: actReducer,
+  // act: actReducer,
   report: reportReducer,
 });
 

@@ -58,7 +58,9 @@ export default function List({
     currencyId: number,
     paymentMethod: any
   ) => {
-    if (paymentMethod.balance <= 0) {
+    if (selectedInvoice?.document_status !== 'posted') return;
+
+    if (!paymentMethod || paymentMethod.balance <= 0) {
       setPaymentAmountError(true);
     } else {
       setPaymentAmountError(false);
@@ -182,11 +184,15 @@ export default function List({
                     <td className="">
                       <span
                         className={`doc-status ${
-                          item.document_status === 'new' ? 'status-new' : 'status-posted'
+                          item.document_status === 'posted' ? 'status-posted' : 'status-new'
                         }`}
                       >
                         <span className="w-2 h-2 rounded-full bg-[#137870] group-hover/btn:scale-110 transition-transform"></span>
-                        {item.document_status === 'new' ? 'Новий' : 'Проведений'}
+                        {item.document_status === 'posted'
+                          ? 'Проведений'
+                          : item.document_status === 'draft'
+                            ? 'Новий'
+                            : 'Невідомий статус'}
                       </span>
                     </td>
                     <td className="" style={{ textAlign: 'right' }}>
@@ -221,6 +227,10 @@ export default function List({
                     </td>
                     <td className="">
                       {(() => {
+                        if (item.document_status !== 'posted') {
+                          return <span className="text-slate-400">—</span>;
+                        }
+
                         const total = Number(item.total_amount || 0);
                         const paid = Number(item.paid_amount || 0);
                         const debt = Number(item.debt_amount || 0);
@@ -305,7 +315,7 @@ export default function List({
                     <td className="">{item.customer_name}</td>
                     <td>
                       <div className="tbl-actions-block">
-                        {item.document_status !== 'posted' ? (
+                        {item.document_status === 'draft' ? (
                           <>
                             <Link
                               className="actn-btns"

@@ -2,12 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Clinic;
-use App\Models\ClinicFilial;
 use App\Models\Material;
 use App\Models\MaterialCategories;
 use App\Models\Producer;
-use App\Models\Store;
 use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\Size;
@@ -15,11 +12,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
-use DateTime;
-use Exception;
 use App\Services\AuditLogService;
 use App\Services\ClinicSchemaService;
 use App\Services\UploadService;
+use App\Services\MaterialService;
+use App\Http\Requests\Material\MaterialSaveRequest;
 
 
 class MaterialController extends Controller
@@ -68,7 +65,11 @@ class MaterialController extends Controller
             // check filter paramters
             $supplierId = $request->query('supplier_id');
             $categoryId = $request->query('category_id');
-            $search = $request->query('search');
+            $search = trim((string) $request->query('search', ''));
+            $type = $request->query('type', 'all');
+            if (!in_array($type, ['all', 'material', 'instrument', 'kit'], true)) {
+                $type = 'all';
+            }
 
             $perPage = 50;
             $page = $request->input('page', 1);
@@ -80,7 +81,7 @@ class MaterialController extends Controller
                     'materials.*',
                     'material_categories.name AS categoryName',
                     'producers.name AS producerName',
-                    'material_categories.percent',
+                    DB::raw('COALESCE(materials.percent, material_categories.percent) AS percent'),
                     'units.name AS unitName',
                     'weight_units.name AS weightUnitName'
                 )
@@ -91,7 +92,10 @@ class MaterialController extends Controller
 
 // 3. Додаємо фільтр за пошуком (наприклад, за назвою матеріалу)
             if (!empty($search)) {
-                $query->where('materials.name', 'LIKE', "%{$search}%");
+                $query->where(function ($q) use ($search) {
+                    $q->where('materials.name', 'ILIKE', "%{$search}%")
+                        ->orWhere('materials.articul', 'ILIKE', "%{$search}%");
+                });
             }
 
 // 4. Фільтр за категорією
@@ -104,9 +108,32 @@ class MaterialController extends Controller
                 $query->where('materials.producer_id', '=', $supplierId);
             }
 
+            if ($type === 'kit') {
+                $query->where('materials.is_kit', true);
+            } elseif ($type === 'instrument') {
+                $query->where('materials.is_instrument', true)->where('materials.is_kit', false);
+            } elseif ($type === 'material') {
+                $query->where('materials.is_instrument', false)->where('materials.is_kit', false);
+            } elseif ($search === '') {
+                $query->whereNotExists(function ($q) {
+                    $q->selectRaw('1')->from('material_kit_items as k')
+                        ->whereColumn('k.material_id', 'materials.id');
+                });
+            }
+
             // 6. Сортування, пагінація та збереження параметрів у посиланнях
-            $listData = $query->orderBy('materials.name')->paginate($perPage)->withQueryString();
-//dd($listData);
+            $listData = $query->orderBy('materials.name')->orderBy('materials.id')->paginate($perPage)->withQueryString();
+            $kitIds = $listData->getCollection()->filter(fn ($item) => $item->is_kit)->pluck('id');
+            $components = DB::table('material_kit_items as k')
+                ->join('materials as m', 'm.id', '=', 'k.material_id')
+                ->leftJoin('units as u', 'u.id', '=', 'm.weightunit_id')
+                ->whereIn('k.kit_id', $kitIds)
+                ->orderBy('k.id')
+                ->get(['k.kit_id', 'k.quantity', 'm.id', 'm.name', 'm.articul', 'm.is_instrument', 'm.expected_uses', 'u.name as unitName'])
+                ->groupBy('kit_id');
+            $listData->getCollection()->each(function ($item) use ($components) {
+                $item->kit_items = $components->get($item->id, collect())->values();
+            });
             $categories = MaterialCategories::where('parent_id', null)
                 ->orWhere('special', true)
                 ->get();
@@ -114,13 +141,14 @@ class MaterialController extends Controller
             $tree = $this->generateCategories($categories, $arrCat, 0);
 
             //suppliers
-            $suppliers = Supplier::all();
+            $suppliers = Producer::orderBy('name')->get();
 
             return Inertia::render('Material/List', [
                 'clinicData' => $clinic,
                 'listData' => $listData,
                 'categoryData' => $tree,
                 'supplierData' => $suppliers,
+                'filters' => ['search' => $search, 'category_id' => $categoryId, 'supplier_id' => $supplierId, 'type' => $type],
                 'currency' => $clinic->currency()->get()[0]->symbol,
             ]);
         });
@@ -129,323 +157,79 @@ class MaterialController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create(Request $request) {
+    public function create(Request $request)
+    {
         $clinicData = $request->user()->clinicByFilial(session('clinic_id'));
-        
-        return $this->withClinicSchema($request, function($clinicId) use ($request, $clinicData) {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $clinicData) {
             if (!$request->user()->canClinic('store-create')) {
                 return Inertia::render('Store/Edit', ['error' => 'Insufficient permissions']);
             }
-            $categories = MaterialCategories::where('parent_id', null)
-                ->orWhere('special', true)
-                ->get();
-            $unitsData = Unit::all();
-            $arrCat = array();
-            $tree = $this->generateCategories($categories, $arrCat, 0);
-            $formData = new Material();
-            $producerData = Producer::get();
-            
+            $categories = MaterialCategories::whereNull('parent_id')->orWhere('special', true)->get();
+            $tree = [];
+            $this->generateCategories($categories, $tree, 0);
             return Inertia::render('Material/Create', [
                 'clinicData' => $clinicData,
                 'categoryData' => $tree,
-                'producerData' => $producerData,
-                'unitsData' => $unitsData,
-                'formData' => $formData,
+                'producerData' => Producer::all(),
+                'unitsData' => Unit::all(),
+                'currency' => $clinicData->currency()->first()?->symbol,
+                'formData' => new Material(['price' => 0, 'retail_price' => 0]),
+                'photoPath' => null,
             ]);
-
-            // $categories = MaterialCategories::where('parent_id', null)
-            //     ->orWhere('special', true)
-            //     ->get();
-            // $arrCat = array();
-            // $tree = $this->generateCategories($categories, $arrCat, 0);
-            // $producerData = Producer::get();
-            // $formData = new MaterialCategories();
-            // return Inertia::render('MaterialCategories/Create', [
-            //     'clinicData' => $clinicData,
-            //     'categoryData' => $tree,
-            //     'producerData' => $producerData,
-            //     'formData' => $formData,
-            // ]);
         });
-
     }
-        
-    // }
 
-    /**
-     * Show the form for editing the specified resource.
-     */
-    public function edit(Request $request, $id) {
+    public function edit(Request $request, $id)
+    {
         $clinicData = $request->user()->clinicByFilial(session('clinic_id'));
-        return $this->withClinicSchema($request, function($clinicId) use ($request, $id, $clinicData) {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $id, $clinicData) {
             if (!$request->user()->canClinic('store-edit')) {
                 return Inertia::render('Unit/List', ['error' => 'Insufficient permissions']);
             }
-            $categories = MaterialCategories::where('parent_id', null)
-                ->orWhere('special', true)
-                ->get();
-            $unitsData = Unit::all();
-            $arrCat = array();
-            $tree = $this->generateCategories($categories, $arrCat, 0);
-            
-            $producer = Producer::get();
-            $formData = Material::find($id);
-            if (count($producer)) {
-                $formData->producer = $producer[0]->name;
-            }
-            $unit = Unit::where('id', '=', $formData->unit_id)->get();
-            if (count($unit)) {
-                $formData->unit = $unit[0]->name;
-            }
-            $size = Size::where('id', '=', $formData->size_id)->get();
-            if (count($size)) {
-                $formData->size = $size[0]->name;
-            }
-            $category = MaterialCategories::where('id', '=', $formData->category_id)->get();
-            if (count($category)) {
-                $formData->percent = $category[0]->percent;
-            }
+            $categories = MaterialCategories::whereNull('parent_id')->orWhere('special', true)->get();
+            $tree = [];
+            $this->generateCategories($categories, $tree, 0);
+            $material = Material::query()->findOrFail($id);
+            $formData = $material->toArray();
+            $formData['producer'] = Producer::find($material->producer_id)?->name;
+            $formData['unit'] = Unit::find($material->unit_id)?->name;
+            $formData['percent'] = $material->percent ?? MaterialCategories::find($material->category_id)?->percent;
+            $formData['kit_items'] = DB::table('material_kit_items as k')
+                ->join('materials as m', 'm.id', '=', 'k.material_id')
+                ->where('k.kit_id', $id)
+                ->orderBy('k.id')
+                ->get(['k.material_id', 'k.quantity', 'm.name', 'm.articul', 'm.is_instrument', 'm.weightunit_id as unit_id', 'm.expected_uses']);
             return Inertia::render('Material/Edit', [
                 'clinicData' => $clinicData,
-                'currency' => $clinicData->currency()->get()[0]->name,
+                'currency' => $clinicData->currency()->first()?->symbol,
                 'categoryData' => $tree,
                 'formData' => $formData,
-                'percent' => $formData->percent,
-                'unitsData' => $unitsData,
-                'photoPath' => $formData->image ? asset("storage/materials/{$id}/{$formData->image}") : null,
+                'percent' => $formData['percent'],
+                'unitsData' => Unit::all(),
+                'photoPath' => $material->image ? asset("storage/materials/{$id}/{$material->image}") : null,
             ]);
         });
-        
     }
 
-    /**
-     * Update the specified resource in storage.
-     */
-    public function update(Request $request, UploadService $uploadService) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request, $uploadService) {
-            $clinicData = $request->user()->clinicByFilial(session('clinic_id'));
+    public function update(MaterialSaveRequest $request, UploadService $uploadService, MaterialService $materialService)
+    {
+        return $this->withClinicSchema($request, function ($clinicId) use ($request, $uploadService, $materialService) {
             if (!$request->user()->canClinic('store-edit')) {
                 return Inertia::render('Currency/List', ['error' => 'Insufficient permissions']);
             }
-            if ($request->id)
-                $material = Material::find($request->id);
-            else {
-                $material = new Material();
-            }
-//            dd($request->all());exit;
-            // find producer
-            $producer = Producer::whereRaw('LOWER(name) LIKE ?', '%' .mb_strtolower($request->producer). '%')->get();
-            if (count($producer) > 0) {
-                $producerId = $producer[0]->id;
-            } else {
-                $producerNew = new Producer();
-                $producerNew->name = $request->producer;
-                $producerNew->save();
-                $producerId = $producerNew->id;
-            }
-
-            $material->name = $request->name;
-            $material->price = (float)$request->price;
-            $material->retail_price = (float)$request->retail_price;
-            $material->category_id = $request->category_id;
-            $material->producer_id = $producerId;
-            $material->unit_id = $request->unit_id;
-            // $material->size_id = $request->weightunit_id;
-            $material->weight = $request->weight;
-            $material->weightunit_id = $request->weightunit_id ? $request->weightunit_id : null;
-            $material->price_per_unit = $request->price_per_unit;
-            $material->articul = $request->articul;
-            $material->percent = $request->percent;
-            $material->save();
-
-            if ($request->file('file')) {
-                $material->image = $uploadService->uploadPhoto($request->file('file'), $clinicId, 'materials', $material->id);
-                $material->save();
-            }
-            $this->auditLogService->log($request->user(), 'material.updated', $material, null, $material->toArray());
-
+            $data = $request->validated();
+            DB::transaction(function () use ($request, $data, $clinicId, $uploadService, $materialService) {
+                $material = $materialService->save($data);
+                if ($request->hasFile('file')) {
+                    $material->image = $uploadService->uploadPhoto($request->file('file'), $clinicId, 'materials', $material->id);
+                    $material->save();
+                }
+                $this->auditLogService->log($request->user(), 'material.updated', $material, null, $material->toArray());
+            });
             return Redirect::route('material.index');
         });
     }
 
-
-    public function storeReport(Request $request) {
-        if ($request->user()->can('store-edit')) {
-            $stores = collect(); // Initialize as empty collection
-            if ($request->user()->roles[0]->name != 'Admin') {
-                // Get store for filial user
-                $filialId = $request->session()->get('filial_id');
-                $filialData = ClinicFilial::where('id', '=', $filialId)->first();
-                if ($filialData) {
-                    $stores = Store::where('filial_id', '=', $filialData->id)->get();
-                }
-            } else {
-                // Get all stores for admin/clinic user
-                $clinicData = Clinic::where('user_id', '=', $request->user()->id)->first();
-                if ($clinicData) {
-                    $stores = Store::where('clinic_id', '=', $clinicData->id)->get();
-                }
-            }
-            
-            // If there are stores available, automatically select the first one
-            $firstStoreId = null;
-            if ($stores->count() > 0) {
-                $firstStoreId = $stores->first()->id;
-            }
-            
-            // Generate initial report data using the PostgreSQL function for current date and all stores
-            $currentDate = date('Y-m-d');
-            $initialReportData = [];
-            
-            if ($stores->count() > 0) {
-                // Get report data for all stores on current date
-                $results = DB::select('SELECT * FROM calculate_store_balance(NULL, ?, ?, NULL)', [
-                    $currentDate, // date_from
-                    $currentDate  // date_to
-                ]);
-                
-                // Transform results to the expected format
-                foreach ($results as $result) {
-                    $productId = $result->product_id;
-                    
-                    // Initialize the product in balanceData if it doesn't exist
-                    if (!isset($initialReportData[$productId])) {
-                        $initialReportData[$productId] = [
-                            'startPeriod' => [
-                                'product_id' => (int)$result->product_id,
-                                'product_name' => $result->product_name,
-                                'balance_quantity' => (float)$result->beginning_balance_qty,
-                                'balance_fact_quantity' => (float)$result->beginning_balance_fact_qty
-                            ],
-                            'movement' => []
-                        ];
-                    }
-                    
-                    // Add movement data if there are movements
-                    if ($result->movements) {
-                        $movements = json_decode($result->movements, true);
-                        if (is_array($movements)) {
-                            foreach ($movements as $movement) {
-                                $initialReportData[$productId]['movement'][] = [
-                                    'total_quantity' => (float)(($movement['incoming_qty'] ?? 0) - ($movement['outgoing_qty'] ?? 0)),
-                                    'total_fact_dt' => (float)(($movement['incoming_fact_qty'] ?? 0) - ($movement['outgoing_fact_qty'] ?? 0)),
-                                    'unit_name' => '', // Not available in current data
-                                    'producer_name' => '', // Not available in current data
-                                    'document_type' => $movement['document_type'] ?? '',
-                                    'invoice_number' => $movement['operation_number'] ?? '',
-                                    'operation_date' => $movement['operation_date'] ?? ''
-                                ];
-                            }
-                        }
-                    }
-                }
-            }
-            return Inertia::render('Material/Report', [
-                'storesData' => $stores,
-                'firstStoreId' => $firstStoreId, // Pass the first store ID to auto-select
-                'initialReportData' => $initialReportData // Pass initial report data
-            ]);
-        }
-        
-        // Return an error response if user doesn't have permission
-        return response()->json([
-            'error' => 'Unauthorized action.'
-        ], 403);
-    }
-
-    public function generateStoreReportData(Request $request) {
-        if ($request->user()->can('store-edit')) {
-            $clinicData = Clinic::where('user_id', '=', $request->user()->id)->first();
-            $storeId = $request->get('storeId');
-            
-            // Handle date parsing with error checking
-            try {
-                $reportDateFrom = $request->get('reportFromDate');
-                $reportDateTo = $request->get('reportToDate');
-                
-                // If dates are not provided, use current date
-                if (!$reportDateFrom || !$reportDateTo) {
-                    $reportDateFrom = date('Y-m-d');
-                    $reportDateTo = date('Y-m-d');
-                }
-                
-                $dateFrom = new DateTime($reportDateFrom);
-                $formattedFromDate = $dateFrom->format('Y-m-d');
-                
-                $dateTo = new DateTime($reportDateTo);
-                $formattedToDate = $dateTo->format('Y-m-d');
-            } catch (Exception $e) {
-                // If date parsing fails, use today's date
-                $formattedFromDate = date('Y-m-d');
-                $formattedToDate = date('Y-m-d');
-            }
-
-            // Use the PostgreSQL function to calculate store balances
-            // If no store is selected, we pass NULL to get all stores
-            if ($storeId) {
-                $results = DB::select('SELECT * FROM calculate_store_balance(?, ?, ?, NULL)', [
-                    $storeId, // store_id
-                    $formattedFromDate, // date_from
-                    $formattedToDate // date_to
-                ]);
-            } else {
-                // Get all stores
-                $results = DB::select('SELECT * FROM calculate_store_balance(NULL, ?, ?, NULL)', [
-                    $formattedFromDate, // date_from
-                    $formattedToDate // date_to
-                ]);
-            }
-
-            // Transform the results into the expected format
-            $balanceData = [];
-            foreach ($results as $result) {
-                $productId = $result->product_id;
-                
-                // Initialize the product in balanceData if it doesn't exist
-                if (!isset($balanceData[$productId])) {
-                    $balanceData[$productId] = [
-                        'startPeriod' => [
-                            'product_id' => (int)$productId,
-                            'product_name' => $result->product_name,
-                            'balance_quantity' => (float)$result->beginning_balance_qty,
-                            'balance_fact_quantity' => (float)$result->beginning_balance_fact_qty
-                        ],
-                        'movement' => []
-                    ];
-                }
-                
-                // Add movements
-                $movements = json_decode($result->movements, true);
-                if (is_array($movements)) {
-                    foreach ($movements as $movement) {
-                        $balanceData[$productId]['movement'][] = [
-                            'total_quantity' => (float)(($movement['incoming_qty'] ?? 0) - ($movement['outgoing_qty'] ?? 0)),
-                            'total_fact_dt' => (float)(($movement['incoming_fact_qty'] ?? 0) - ($movement['outgoing_fact_qty'] ?? 0)),
-                            'unit_name' => '', // Not available in current data
-                            'producer_name' => '', // Not available in current data
-                            'document_type' => $movement['document_type'] ?? '',
-                            'invoice_number' => $movement['operation_number'] ?? '',
-                            'operation_date' => $movement['operation_date'] ?? ''
-                        ];
-                    }
-                }
-            }
-
-            return response()->json([
-                'results' => $balanceData,
-                'clinicData' => $clinicData,
-                'dates' => [
-                    'from' => $formattedFromDate,
-                    'to' => $formattedToDate
-                ]
-            ]);
-        }
-        
-        // Return an error response if user doesn't have permission
-        return response()->json([
-            'error' => 'Unauthorized action.'
-        ], 403);
-    }
 
     public function generateCategories($categories, &$arrCat, $level) {
         foreach ($categories as $category) {
@@ -485,7 +269,100 @@ class MaterialController extends Controller
         ]);
     }
 
-    public function findMaterial(Request $request) {
+    public function findMaterial(Request $request)
+    {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
+
+                $name = trim((string) $request->searchName);
+                $search = '%' . mb_strtolower($name) . '%';
+
+                $resData = DB::table('materials')
+                    ->select(
+                        'materials.*',
+                        'material_categories.percent as category_percent',
+                        'producers.name as producer_name'
+                    )
+                    ->leftJoin(
+                        'material_categories',
+                        'materials.category_id',
+                        '=',
+                        'material_categories.id'
+                    )
+                    ->leftJoin(
+                        'producers',
+                        'materials.producer_id',
+                        '=',
+                        'producers.id'
+                    )
+                    ->where(function ($query) use ($search) {
+                        $query
+                            ->whereRaw(
+                                'LOWER(materials.name) LIKE ?',
+                                [$search]
+                            )
+                            ->orWhereRaw(
+                                'LOWER(materials.articul) LIKE ?',
+                                [$search]
+                            );
+                    })
+                    ->orderBy('materials.name')
+                    ->orderBy('materials.id')
+                    ->get();
+
+                // Собираем ID найденных комплектов
+                $kitIds = $resData
+                    ->filter(fn ($material) => $material->is_kit)
+                    ->pluck('id')
+                    ->all();
+
+                $kitItems = collect();
+
+                // Получаем состав всех комплектов одним запросом
+                if (!empty($kitIds)) {
+                    $kitItems = DB::table('material_kit_items as ki')
+                        ->join(
+                            'materials as m',
+                            'm.id',
+                            '=',
+                            'ki.material_id'
+                        )
+                        ->whereIn('ki.kit_id', $kitIds)
+                        ->select(
+                            'ki.id',
+                            'ki.kit_id',
+                            'ki.material_id',
+                            'ki.quantity',
+                            'm.name',
+                            'm.articul',
+                            'm.unit_id',
+                            'm.weightunit_id',
+                            'm.weight',
+                            'm.is_instrument',
+                            'm.expected_uses'
+                        )
+                        ->orderBy('ki.id')
+                        ->get()
+                        ->groupBy('kit_id');
+                }
+
+                // Добавляем состав к результатам поиска
+                foreach ($resData as $material) {
+                    $material->kit_items = $kitItems
+                        ->get($material->id, collect())
+                        ->values()
+                        ->all();
+                }
+
+                return response()->json([
+                    'items' => $resData
+                ]);
+            }
+        );
+    }
+
+    public function findMaterialOld(Request $request) {
         return $this->withClinicSchema($request, function($clinicId) use ($request) {
             $name = $request->searchName;
             $resData = DB::table('materials')->select('materials.*', 'material_categories.percent as category_percent', 'producers.name as producer_name')
@@ -501,68 +378,89 @@ class MaterialController extends Controller
         });
     }
 
-    public function findMaterialCalc(Request $request) {
+    public function findMaterialCalc(Request $request)
+    {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
+
+                $name = trim((string) $request->searchName);
+
+                if (mb_strlen($name) < 3) {
+                    return response()->json([
+                        'items' => []
+                    ]);
+                }
+
+                $search = '%' . $name . '%';
+
+                $resData = DB::table('materials as m')
+                    ->leftJoin(
+                        'material_categories as mc',
+                        'mc.id',
+                        '=',
+                        'm.category_id'
+                    )
+                    ->leftJoin(
+                        'units as u',
+                        'u.id',
+                        '=',
+                        'm.weightunit_id'
+                    )
+                    ->select(
+                        'm.id',
+                        'm.name',
+                        'm.articul',
+                        'm.is_instrument',
+                        'm.expected_uses',
+                        'm.weight',
+                        'm.weightunit_id as unit_id',
+                        'u.name as unit_name',
+                        'mc.name as category_name',
+
+                        DB::raw('
+                        COALESCE(m.percent, mc.percent, 0)
+                        AS category_percent
+                    '),
+
+                        DB::raw('
+                        CASE
+                            WHEN m.is_instrument = true
+                            THEN ROUND(
+                                m.price
+                                / NULLIF(m.weight, 0)
+                                / NULLIF(m.expected_uses, 0),
+                                8
+                            )
+                            ELSE ROUND(
+                                m.price
+                                / NULLIF(m.weight, 0),
+                                8
+                            )
+                        END AS price
+                    ')
+                    )
+                    ->where('m.is_kit', false)
+                    ->where(function ($query) use ($search) {
+                        $query
+                            ->where('m.name', 'ILIKE', $search)
+                            ->orWhere('m.articul', 'ILIKE', $search);
+                    })
+                    ->orderBy('m.name')
+                    ->orderBy('m.id')
+                    ->limit(50)
+                    ->get();
+
+                return response()->json([
+                    'items' => $resData
+                ]);
+            }
+        );
+    }
+
+    public function findMaterialCalcOld(Request $request) {
         return $this->withClinicSchema($request, function($clinicId) use ($request) {
             $name = $request->searchName;
-
-//            $resData = DB::table('materials')
-//                ->select(
-//                    DB::raw('MIN(materials.id) as id'),
-//                    'materials.name',
-//                    'material_categories.percent as category_percent',
-//                    // Ищем цену сначала в позициях начальных остатков/приходов (opening_balance_items),
-//                    // если там нет — берем базовую цену из справочника (materials.price), иначе 0
-//                    DB::raw('COALESCE(
-//                    (SELECT obi.price_per_unit FROM opening_balance_items obi
-//                     JOIN opening_balances ob ON obi.opening_balance_id = ob.id
-//                     WHERE obi.material_id = materials.id
-//                     ORDER BY ob.doc_date DESC, obi.id DESC LIMIT 1),
-//                    materials.retail_price,
-//                    0
-//                ) as price'),
-//                    // Флаг: 1, если реальных остатков/приходов нет (цена из справочника), и 0 если есть
-//                    DB::raw('CASE WHEN (
-//                    SELECT obi.id FROM opening_balance_items obi
-//                    WHERE obi.material_id = materials.id
-//                    LIMIT 1
-//                ) IS NULL THEN 1 ELSE 0 END as is_from_directory'),
-//                )
-//                ->leftJoin('material_categories', 'materials.category_id', '=', 'material_categories.id')
-//                ->whereRaw('LOWER(materials.name) LIKE ?', ['%' . mb_strtolower($name) . '%'])
-//                ->groupBy('materials.name', 'material_categories.percent', 'materials.id', 'materials.price')
-//                ->get();
-
-//            $resData = DB::table('materials')
-//                ->select(
-//                    DB::raw('MIN(materials.id) as id'),
-//                    'materials.name',
-//                    'material_categories.name as category_name',
-//                    'material_categories.percent as category_percent',
-//                    // Берем из прихода (с делением на qty) или фоллбечим на price_per_unit из справочника
-//                    DB::raw('COALESCE(
-//        (SELECT CASE
-//            WHEN obi.qty > 0 THEN obi.price_per_unit / obi.qty
-//            ELSE obi.price_per_unit
-//         END
-//         FROM opening_balance_items obi
-//         JOIN opening_balances ob ON obi.opening_balance_id = ob.id
-//         WHERE obi.material_id = materials.id
-//         ORDER BY ob.doc_date DESC, obi.id DESC LIMIT 1),
-//        materials.price_per_unit,
-//        0
-//    ) as price'),
-//                    // Флаг: 1, если реальных остатков/приходов нет, и 0 если есть
-//                    DB::raw('CASE WHEN (
-//        SELECT obi.id FROM opening_balance_items obi
-//        WHERE obi.material_id = materials.id
-//        LIMIT 1
-//    ) IS NULL THEN 1 ELSE 0 END as is_from_directory'),
-//                )
-//                ->leftJoin('material_categories', 'materials.category_id', '=', 'material_categories.id')
-//                ->whereRaw('LOWER(materials.name) LIKE ?', ['%' . mb_strtolower($name) . '%'])
-//                ->groupBy('materials.name', 'material_categories.percent', 'materials.id', 'materials.price_per_unit', 'material_categories.name')
-//                ->get();
-
             $resData = DB::table('materials')
                 ->select(
                     DB::raw('MIN(materials.id) as id'),
