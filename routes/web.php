@@ -43,6 +43,7 @@ use App\Http\Controllers\ProfessionalCertificateController;
 use App\Http\Controllers\ProfessionalDocumentController;
 use App\Http\Controllers\ClinicInvitationController;
 use App\Http\Controllers\ProfessionalInvitationController;
+use App\Http\Controllers\Reports\StoreBalanceController;
 
 use Inertia\Inertia;
 
@@ -255,6 +256,20 @@ Route::middleware('auth')->group(function () {
     Route::get('/test/conversations', [CabinetController::class, 'getConversations'])->name('test.conversations');
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+
+    Route::prefix('reports')
+        ->name('reports.')
+        ->middleware('clinic_context')
+        ->group(function () {
+            Route::prefix('store')
+                ->name('store.')
+                ->group(function () {
+                    Route::get(
+                        '/balances',
+                        [StoreBalanceController::class, 'index']
+                    )->name('balances');
+                });
+        });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
