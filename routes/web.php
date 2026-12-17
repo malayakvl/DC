@@ -43,6 +43,7 @@ use App\Http\Controllers\ProfessionalCertificateController;
 use App\Http\Controllers\ProfessionalDocumentController;
 use App\Http\Controllers\ClinicInvitationController;
 use App\Http\Controllers\ProfessionalInvitationController;
+use App\Http\Controllers\Reports\StoreBalanceController;
 
 use Inertia\Inertia;
 
@@ -84,6 +85,17 @@ Route::get(
     ->name('invitations.open');
 
 Route::middleware(['auth', 'verified'])->group(function () {
+    Route::get('/view-professional-profile/{id}', [
+        ProfessionalProfileController::class,
+        'view',
+    ])->name('professional-profile.view');
+
+
+    Route::get('/professional-profile', [
+        ProfessionalProfileController::class,
+        'index',
+    ])->name('professional-profile.index');
+
     Route::get('/professional-profile', [
         ProfessionalProfileController::class,
         'index',
@@ -245,6 +257,20 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
 
+    Route::prefix('reports')
+        ->name('reports.')
+        ->middleware('clinic_context')
+        ->group(function () {
+            Route::prefix('store')
+                ->name('store.')
+                ->group(function () {
+                    Route::get(
+                        '/balances',
+                        [StoreBalanceController::class, 'index']
+                    )->name('balances');
+                });
+        });
+
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::post('/profile/update', [ProfileController::class, 'update'])->name('profile.update');
@@ -297,7 +323,6 @@ Route::middleware('auth')->group(function () {
     Route::post('/patient/{id}/visits/quick-book', [PatientController::class, 'storeQuickVisit'])
         ->name('patient.visits.quickBook');
     Route::get('/patient/cliniccard/{id}', [PatientController::class, 'cliniccard'])->name('patient.cliniccard');
-    Route::post('/patient/update-act', [PatientController::class, 'updateAct'])->name('patient.updateAct');
     Route::get('/patient/finances/{id}', [PatientController::class, 'view'])->name('patient.finances');
     Route::post('/patient/finances', [PatientController::class, 'view'])->name('patient.');
     Route::post('/patient/finances/{id}', [PatientController::class, 'view'])->name('patient.viewFinances');
@@ -418,7 +443,12 @@ Route::middleware('auth')->group(function () {
     Route::get('/invoice-incoming/view/{id}', [IncomingInvoiceController::class, 'view'])->name('invoice.incoming.view');
     Route::post('/invoice-incoming/update', [IncomingInvoiceController::class, 'update'])->name('invoice.incoming.updated');
     Route::post('/invoice-incoming/payment', [IncomingInvoiceController::class, 'payment'])->name('invoice.incoming.payment');
-
+    Route::delete(
+        '/invoice-incoming/{id}',
+        [IncomingInvoiceController::class, 'destroy']
+    )
+        ->whereNumber('id')
+        ->name('invoice.incoming.destroy');
 
     Route::get('/opening-balance', [OpeningBalanceController::class, 'index'])->name('opening-balance.index');
     Route::get('/opening-balance/create', [OpeningBalanceController::class, 'create'])->name('opening-balance.create');

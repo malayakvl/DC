@@ -62,6 +62,12 @@ const lngServiceCategories = {
     'base.price': 'Базова ціна / послуги',
     duration: 'Тривалість',
     min: 'хв',
+    tbl_code: 'Код',
+    tbl_name: 'Назва послуги',
+    tbl_duration: 'Тривалість',
+    tbl_price: 'Ціна',
+    tbl_actions: 'Дії',
+    btn_endit: 'Редагувати',
   },
 };
 export default lngServiceCategories;

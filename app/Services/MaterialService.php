@@ -9,6 +9,88 @@ use Illuminate\Validation\ValidationException;
 
 class MaterialService
 {
+    private function initializeKitComponentPrices(Material $kit): void
+    {
+        DB::update(
+            <<<'SQL'
+        WITH components AS (
+            SELECT
+                m.id,
+                m.weight,
+                m.price,
+                m.is_instrument,
+                m.weightunit_id,
+                ki.quantity,
+                COALESCE(m.percent, mc.percent, 0)::numeric AS markup
+            FROM material_kit_items ki
+            JOIN materials m
+                ON m.id = ki.material_id
+            LEFT JOIN material_categories mc
+                ON mc.id = m.category_id
+            WHERE ki.kit_id = ?
+        ),
+        summary AS (
+            SELECT
+                SUM(quantity) AS total_quantity,
+                COUNT(DISTINCT weightunit_id) AS unit_count,
+                COUNT(DISTINCT is_instrument) AS type_count,
+                BOOL_AND(
+                    weightunit_id IS NOT NULL
+                    AND weight IS NOT NULL
+                    AND weight > 0
+                    AND quantity > 0
+                ) AS valid
+            FROM components
+        ),
+        calculated AS (
+            SELECT
+                c.id,
+                c.markup,
+                c.weight,
+                ROUND(
+                    CAST(? AS numeric)
+                    / NULLIF(s.total_quantity, 0)
+                    * c.weight,
+                    2
+                ) AS new_price
+            FROM components c
+            CROSS JOIN summary s
+            WHERE s.unit_count = 1
+              AND s.type_count = 1
+              AND s.valid
+              AND COALESCE(c.price, 0) = 0
+        ),
+        priced AS (
+            SELECT
+                id,
+                weight,
+                new_price,
+                ROUND(
+                    new_price * (1 + markup / 100),
+                    2
+                ) AS new_retail_price
+            FROM calculated
+        )
+        UPDATE materials m
+        SET
+            price = p.new_price,
+            retail_price = p.new_retail_price,
+            price_per_unit = ROUND(
+                p.new_retail_price / NULLIF(p.weight, 0),
+                8
+            ),
+            updated_at = NOW()
+        FROM priced p
+        WHERE m.id = p.id
+          AND COALESCE(m.price, 0) = 0
+        SQL,
+            [
+                $kit->id,
+                $kit->price,
+            ]
+        );
+    }
+
     /** Call within the current clinic schema. No stock movements are created. */
     public function save(array $data): Material
     {
@@ -85,6 +167,10 @@ class MaterialService
                      'created_at' => now(), 'updated_at' => now()],
                 ], ['kit_id', 'material_id'], ['quantity', 'updated_at']);
             }
+            if ($kit) {
+                $this->initializeKitComponentPrices($material);
+            }
+
             return $material->refresh();
         });
     }

@@ -1,15 +1,20 @@
 .input-text {
-    min-height: 40px;
+    min-height: 36px;
+    height: 36px;
     @apply  w-full py-2 px-3 text-[14px];
     background: transparent;
     color: #0F172A;
     border: 1px solid #D8DEE8;
     margin-bottom: 0.5rem;
-    border-radius: 10px !important;
+    border-radius: 8px !important;
 }
 .input-text:focus {
     border-color: #17A2A6;
     box-shadow: 0 0 0 4px rgba(23,162,166,.12);
+}
+select {
+    min-height: 38px;
+    height: 38px;
 }
 .input-calendar {
     min-height: 40px;
@@ -247,8 +252,8 @@ table td {
 }
 
 .color-palette {
-    background-image: url(../../images/action-icons/color-palette.svg);
-    background-repeat: no-repeat;
+    //background-image: url(../../images/action-icons/color-palette.svg);
+    //background-repeat: no-repeat;
     width: 17px;
     height: 16px;
     position: absolute;
@@ -690,7 +695,7 @@ label.float-label {
     grid-template-columns: repeat(16, minmax(0, 1fr));
 }
 .treatment-etap-win {
-    ax-height: 550px;
+    max-height: 550px;
     height: 550px;
     overflow-y: scroll;
 }
@@ -706,4 +711,10 @@ label.float-label {
     justify-content: center;
     width: 100%;
     text-align: center;
+}
+.act-comp-block {
+    border: solid 1px #d7dfdd;
+    border-radius: 8px;
+    font-size: 13px;
+    padding: 12px;
 }

@@ -13,11 +13,9 @@ const lngAct = {
   'uk.act': {
     'title.create': 'Новий акт',
     'title.list': 'Акти виконаних робіт',
-    'outgoing.title.list': 'Накладні видаткові',
-    'incoming.title.list': 'Накладні прибуткові',
     'change.title.list': 'Накладні переміщення',
-    'title.edit': 'Редагувати накладну',
-    'title.view': 'Переглянути накладну',
+    'title.edit': 'Редагувати акт',
+    'title.view': 'Переглянути акт',
     'title.components': 'Компоненти',
     'title.total': 'Загалом',
     'title.description':

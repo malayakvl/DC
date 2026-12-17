@@ -76,6 +76,20 @@ export default function Form({
         />
       </div>
       {/* Верхня навігація та хлібні крихти */}
+      <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 p-4 mb-4">
+        <div className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
+
+        <div className="space-y-1">
+          <div className="text-sm font-semibold text-blue-800">Особливості розрахунку вартості</div>
+
+          <p className="text-sm leading-relaxed text-blue-700">
+            Калькуляція послуги формується на основі довідкових цін матеріалів. При оформленні акта
+            вартість матеріалів розраховується за фактичними закупівельними цінами складських партій
+            з урахуванням встановленої націнки. Остаточна вартість послуги може відрізнятися від
+            розрахункової.
+          </p>
+        </div>
+      </div>
 
       {/* Основна форма */}
       <form onSubmit={submit} className="flex flex-col gap-6">

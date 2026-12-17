@@ -1,6 +1,6 @@
 import { useDispatch, useSelector } from 'react-redux';
-import * as S from '../../../Redux/Formula/selectors';
-import * as A from '../../../Redux/Formula';
+import * as S from '@/Redux/Formula/selectors';
+import * as A from '@/Redux/Formula';
 import type { Jaw, Side, Metric, Measurement, Diagnosis, Surface } from './types';
 import { measurement } from './perio.helpers';
 export function usePerioData() {

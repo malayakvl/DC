@@ -1,0 +1,143 @@
+# PostgreSQL — клонирование базы для тестирования
+
+## 1. Подключение к PostgreSQL через терминал
+
+```bash
+psql -h 127.0.0.1 -p 5432 -U viktoriakorogod -d postgres
+```
+
+Подключаемся к служебной базе `postgres`, а не к базе, которую собираемся копировать.
+
+## 2. Проверка исходной базы
+
+```sql
+SELECT
+    datname,
+    pg_size_pretty(pg_database_size(datname)) AS size,
+    pg_get_userbyid(datdba) AS owner
+FROM pg_database
+WHERE datname = 'dental_laravel';
+```
+
+## 3. Проверка активных подключений
+
+```sql
+SELECT
+    pid,
+    usename,
+    application_name,
+    state
+FROM pg_stat_activity
+WHERE datname = 'dental_laravel';
+```
+
+Остановить Laravel, Tinker, очереди и отключить Postico от исходной базы.
+
+Повторить запрос. Результат должен быть `(0 rows)`.
+
+## 4. Клонирование базы
+
+```sql
+CREATE DATABASE dentalcare_test
+WITH TEMPLATE dental_laravel
+OWNER viktoriakorogod;
+```
+
+Успешный результат: `CREATE DATABASE`.
+
+Копируются схемы, таблицы, данные, функции, триггеры, индексы, ограничения, представления и последовательности.
+
+Исходная база не изменяется.
+
+## 5. Проверка результата
+
+```sql
+SELECT
+    datname,
+    pg_size_pretty(pg_database_size(datname)) AS size,
+    pg_get_userbyid(datdba) AS owner
+FROM pg_database
+WHERE datname IN ('dental_laravel', 'dentalcare_test')
+ORDER BY datname;
+```
+
+## 6. Подключение через Postico
+
+Создать подключение к новой базе:
+
+- Host: 127.0.0.1
+- Port: 5432
+- User: viktoriakorogod
+- Database: dentalcare_test
+
+Проверить подключение:
+
+```sql
+SELECT current_database();
+```
+
+## 7. Настройка Laravel
+
+Создать копию файла окружения:
+
+```bash
+cp .env .env.testing
+```
+
+Если `.env.testing` уже существует, не перезаписывать его.
+
+Изменить настройки в `.env.testing`:
+
+```dotenv
+APP_ENV=testing
+APP_DEBUG=true
+
+DB_CONNECTION=pgsql
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=dentalcare_test
+
+SESSION_DRIVER=array
+CACHE_STORE=array
+QUEUE_CONNECTION=sync
+MAIL_MAILER=array
+```
+
+Логин и пароль оставить как в основном `.env`.
+
+Проверить, что `phpunit.xml` не переопределяет подключение к базе.
+
+## 8. Проверка Laravel
+
+```bash
+php artisan config:clear
+php artisan tinker --env=testing
+```
+
+В Tinker:
+
+```php
+app()->environment();
+DB::selectOne('SELECT current_database() AS db');
+```
+
+Ожидаемый результат:
+
+- Environment: testing
+- Database: dentalcare_test
+
+## Правила безопасности
+
+- Никогда не запускать интеграционные тесты на основной базе.
+- Не изменять основной `.env` ради тестирования.
+- Не добавлять `.env.testing` с паролями в Git.
+- Не публиковать копии базы с персональными данными пациентов.
+- Перед тестированием проверять фактическое подключение.
+- Не использовать RefreshDatabase на основной базе.
+- Клон является снимком базы на момент создания и не синхронизируется с оригиналом.
+
+Дата первой успешной настройки: 15.12.2026.
+
+
+Запуск теста
+php artisan test --filter=ActPostingTest

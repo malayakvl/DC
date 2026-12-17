@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import axios from 'axios';
 import { X, MailPlus, Mail, Send, Loader2, Info } from 'lucide-react';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import lngCustomer from '../../../Lang/Customer/translation';
+import { useSelector } from 'react-redux';
 
 interface Props {
   onClose: () => void;
@@ -12,6 +16,11 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
   const [message, setMessage] = useState('');
   const [processing, setProcessing] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({
+    messages: lngCustomer,
+    locale: appLang,
+  });
 
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
@@ -128,10 +137,12 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
 
             <div>
               <div id="invitation-modal-title" className="text-lg font-semibold text-slate-800">
-                Запросити співробітника
+                {msg.get('customer.invite_customer')}
               </div>
 
-              <div className="mt-1 text-xs text-slate-500">Запрошення до співпраці з клінікою</div>
+              <div className="mt-1 text-xs text-slate-500">
+                {msg.get('customer.invite_title_modal')}
+              </div>
             </div>
           </div>
 
@@ -156,7 +167,7 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
                 className="mb-2 block text-sm
                            font-medium text-slate-700"
               >
-                Електронна пошта
+                {msg.get('customer.invite_modal_email')}
                 <span className="ml-1 text-red-500">*</span>
               </label>
 
@@ -194,7 +205,7 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
                 className="mb-2 block text-sm
                            font-medium text-slate-700"
               >
-                Персональне повідомлення
+                {msg.get('customer.invite_modal_text')}
               </label>
 
               <textarea
@@ -204,7 +215,7 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
                 disabled={processing}
                 value={message}
                 onChange={(event) => setMessage(event.target.value)}
-                placeholder="Запрошуємо Вас до нашої команди..."
+                placeholder={msg.get('customer.invite_modal_text_tips')}
                 className={`${inputClass} resize-y`}
               />
 
@@ -212,7 +223,7 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
                 className="mt-1 flex justify-between
                               text-xs text-slate-400"
               >
-                <span>Необов'язкове поле</span>
+                <span>{msg.get('customer.modal_not_required')}</span>
                 <span>{message.length} / 2000</span>
               </div>
 
@@ -226,19 +237,15 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
                             bg-teal-50/60 p-4"
             >
               <Info size={18} className="mt-0.5 shrink-0 text-teal-600" />
-
               <div
                 className="space-y-2 text-xs
                               leading-relaxed text-slate-600"
               >
-                <div className="font-semibold text-teal-700">Як працює запрошення?</div>
-
-                <div>Співробітник отримає лист із посиланням, яке буде дійсне протягом 7 днів.</div>
-
-                <div>
-                  Призначення до філії, роль та робочі права налаштовуються після прийняття
-                  запрошення.
+                <div className="font-semibold text-teal-700">
+                  {msg.get('customer.modal_how_tip_text')}
                 </div>
+                <div>{msg.get('customer. modal_how_tip_text1')}</div>
+                <div>{msg.get('customer.modal_how_tip_text2')}</div>
               </div>
             </div>
 
@@ -267,7 +274,7 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
                          px-5 py-2.5 text-sm font-medium
                          text-slate-600 hover:bg-slate-50"
             >
-              Скасувати
+              {msg.get('customer.action_cancel')}
             </button>
 
             <button
@@ -283,7 +290,9 @@ export default function ClinicInvitationModal({ onClose, onSuccess }: Props) {
             >
               {processing ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
 
-              {processing ? 'Надсилання...' : 'Надіслати запрошення'}
+              {processing
+                ? msg.get('customer.action_sending')
+                : msg.get('customer.action_send_invite')}
             </button>
           </div>
         </form>

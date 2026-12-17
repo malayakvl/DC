@@ -2,11 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\MaterialCategoryUpdateRequest;
 use App\Http\Requests\PricingUpdateRequest;
-use App\Models\Clinic;
 use App\Models\ClinicFilial;
-use App\Models\InvoiceItems;
 use App\Models\Pricing;
 use App\Models\PricingItems;
 use App\Models\PriceCategory;
@@ -15,8 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
-use Inertia\Response;
-use Illuminate\Support\Facades\Storage;
 use App\Services\AuditLogService;
 use App\Services\ClinicSchemaService;
 
@@ -117,32 +112,106 @@ class ServiceController extends Controller
     /**
      * Show the form for editing the specified resource.
      */
-    public function edit(Request $request, $id) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            if ($request->user()->can('service-edit')) {
-                $clinicData = $request->user()->clinicByFilial($clinicId);
-                $categories = PriceCategory::get();
-                $arrCat = array();
-                $tree = $this->generateCategories($categories, $arrCat, 0);
-                $unitData = Unit::all();
-                $formData = Pricing::find($request->id);
-                $formRow = DB::table('pricing_items')
-                    ->select('pricing_items.*', 'materials.name AS product', "materials.id AS product_id")
-                    ->leftJoin('materials', 'materials.id', '=', 'pricing_items.material_id')
-                    ->where('pricing_id', $request->id)->get();
-//                dd($formRow);exit;
-                return Inertia::render('Service/Edit', [
-                    'clinicData' => $clinicData,
-                    'categoryData' => $tree,
-                    'unitData' => $unitData,
-                    'formData' => $formData,
-                    'formRowData' => $formRow
-                ]);
-            } else {
+    public function edit(Request $request, $id)
+    {
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request, $id) {
 
+                if ($request->user()->can('service-edit')) {
+
+                    $clinicData = $request->user()
+                        ->clinicByFilial($clinicId);
+
+                    $categories = PriceCategory::get();
+                    $arrCat = array();
+
+                    $tree = $this->generateCategories(
+                        $categories,
+                        $arrCat,
+                        0
+                    );
+
+                    $unitData = Unit::all();
+
+                    $formData = Pricing::findOrFail($id);
+
+                    $formRow = DB::table('pricing_items as pi')
+                        ->leftJoin(
+                            'materials as m',
+                            'm.id',
+                            '=',
+                            'pi.material_id'
+                        )
+                        ->leftJoin(
+                            'producers as p',
+                            'p.id',
+                            '=',
+                            'm.producer_id'
+                        )
+                        ->leftJoin(
+                            'material_categories as mc',
+                            'mc.id',
+                            '=',
+                            'm.category_id'
+                        )
+                        ->leftJoin(
+                            'units as u',
+                            'u.id',
+                            '=',
+                            'm.weightunit_id'
+                        )
+                        ->select(
+                            'pi.*',
+                            'm.name as product',
+                            'm.id as product_id',
+                            'm.articul',
+                            'm.is_instrument',
+                            'm.expected_uses',
+                            'm.weightunit_id',
+                            'm.is_kit',
+                            'p.name as producer_name',
+                            'mc.name as category_name',
+                            'u.name as unit_name',
+
+                            DB::raw('
+                            EXISTS (
+                                SELECT 1
+                                FROM material_kit_items ki
+                                WHERE ki.material_id = m.id
+                            ) AS is_kit_component
+                        '),
+
+                            DB::raw("
+                            (
+                                SELECT STRING_AGG(
+                                    DISTINCT k.articul,
+                                    ', ' ORDER BY k.articul
+                                )
+                                FROM material_kit_items ki
+                                JOIN materials k
+                                    ON k.id = ki.kit_id
+                                WHERE ki.material_id = m.id
+                            ) AS kit_articuls
+                        ")
+                        )
+                        ->where('pi.pricing_id', $id)
+                        ->orderBy('pi.id')
+                        ->get();
+
+                    return Inertia::render('Service/Edit', [
+                        'clinicData' => $clinicData,
+                        'categoryData' => $tree,
+                        'unitData' => $unitData,
+                        'formData' => $formData,
+                        'formRowData' => $formRow
+                    ]);
+
+                } else {
+
+                }
             }
-        });
-        
+        );
     }
 
     public function updateServiceCategory(Request $request) {
@@ -305,127 +374,194 @@ class ServiceController extends Controller
         });
     }
 
-
-
     public function update(PricingUpdateRequest $request)
     {
-        return $this->withClinicSchema($request, function ($clinicId) use ($request) {
-
-            try {
-                \Log::info('=== PRICING UPDATE START ===');
-                \Log::info('Request data:', $request->all());
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($request) {
 
                 if (!$request->user()->can('service-edit')) {
                     abort(403, 'Немає прав service-edit');
                 }
 
-                DB::beginTransaction();
+                $data = $request->validated();
 
-                if ($request->id) {
-                    $pricing = Pricing::find($request->id);
-                    if (!$pricing) {
-                        throw new \Exception('Pricing not found with id: ' . $request->id);
-                    }
-                    DB::table('pricing_items')->where('pricing_id', $pricing->id)->delete();
-                } else {
-                    $pricing = new Pricing();
-                }
+                DB::transaction(function () use ($data) {
 
-                $pricing->name = $request->name;
-                $pricing->category_id = $request->category_id;
-                $pricing->price = $request->price;
-                $pricing->duration = $request->duration;
-                $pricing->save();
+                    // Перевіряємо категорію послуги.
+                    PriceCategory::query()
+                        ->findOrFail($data['category_id']);
 
-                \Log::info('Pricing saved, id = ' . $pricing->id);
-                $total = 0;
-
-                foreach ($request->rows as $index => $row) {
-                    \Log::info("Row {$index}:", $row);
-
-                    if (empty($row['product_id'])) {
-                        continue;
+                    // Створення або редагування послуги.
+                    if (!empty($data['id'])) {
+                        $pricing = Pricing::query()
+                            ->lockForUpdate()
+                            ->findOrFail($data['id']);
+                    } else {
+                        $pricing = new Pricing();
                     }
 
-                    $item = new PricingItems();
-                    $item->pricing_id = $pricing->id;
-                    $item->material_id = $row['product_id'];
-                    $item->unit_id = $row['unit_id'] ?? null;
-                    $item->quantity = str_replace(',', '.', $row['quantity'] ?? 0);
-                    $item->price = $row['price'];
-                    $item->total = $row['total'];
-                    $item->mark_up = $row['mark_up'];
-                    $total += $row['total'];
-                    $item->save();
-                }
+                    $pricing->name = $data['name'];
+                    $pricing->category_id = $data['category_id'];
+                    $pricing->price = $data['price'];
+                    $pricing->duration = $data['duration'];
+                    $pricing->save();
 
-                $pricing->total_price = $total; // Проверь название колонки в БД, если у тебя просто total, то меняй на $pricing->total = $total;
-                $pricing->save();
+                    // Отримуємо всі матеріали одним запитом.
+                    $materialIds = collect($data['rows'])
+                        ->pluck('product_id')
+                        ->unique()
+                        ->values();
 
-                DB::commit();
-                \Log::info('=== PRICING UPDATE SUCCESS ===');
+                    $materials = DB::table('materials')
+                        ->whereIn('id', $materialIds)
+                        ->get()
+                        ->keyBy('id');
+
+                    $items = [];
+
+                    foreach ($data['rows'] as $index => $row) {
+
+                        $material = $materials->get(
+                            $row['product_id']
+                        );
+
+                        $field = "rows.{$index}";
+
+                        if (!$material) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "{$field}.product_id" =>
+                                    'Матеріал не знайдено.',
+                            ]);
+                        }
+
+                        if ($material->is_kit) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "{$field}.product_id" =>
+                                    'Оберіть складову комплекту.',
+                            ]);
+                        }
+
+                        if (
+                            !$material->weightunit_id ||
+                            (int) $row['unit_id'] !==
+                            (int) $material->weightunit_id
+                        ) {
+                            throw \Illuminate\Validation\ValidationException::withMessages([
+                                "{$field}.unit_id" =>
+                                    'Некоректна одиниця витрати.',
+                            ]);
+                        }
+
+                        if ($material->is_instrument) {
+
+                            if ($material->expected_uses <= 0) {
+                                throw \Illuminate\Validation\ValidationException::withMessages([
+                                    "{$field}.product_id" =>
+                                        'Не визначено ресурс інструмента.',
+                                ]);
+                            }
+
+                            $quantityCheck = DB::selectOne(
+                                'SELECT CASE
+                                WHEN CAST(? AS numeric) =
+                                     TRUNC(CAST(? AS numeric))
+                                THEN 1 ELSE 0
+                            END AS valid',
+                                [
+                                    $row['quantity'],
+                                    $row['quantity'],
+                                ]
+                            );
+
+                            if (!(int) $quantityCheck->valid) {
+                                throw \Illuminate\Validation\ValidationException::withMessages([
+                                    "{$field}.quantity" =>
+                                        'Кількість використань має бути цілим числом.',
+                                ]);
+                            }
+                        }
+
+                        // Точний розрахунок вартості.
+                        $calculated = DB::selectOne(
+                            '
+                        WITH calculation AS (
+                            SELECT ROUND(
+                                CAST(? AS numeric) *
+                                (
+                                    1 +
+                                    CAST(? AS numeric) / 100
+                                ),
+                                8
+                            ) AS price
+                        )
+                        SELECT
+                            price,
+                            ROUND(
+                                price * CAST(? AS numeric),
+                                2
+                            ) AS total
+                        FROM calculation
+                        ',
+                            [
+                                $row['base_price'],
+                                $row['mark_up'],
+                                $row['quantity'],
+                            ]
+                        );
+
+                        $items[] = [
+                            'pricing_id' => $pricing->id,
+                            'material_id' => $material->id,
+                            'unit_id' => $material->weightunit_id,
+                            'quantity' => $row['quantity'],
+                            'base_price' => $row['base_price'],
+                            'mark_up' => $row['mark_up'],
+                            'price' => $calculated->price,
+                            'total' => $calculated->total,
+                            'created_at' => now(),
+                            'updated_at' => now(),
+                        ];
+                    }
+
+                    // Замінюємо калькуляцію після перевірки
+                    // всіх її складових.
+                    DB::table('pricing_items')
+                        ->where('pricing_id', $pricing->id)
+                        ->delete();
+
+                    if (!empty($items)) {
+                        DB::table('pricing_items')->insert($items);
+                    }
+
+                    // Підсумок вартості матеріалів.
+                    $result = DB::selectOne(
+                        '
+                    SELECT COALESCE(SUM(total), 0) AS total
+                    FROM pricing_items
+                    WHERE pricing_id = ?
+                    ',
+                        [$pricing->id]
+                    );
+
+                    $pricing->total_price = $result->total;
+                    $pricing->save();
+                });
 
                 return Redirect::route('service.index');
-
-            } catch (\Throwable $e) {
-                DB::rollBack();
-
-                \Log::error('PRICING UPDATE ERROR: ' . $e->getMessage());
-                \Log::error($e->getTraceAsString());
-
-                // Тимчасово повертаємо текст помилки прямо в браузер
-                return response('<h1>Помилка</h1><pre>' . $e->getMessage() . "\n\n" . $e->getTraceAsString() . '</pre>', 500);
             }
-        });
+        );
     }
+
+
+
+
 
 
     /**
      * Update the specified resource in storage.
      */
-    public function updateOld(PricingUpdateRequest $request) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
 
-            if ($request->user()->can('service-edit')) {
-                if ($request->id) {
-                    $pricing = Pricing::find($request->id);
-                    DB::table('pricing_items')->where('pricing_id', $request->id)->delete();
-                }
-                else {
-                    $pricing = new Pricing();
-                }
-                $pricing->fill($request->validated());
-                $pricing->category_id = $request->category_id;
-                $pricing->price = $request->price;
-                $pricing->save();
-                $pricingId = $pricing->id;
-
-                $total = 0;
-                dd($request);exit;
-                foreach ($request->rows as $row) {
-                    if ($row["product_id"]) {
-                        $pricingItem = new PricingItems();
-                        $pricingItem->pricing_id = $pricingId;
-                        $pricingItem->unit_id = $row["unit_id"];
-                        $pricingItem->material_id = $row["product_id"];
-                        $pricingItem->quantity = $row["quantity"];
-                        $pricingItem->price = $row["price"];
-                        $pricingItem->total = $row["total"];
-                        $pricingItem->mark_up = $row["mark_up"];
-                        $pricingItem->base_price = $row["base_price"] || 0;
-                        $total += $row["total"];
-                        $pricingItem->save();
-                    }
-
-                }
-                $pricing->total_price = $total + $request->price;
-                dd($pricing->total_price);
-                $pricing->save();
-
-                return Redirect::route('service.index');
-            }
-        });
-    }
 
     /**
      * Remove the specified resource from storage.

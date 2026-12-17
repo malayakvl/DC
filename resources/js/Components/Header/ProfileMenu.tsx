@@ -16,6 +16,7 @@ import {
   IconLogout,
   IconIdBadge2,
 } from '@tabler/icons-react';
+import { UserRoundIcon } from 'lucide-react';
 
 interface ProfileMenuProps {
   professional?: boolean;
@@ -87,9 +88,9 @@ export default function ProfileMenu({ professional = false, avatarUrl = null }: 
       />
     ) : (
       <span
-        className={`${size} inline-flex items-center justify-center rounded-full bg-teal-50 text-teal-700 text-sm font-semibold`}
+        className={`initials`}
       >
-        {initials || <IconUser className="w-4 h-4" />}
+        {initials || <UserRoundIcon className="w-4 h-4" />}
       </span>
     );
 
@@ -110,17 +111,15 @@ export default function ProfileMenu({ professional = false, avatarUrl = null }: 
                         <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
                       </div>
                       <div className="text-left leading-tight mr-2 hidden sm:block">
-                        <div className="flex items-center gap-2">
+                        <div
+                          className={`flex items-center gap-2 ${professional ? 'mt-[-10px]' : ''}`}
+                        >
                           <span className="user-profile-name">{fioResult}</span>
                           {renderRoleBadge()}
                         </div>
                         <small className="user-profile-role">
                           {professional ? (
-                            appLang === 'en' ? (
-                              'Personal cabinet'
-                            ) : (
-                              'Особистий кабінет'
-                            )
+                            lng.get('menu.personal_cabinet')
                           ) : auth.role?.length > 0 ? (
                             <>
                               <span className="header-filial-name">{user?.current_filial}</span>

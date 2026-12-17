@@ -89,7 +89,34 @@ export default function NavInvoices() {
                   </Link>
                 </MenuItem>
               )}
-
+              {permissions['act-all'] && (
+                <MenuItem>
+                  <Link
+                    href={'/acts'}
+                    className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
+                  >
+                    <div
+                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
+                        url.startsWith('/acts')
+                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
+                          : 'bg-slate-100 text-black'
+                      }`}
+                    >
+                      <FileCheck className="w-5 h-5" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between">
+                        <p className="text-sm font-semibold text-slate-800 group-hover:text-teal-900">
+                          {lng.get('menu.acts')}
+                        </p>
+                      </div>
+                      <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
+                        {lng.get('menu.tipStore.acts')}
+                      </p>
+                    </div>
+                  </Link>
+                </MenuItem>
+              )}
               {permissions['invoice-incoming-all'] && (
                 <MenuItem>
                   <Link
@@ -169,34 +196,6 @@ export default function NavInvoices() {
                       </div>
                       <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
                         {lng.get('menu.tipStore.invoice_change')}
-                      </p>
-                    </div>
-                  </Link>
-                </MenuItem>
-              )}
-              {permissions['act-all'] && (
-                <MenuItem>
-                  <Link
-                    href={'/acts'}
-                    className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
-                  >
-                    <div
-                      className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
-                        url.startsWith('/acts')
-                          ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
-                          : 'bg-slate-100 text-black'
-                      }`}
-                    >
-                      <FileCheck className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-semibold text-slate-800 group-hover:text-teal-900">
-                          {lng.get('menu.acts')}
-                        </p>
-                      </div>
-                      <p className="text-xs text-slate-500 line-clamp-1 mt-0.5">
-                        {lng.get('menu.tipStore.acts')}
                       </p>
                     </div>
                   </Link>
