@@ -54,11 +54,11 @@
         //background-size: 100px 50px;
 
     }
-    .formula-tab {
-        background: white url('../../images/patients/formula.svg');
-        background-size: contain;
-        background-repeat: no-repeat;
-    }
+    //.formula-tab {
+    //    background: white url('../../images/patients/formula.svg');
+    //    background-size: contain;
+    //    background-repeat: no-repeat;
+    //}
 }
 .stage-tabs .active {
     .icon {
@@ -136,18 +136,18 @@
 }
 
 .formula-tab {
-    background: white url('../../images/patients/formula.svg');
+    //background: white url('../../images/patients/formula.svg');
     background-size: contain;
     background-repeat: no-repeat;
     color: #fff;
 }
 .perio-tab {
-    background: white url('../../images/patients/perio.svg');
+    //background: white url('../../images/patients/perio.svg');
     background-size: contain;
     background-repeat: no-repeat;
 }
 .psr-tab {
-    background: white url('../../images/patients/psr.svg');
+    //background: white url('../../images/patients/psr.svg');
     background-size: contain;
     background-repeat: no-repeat;
 }

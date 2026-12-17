@@ -4,17 +4,12 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\PatientUpdateRequest;
 use App\Models\Clinic;
-use App\Models\ClinicFilial;
 use App\Models\Patient;
-use App\Models\ActDocument;
-use App\Models\Cabinet;
 use App\Models\PatientDocument;
 use App\Models\PriceCategory;
 use App\Models\Pricing;
 use App\Models\Scheduler;
-use App\Models\Size;
 use App\Models\User;
-use App\Models\Store;
 use App\Models\PatientTreatment;
 use App\Models\VisitScheduleStatus;
 use Illuminate\Http\Request;
@@ -22,8 +17,6 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redirect;
 use Inertia\Inertia;
 use Inertia\Response;
-use Illuminate\Support\Facades\Storage;
-use DateTime;
 use App\Services\AuditLogService;
 use App\Services\ClinicSchemaService;
 
@@ -771,32 +764,6 @@ class PatientController extends Controller
         return $arrCat;
     }
 
-
-    public function updateAct(Request $request) {
-        $clinicData = Clinic::where('user_id', '=', $request->user()->id)->first();
-        $schedule = Scheduler::find($request->schedule_id);
-
-        $doc = new ActDocument();
-        $date = new DateTime();
-        $doc->doc_number = date("dmyHis");
-        $doc->doc_date = $date->format('Y-m-d H:i:s');;
-        $doc->clinic_id = $clinicData->id;
-        $doc->filial_id = $request->session()->get('filial_id');
-        $doc->doctor_id = $schedule->doctor_id;
-        $doc->patient_id = $schedule->patient_id;
-        $doc->schedule_id = $schedule->id;
-        $doc->currency_id = $clinicData->currency->id;
-        $doc->services = json_encode($request->services);
-        $doc->discount = $request->discount;
-        $doc->total = $request->total;
-        $doc->total_with_discount = $request->total_with_discount;
-        $doc->save();
-
-        $schedule->services = json_encode($request->services);
-        $schedule->save();
-
-        return redirect()->route('patient.view', ['id' => $schedule->patient_id]);
-    }
 
     public function view(Request $request, $id, $scheduleId = '')
     {
