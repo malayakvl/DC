@@ -1,5 +1,8 @@
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
-
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import { useSelector } from 'react-redux';
+import lngReport from '@/Lang/Report/translation';
 import type { ReportPagination as Pagination } from '../Types';
 
 interface Props {
@@ -24,6 +27,11 @@ export default function ReportPagination({
   onPerPageChange,
   loading = false,
 }: Props) {
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({
+    messages: lngReport,
+    locale: appLang,
+  });
   const { current_page, per_page, total, last_page } = pagination;
 
   const from = total === 0 || current_page > last_page ? 0 : (current_page - 1) * per_page + 1;
@@ -46,16 +54,17 @@ export default function ReportPagination({
     >
       <div className="flex flex-wrap items-center gap-4">
         <div className="text-sm text-slate-500">
-          Показано{' '}
+          {msg.get('report.pagination_show')}{' '}
           <span className="font-medium text-slate-700">
             {from}–{to}
           </span>{' '}
-          із <span className="font-medium text-slate-700">{total}</span>
+          {msg.get('report.pagination_show_from')}{' '}
+          <span className="font-medium text-slate-700">{total}</span>
         </div>
 
         <div className="flex items-center gap-2">
           <label htmlFor="report-per-page" className="text-xs text-slate-400">
-            На сторінці
+            {msg.get('report.pagination_on_page')}
           </label>
 
           <select
@@ -85,7 +94,7 @@ export default function ReportPagination({
           className={buttonClass}
           disabled={loading || current_page <= 1}
           onClick={() => onPageChange(1)}
-          aria-label="Перша сторінка"
+          aria-label={msg.get('report.pagination_first_page')}
         >
           <ChevronsLeft className="w-4 h-4" />
         </button>
@@ -95,7 +104,7 @@ export default function ReportPagination({
           className={buttonClass}
           disabled={loading || current_page <= 1}
           onClick={() => onPageChange(Math.min(last_page, current_page - 1))}
-          aria-label="Попередня сторінка"
+          aria-label={msg.get('report.pagination_prev_page')}
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -130,7 +139,7 @@ export default function ReportPagination({
           className={buttonClass}
           disabled={loading || current_page >= last_page}
           onClick={() => onPageChange(current_page + 1)}
-          aria-label="Наступна сторінка"
+          aria-label={msg.get('report.pagination_next_page')}
         >
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -140,7 +149,7 @@ export default function ReportPagination({
           className={buttonClass}
           disabled={loading || current_page >= last_page}
           onClick={() => onPageChange(last_page)}
-          aria-label="Остання сторінка"
+          aria-label={msg.get('report.pagination_last_page')}
         >
           <ChevronsRight className="w-4 h-4" />
         </button>

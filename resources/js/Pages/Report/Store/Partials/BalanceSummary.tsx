@@ -1,5 +1,8 @@
 import { Wallet, Boxes, Layers, Wrench } from 'lucide-react';
-
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import { useSelector } from 'react-redux';
+import lngReport from '@/Lang/Report/translation';
 import type { BalanceSummary as Summary } from '../Types';
 
 interface Props {
@@ -18,36 +21,42 @@ const formatMoney = (value: number, currency: string) =>
   }).format(value);
 
 export default function BalanceSummary({ summary, currency = 'UAH' }: Props) {
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({
+    messages: lngReport,
+    locale: appLang,
+  });
+
   const cards = [
     {
       key: 'cost',
-      label: 'Вартість залишків',
+      label: msg.get('report.tab_cost'),
       value: formatMoney(summary.cost_total, currency),
-      description: 'Поточна собівартість',
+      description: msg.get('report.tab_cost_description'),
       icon: Wallet,
       iconClass: 'bg-teal-50 text-teal-600',
     },
     {
       key: 'materials',
-      label: 'Номенклатура',
+      label: msg.get('report.tab_materials'),
       value: formatNumber(summary.materials_count),
-      description: 'Позицій матеріалів',
+      description: msg.get('report.tab_materials_description'),
       icon: Boxes,
       iconClass: 'bg-blue-50 text-blue-600',
     },
     {
       key: 'batches',
-      label: 'Активні партії',
+      label: msg.get('report.tab_batch'),
       value: formatNumber(summary.batches_count),
-      description: 'Партій із залишками',
+      description: msg.get('report.tab_batch_description'),
       icon: Layers,
       iconClass: 'bg-violet-50 text-violet-600',
     },
     {
       key: 'instruments',
-      label: 'Інструменти',
+      label: msg.get('report.tab_instruments'),
       value: formatNumber(summary.instruments_count),
-      description: 'Позицій інструментів',
+      description: msg.get('report.tab_description'),
       icon: Wrench,
       iconClass: 'bg-amber-50 text-amber-600',
     },

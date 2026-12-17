@@ -1,5 +1,9 @@
 import { Link } from '@inertiajs/react';
 import { Boxes, Layers, ArrowLeftRight, Wrench, TrendingDown, TriangleAlert } from 'lucide-react';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import { useSelector } from 'react-redux';
+import lngReport from '@/Lang/Report/translation';
 
 export type StoreReportTab =
   'balances' | 'batches' | 'turnover' | 'resources' | 'losses' | 'alerts';
@@ -8,55 +12,61 @@ interface Props {
   activeTab: StoreReportTab;
 }
 
-const tabs = [
-  {
-    key: 'balances',
-    label: 'Залишки',
-    icon: Boxes,
-    href: '/reports/store/balances',
-    enabled: true,
-  },
-  {
-    key: 'batches',
-    label: 'Партії',
-    icon: Layers,
-    href: '/reports/store/batches',
-    enabled: false,
-  },
-  {
-    key: 'turnover',
-    label: 'Оборотна відомість',
-    icon: ArrowLeftRight,
-    href: '/reports/store/turnover',
-    enabled: false,
-  },
-  {
-    key: 'resources',
-    label: 'Ресурс інструментів',
-    icon: Wrench,
-    href: '/reports/store/resources',
-    enabled: false,
-  },
-  {
-    key: 'losses',
-    label: 'Втрати та списання',
-    icon: TrendingDown,
-    href: '/reports/store/losses',
-    enabled: false,
-  },
-  {
-    key: 'alerts',
-    label: 'Критичні залишки',
-    icon: TriangleAlert,
-    href: '/reports/store/alerts',
-    enabled: false,
-  },
-] as const;
-
 export default function StoreReportTabs({ activeTab }: Props) {
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({
+    messages: lngReport,
+    locale: appLang,
+  });
+
+  const tabs = [
+    {
+      key: 'balances',
+      label: msg.get('report.tab_balances'),
+      icon: Boxes,
+      href: '/reports/store/balances',
+      enabled: true,
+    },
+    {
+      key: 'batches',
+      label: msg.get('report.tab_batches'),
+      icon: Layers,
+      href: '/reports/store/batches',
+      enabled: false,
+    },
+    {
+      key: 'turnover',
+      label: msg.get('report.tab_turnover'),
+      icon: ArrowLeftRight,
+      href: '/reports/store/turnover',
+      enabled: false,
+    },
+    {
+      key: 'resources',
+      label: msg.get('report.tab_resources'),
+      icon: Wrench,
+      href: '/reports/store/resources',
+      enabled: false,
+    },
+    {
+      key: 'losses',
+      label: msg.get('report.tab_losses'),
+      icon: TrendingDown,
+      href: '/reports/store/losses',
+      enabled: false,
+    },
+    {
+      key: 'alerts',
+      label: msg.get('report.tab_alerts'),
+      icon: TriangleAlert,
+      href: '/reports/store/alerts',
+      enabled: false,
+    },
+  ] as const;
+
   return (
     <nav
-      aria-label="Складська аналітика"
+      aria-label={msg.get('report.title.balanse.report')}
       className="flex items-center gap-1 overflow-x-auto
                  border-b border-slate-200"
     >

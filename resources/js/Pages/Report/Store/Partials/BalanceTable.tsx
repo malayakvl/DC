@@ -1,5 +1,9 @@
 import { PackageOpen, Wrench, Box } from 'lucide-react';
 import type { BalanceRow } from '../Types';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import { useSelector } from 'react-redux';
+import lngReport from '@/Lang/Report/translation';
 
 interface Props {
   rows: BalanceRow[];
@@ -22,6 +26,12 @@ const tdClass = `
 `;
 
 export default function BalanceTable({ rows, currency = 'UAH' }: Props) {
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({
+    messages: lngReport,
+    locale: appLang,
+  });
+
   const formatMoney = (value: number) =>
     new Intl.NumberFormat('uk-UA', {
       style: 'currency',
@@ -39,19 +49,21 @@ export default function BalanceTable({ rows, currency = 'UAH' }: Props) {
         <table className="w-full text-left border-collapse">
           <thead className="bg-slate-50 border-b border-slate-200">
             <tr>
-              <th className={`${thClass} min-w-[280px]`}>Матеріал</th>
+              <th className={`${thClass} min-w-[280px]`}>{msg.get('report.tbl_head_material')}</th>
 
-              <th className={`${thClass} min-w-[180px]`}>Категорія</th>
+              <th className={`${thClass} min-w-[180px]`}>{msg.get('report.tbl_head_category')}</th>
 
-              <th className={`${thClass} text-right`}>Кількість</th>
+              <th className={`${thClass} text-right`}>{msg.get('report.tbl_head_qty')}</th>
 
-              <th className={`${thClass} text-right`}>Фактичний залишок</th>
+              <th className={`${thClass} text-right`}>{msg.get('report.tbl_head_fact_qty')}</th>
 
-              <th className={`${thClass} text-right`}>Залишок ресурсу</th>
+              <th className={`${thClass} text-right`}>
+                {msg.get('report.tbl_head_left_resources')}
+              </th>
 
-              <th className={`${thClass} text-center`}>Партії</th>
+              <th className={`${thClass} text-center`}>{msg.get('report.tbl_head_batches')}</th>
 
-              <th className={`${thClass} text-right`}>Собівартість</th>
+              <th className={`${thClass} text-right`}>{msg.get('report.tbl_head_price')}</th>
             </tr>
           </thead>
 
@@ -82,14 +94,16 @@ export default function BalanceTable({ rows, currency = 'UAH' }: Props) {
                         <div className="font-medium text-slate-900">{row.material_name}</div>
 
                         <div className="text-xs text-slate-400 mt-1">
-                          {row.is_instrument ? 'Інструмент' : 'Витратний матеріал'}
+                          {row.is_instrument
+                            ? msg.get('report.type_instrument')
+                            : msg.get('report.type_material')}
                         </div>
                       </div>
                     </div>
                   </td>
 
                   <td className={`${tdClass} text-slate-500`}>
-                    {row.category_name ?? 'Без категорії'}
+                    {row.category_name ?? msg.get('report.no_category')}
                   </td>
 
                   <td className={`${tdClass} text-right whitespace-nowrap`}>
@@ -156,10 +170,12 @@ export default function BalanceTable({ rows, currency = 'UAH' }: Props) {
                       <PackageOpen className="w-7 h-7" />
                     </div>
 
-                    <div className="font-medium text-slate-700">Матеріали не знайдено</div>
+                    <div className="font-medium text-slate-700">
+                      {msg.get('report.material_not_found')}
+                    </div>
 
                     <div className="text-sm text-slate-400 mt-1">
-                      Змініть параметри фільтрації або оберіть інший склад
+                      {msg.get('report.change_parameters')}
                     </div>
                   </div>
                 </td>

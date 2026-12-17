@@ -1,5 +1,8 @@
 import { Search, RotateCcw } from 'lucide-react';
-
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import { useSelector } from 'react-redux';
+import lngReport from '@/Lang/Report/translation';
 import type { BalanceFilters as Filters, StoreOption, CategoryOption } from '../Types';
 
 interface Props {
@@ -23,12 +26,6 @@ const labelClass = `
   block mb-1.5 text-xs font-medium text-slate-500
 `;
 
-const materialTypes = [
-  { label: 'Усі матеріали', value: null },
-  { label: 'Витратні', value: false },
-  { label: 'Інструменти', value: true },
-] as const;
-
 export default function BalanceFilters({
   stores,
   categories,
@@ -37,6 +34,18 @@ export default function BalanceFilters({
   onReset,
   loading = false,
 }: Props) {
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({
+    messages: lngReport,
+    locale: appLang,
+  });
+
+  const materialTypes = [
+    { label: msg.get('report.all_materials'), value: null },
+    { label: msg.get('report.title_materials'), value: false },
+    { label: msg.get('report.title_instruments'), value: true },
+  ] as const;
+
   return (
     <div
       className="bg-white rounded-2xl
@@ -49,7 +58,7 @@ export default function BalanceFilters({
       >
         <div>
           <label htmlFor="balance-store" className={labelClass}>
-            Склад
+            {msg.get('report.title_store')}
           </label>
 
           <select
@@ -63,7 +72,7 @@ export default function BalanceFilters({
               })
             }
           >
-            {stores.length === 0 && <option value="">Немає доступних складів</option>}
+            {stores.length === 0 && <option value="">{msg.get('report.no_store_access')}</option>}
 
             {stores.map((store) => (
               <option key={store.id} value={store.id}>
@@ -75,7 +84,7 @@ export default function BalanceFilters({
 
         <div>
           <label htmlFor="balance-category" className={labelClass}>
-            Категорія
+            {msg.get('report.title_categories')}
           </label>
 
           <select
@@ -88,7 +97,7 @@ export default function BalanceFilters({
               })
             }
           >
-            <option value="">Усі категорії</option>
+            <option value="">{msg.get('report.title_all_categories')}</option>
 
             {categories.map((category) => (
               <option key={category.id} value={category.id}>
@@ -100,7 +109,7 @@ export default function BalanceFilters({
 
         <div>
           <label htmlFor="balance-search" className={labelClass}>
-            Пошук матеріалу
+            {msg.get('report.title_search_material')}
           </label>
 
           <div className="relative">
@@ -128,10 +137,7 @@ export default function BalanceFilters({
                       justify-between gap-4
                       pt-4 border-t border-slate-100"
       >
-        <div
-          className="inline-flex flex-wrap gap-1
-                        p-1 rounded-lg bg-slate-100"
-        >
+        <div className="tab-view-green">
           {materialTypes.map((type) => {
             const active = filters.is_instrument === type.value;
 
@@ -142,13 +148,8 @@ export default function BalanceFilters({
                 aria-pressed={active}
                 onClick={() => onChange({ is_instrument: type.value })}
                 className={`
-                  px-3 py-2 rounded-md text-sm
-                  font-medium transition-colors
-                  ${
-                    active
-                      ? 'bg-white text-teal-700 shadow-sm'
-                      : 'text-slate-500 hover:text-slate-700'
-                  }
+                  tab
+                  ${active ? 'active' : ''}
                 `}
               >
                 {type.label}
@@ -171,7 +172,7 @@ export default function BalanceFilters({
                          focus:ring-teal-500"
             />
 
-            <span className="text-sm text-slate-600">Приховати нульові залишки</span>
+            <span className="text-sm text-slate-600">{msg.get('report.hide_empty_balance')}</span>
           </label>
 
           <button
@@ -182,7 +183,7 @@ export default function BalanceFilters({
                        hover:text-teal-700 transition-colors"
           >
             <RotateCcw className="w-4 h-4" />
-            Скинути
+            {msg.get('report.title_clear')}
           </button>
         </div>
       </div>

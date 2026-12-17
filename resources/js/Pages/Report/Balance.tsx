@@ -1,18 +1,15 @@
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
-import { Head, usePage } from '@inertiajs/react';
-import React, { useCallback, useEffect, useState } from 'react';
+import { Head } from '@inertiajs/react';
+import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { appLangSelector } from '../../Redux/Layout/selectors';
+import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import lngReport from '../../Lang/Report/translation';
 import PrimaryButton from '../../Components/Form/PrimaryButton';
 import InputSelect from '../../Components/Form/InputSelect';
-import { generateBalanceReportAction, emptyBalanceReportAction } from '../../Redux/Report/actions';
-import { setDataLoadingAction } from '../../Redux/Layout/actions';
-import { reportResultSelector } from '../../Redux/Report/selectors';
+import { setDataLoadingAction } from '@/Redux/Layout';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
-import InputCustomerSelect from '../../Components/Form/InputCustomerSelect';
 import axios from 'axios';
 
 interface BalanceProps {
@@ -22,7 +19,7 @@ interface BalanceProps {
   customerData: any[];
 }
 
-export default function Balance({ filials, dateFrom, dateTo, customerData }: BalanceProps) {
+export default function Balance({ filials, dateFrom, dateTo }: BalanceProps) {
   const dispatch = useDispatch();
   const appLang = useSelector(appLangSelector);
   const msg = new Lang({
@@ -42,7 +39,7 @@ export default function Balance({ filials, dateFrom, dateTo, customerData }: Bal
   const [serchResults, setSerchResults] = useState([]);
   const [reportResult, setReportResult] = useState([]);
 
-  const handleChangeSelect = (e) => {
+  const handleChangeSelect = (e: any) => {
     const key = e.target.id;
     const value = e.target.value;
     setValues((values) => ({
@@ -65,21 +62,16 @@ export default function Balance({ filials, dateFrom, dateTo, customerData }: Bal
 
     setStoreError('');
     // Format dates to YYYY-MM-DD format
-    const formattedFromDate =
-      reportFromDate instanceof Date ? reportFromDate.toISOString().split('T')[0] : reportFromDate;
-    const formattedToDate =
-      reportToDate instanceof Date ? reportToDate.toISOString().split('T')[0] : reportToDate;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    reportFromDate instanceof Date ? reportFromDate.toISOString().split('T')[0] : reportFromDate;
+    // eslint-disable-next-line @typescript-eslint/no-unused-expressions
+    reportToDate instanceof Date ? reportToDate.toISOString().split('T')[0] : reportToDate;
 
     axios.post(`/report/generateBalanceReport`, { values }, {}).then((res) => {
       setReportResult(res.data);
       dispatch(setDataLoadingAction(false));
     });
   };
-
-  const clearReport = () => {
-    setReportResult([]);
-  };
-
   const renderReportResult = () => {
     if (!reportResult || reportResult.length === 0) return null;
 
@@ -88,6 +80,8 @@ export default function Balance({ filials, dateFrom, dateTo, customerData }: Bal
     // финальный баланс пациента
     const finalBalanceByPatient: Record<number, number> = {};
     for (const row of reportResult) {
+      // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-expect-error
       finalBalanceByPatient[row.patient_id] = Number(row.running_balance) || 0;
     }
 
@@ -186,7 +180,7 @@ export default function Balance({ filials, dateFrom, dateTo, customerData }: Bal
     color: '#000',
   };
 
-  const handleChangePatient = (e) => {
+  const handleChangePatient = (e: any) => {
     const value = e.target.value;
     setValues((values) => ({
       ...values,
@@ -198,11 +192,11 @@ export default function Balance({ filials, dateFrom, dateTo, customerData }: Bal
     }
   };
 
-  const calcPos = (index) => {
+  const calcPos = (index: any) => {
     return 50;
   };
 
-  const renderSearchPatientResult = (index) => {
+  const renderSearchPatientResult = (index: any) => {
     if (serchResults.length > 0) {
       return (
         <div
@@ -210,7 +204,8 @@ export default function Balance({ filials, dateFrom, dateTo, customerData }: Bal
           style={{ top: calcPos(index) + 'px', width: '500px' }}
         >
           <ul>
-            {serchResults.map((_res) => (
+            {serchResults.map((_res: any) => (
+              // eslint-disable-next-line react/jsx-key
               <li
                 className="cursor-pointer py-0.5"
                 onClick={() => {
@@ -233,7 +228,7 @@ export default function Balance({ filials, dateFrom, dateTo, customerData }: Bal
     }
   };
 
-  const fetchPatient = (value) => {
+  const fetchPatient = (value: any) => {
     axios
       .get(`/report-patients/${value}`)
       .then((response) => {

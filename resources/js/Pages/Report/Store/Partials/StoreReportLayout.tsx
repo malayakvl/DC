@@ -2,6 +2,10 @@ import AuthenticatedLayout from '../../../../Layouts/AuthenticatedLayout';
 import { Head } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { Warehouse } from 'lucide-react';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import { useSelector } from 'react-redux';
+import lngReport from '@/Lang/Report/translation';
 
 import StoreReportTabs from './StoreReportTabs';
 import type { StoreReportTab } from './StoreReportTabs';
@@ -21,9 +25,15 @@ export default function StoreReportLayout({
   actions,
   children,
 }: Props) {
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({
+    messages: lngReport,
+    locale: appLang,
+  });
+
   return (
     <AuthenticatedLayout header={<Head />}>
-      <Head title={`${title} — Складська аналітика`} />
+      <Head title={`${title} — ${msg.get('report.title.balanse.report')}`} />
 
       <div className="p-4 sm:p-6 mb-8 content-data bg-content">
         <header className="mb-5">
@@ -38,10 +48,12 @@ export default function StoreReportLayout({
               </div>
 
               <div>
-                <h1 className="text-xl font-bold text-slate-900">Складська аналітика</h1>
+                <h1 className="text-xl font-bold text-slate-900">
+                  {msg.get('report.wherehouse_title')}
+                </h1>
 
                 <p className="text-sm text-slate-500 mt-0.5">
-                  Облік, залишки та використання матеріалів
+                  {msg.get('report.wherehouse_subtitle')}
                 </p>
               </div>
             </div>
