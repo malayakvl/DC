@@ -35,12 +35,14 @@ class StoreBalanceRequest extends FormRequest
                 'nullable',
                 'integer',
                 'min:1',
+                'max:9223372036854775807',
             ],
 
             'category_id' => [
                 'nullable',
                 'integer',
                 'min:1',
+                'max:9223372036854775807',
             ],
 
             'search' => [
@@ -63,6 +65,7 @@ class StoreBalanceRequest extends FormRequest
                 'required',
                 'integer',
                 'min:1',
+                'max:2147483647',
             ],
 
             'per_page' => [

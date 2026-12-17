@@ -397,8 +397,10 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
         $this->assertEquals(1, $secondReport['summary']['materials_count']);
     }
 
-    protected function createSecondClinicSchema(int $clinicId = 2): string
-    {
+    protected function createSecondClinicSchema(
+        int $clinicId = 2,
+        bool $withAccessTables = false
+    ): string {
         $this->assertSame(
             'dentalcare_test',
             DB::selectOne('SELECT current_database() AS name')->name
@@ -419,6 +421,16 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
             'store_balances',
             'store_batches',
         ];
+
+        if ($withAccessTables) {
+            $tables = array_merge($tables, [
+                'clinic_filials',
+                'clinic_filial_user',
+                'roles',
+                'permissions',
+                'role_has_permissions',
+            ]);
+        }
 
         foreach ($tables as $table) {
             DB::statement("
@@ -572,5 +584,118 @@ class StoreBalanceIsolationTest extends StoreReportTestCase
             $foreignStoreId,
             $storeIds
         );
+    }
+
+    public function test_authorized_user_can_switch_between_clinics_without_data_leakage(): void
+    {
+        $this->createReportContext();
+        $payload = $this->createPostedInvoice();
+        $storeId = (int) $payload['store_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+        $firstSchema = $this->clinicSchema();
+        $secondClinicId = $this->createSecondClinic();
+        $schema = $this->createSecondClinicSchema($secondClinicId, true);
+
+        DB::table('core.clinic_user')->insert([
+            'clinic_id' => $secondClinicId,
+            'user_id' => $this->clinicUser->id,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        foreach (['material_categories', 'units', 'permissions'] as $table) {
+            DB::statement("INSERT INTO {$schema}.{$table} SELECT * FROM {$firstSchema}.{$table}");
+        }
+
+        $secondFilialId = DB::table("{$schema}.clinic_filials")->insertGetId([
+            'name' => 'Second Clinic Filial',
+            'clinic_id' => $secondClinicId,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        $secondRoleId = DB::table("{$schema}.roles")->insertGetId([
+            'name' => 'second-clinic-report-role',
+            'guard_name' => 'web',
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        foreach (['report-view', 'store-view'] as $permission) {
+            $permissionId = DB::table("{$schema}.permissions")
+                ->where('name', $permission)->where('guard_name', 'web')->value('id');
+            $this->assertNotNull($permissionId);
+            DB::table("{$schema}.role_has_permissions")->insert([
+                'role_id' => $secondRoleId,
+                'permission_id' => $permissionId,
+            ]);
+        }
+        DB::table("{$schema}.clinic_filial_user")->insert([
+            'clinic_id' => $secondClinicId,
+            'filial_id' => $secondFilialId,
+            'user_id' => $this->clinicUser->id,
+            'role_id' => $secondRoleId,
+            'in_scheduler' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        foreach (['stores' => $storeId, 'materials' => $materialId] as $table => $id) {
+            DB::statement("INSERT INTO {$schema}.{$table} SELECT * FROM {$firstSchema}.{$table} WHERE id = ?", [$id]);
+        }
+        foreach (['store_balances', 'store_batches'] as $table) {
+            DB::statement("INSERT INTO {$schema}.{$table} SELECT * FROM {$firstSchema}.{$table} WHERE store_id = ? AND material_id = ?", [$storeId, $materialId]);
+        }
+        DB::table("{$schema}.stores")->where('id', $storeId)->update([
+            'clinic_id' => $secondClinicId,
+            'filial_id' => $secondFilialId,
+            'name' => 'Second Clinic Warehouse',
+        ]);
+        DB::table("{$schema}.materials")->where('id', $materialId)->update([
+            'name' => 'Second Clinic Material',
+        ]);
+        DB::table("{$schema}.store_balances")->where('store_id', $storeId)->where('material_id', $materialId)->update([
+            'qty' => 5, 'fact_qty' => 50,
+        ]);
+        DB::table("{$schema}.store_batches")->where('store_id', $storeId)->where('material_id', $materialId)->update([
+            'qty' => 5, 'qty_left' => 5, 'fact_qty' => 50, 'fact_qty_left' => 50,
+            'price_per_unit' => 18, 'cost_total' => 900, 'cost_left' => 900,
+        ]);
+
+        $firstName = DB::table("{$firstSchema}.materials")->where('id', $materialId)->value('name');
+        $firstStoreName = DB::table("{$firstSchema}.stores")->where('id', $storeId)->value('name');
+        $firstRole = DB::table("{$firstSchema}.roles")->where('id', $this->roleId)->value('name');
+        $originalSearchPath = DB::selectOne('SHOW search_path')->search_path;
+
+        $contexts = [
+            [$this->clinicId, $this->filialId, $firstName, $firstStoreName, $firstRole, 2, 20, 200],
+            [$secondClinicId, $secondFilialId, 'Second Clinic Material', 'Second Clinic Warehouse', 'second-clinic-report-role', 5, 50, 900],
+            [$this->clinicId, $this->filialId, $firstName, $firstStoreName, $firstRole, 2, 20, 200],
+        ];
+
+        foreach ($contexts as [$clinicId, $filialId, $name, $storeName, $role, $qty, $factQty, $cost]) {
+            $this->withSession(['clinic_id' => $clinicId, 'filial_id' => $filialId]);
+            $this->get(route('reports.store.balances', ['store_id' => $storeId]))
+                ->assertOk()
+                ->assertInertia(fn (\Inertia\Testing\AssertableInertia $page) => $page
+                    ->component('Report/Store/Balance')
+                    ->where('auth.clinic_id', $clinicId)
+                    ->where('auth.filial_id', $filialId)
+                    ->where('auth.role', [$role])
+                    ->where('auth.can.report-view', true)
+                    ->where('auth.can.store-view', true)
+                    ->has('stores', 1)
+                    ->where('stores.0.id', $storeId)
+                    ->where('stores.0.name', $storeName)
+                    ->has('report.data', 1)
+                    ->where('report.data.0.store_id', $storeId)
+                    ->where('report.data.0.material_id', $materialId)
+                    ->where('report.data.0.material_name', $name)
+                    ->where('report.data.0.qty', fn ($value) => (float) $value === (float) $qty)
+                    ->where('report.data.0.fact_qty', fn ($value) => (float) $value === (float) $factQty)
+                    ->where('report.data.0.cost_left', fn ($value) => (float) $value === (float) $cost)
+                    ->where('report.summary.cost_total', fn ($value) => (float) $value === (float) $cost)
+                    ->where('report.summary.materials_count', 1)
+                );
+            $this->assertSame($originalSearchPath, DB::selectOne('SHOW search_path')->search_path);
+        }
     }
 }
