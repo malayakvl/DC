@@ -321,3 +321,119 @@ export interface TurnoverDetailsReport {
   period: ReportPeriod;
   pagination: ReportPagination;
 }
+
+// --------------------------------------------------
+// Instrument resource
+// --------------------------------------------------
+
+export type InstrumentResourceStatus =
+  | 'new'
+  | 'working'
+  | 'low_resource'
+  | 'depleted'
+  | 'unknown';
+
+export interface InstrumentResourceFilters {
+  store_id: number | null;
+  category_id: number | null;
+  search: string;
+  resource_status: InstrumentResourceStatus | null;
+  hide_zero: boolean;
+  as_of: string | null;
+  page: number;
+  per_page: number;
+}
+
+export interface InstrumentResourceMetrics {
+  qty_left: number;
+  uses_total: number;
+  uses_consumed: number;
+  uses_written_off: number;
+  uses_left: number;
+  cost_total: number;
+  consumed_cost: number;
+  written_off_cost: number;
+  cost_left: number;
+}
+
+export interface InstrumentResourceBatchCounts {
+  batches_count: number;
+  active_batches_count: number;
+  new_batches_count: number;
+  working_batches_count: number;
+  low_resource_batches_count: number;
+  depleted_batches_count: number;
+  unknown_batches_count: number;
+}
+
+export interface InstrumentResourceRow
+  extends InstrumentResourceMetrics, InstrumentResourceBatchCounts {
+  store_id: number;
+  material_id: number;
+  material_name: string;
+  category_id: number | null;
+  category_name: string | null;
+  qty: number;
+  resource_left_percent: number | null;
+  active_resource_left_percent: number | null;
+  min_active_resource_percent: number | null;
+}
+
+export interface InstrumentResourceSummary
+  extends InstrumentResourceMetrics, InstrumentResourceBatchCounts {
+  materials_count: number;
+}
+
+export interface InstrumentResourceReport {
+  data: InstrumentResourceRow[];
+  summary: InstrumentResourceSummary;
+  report_date: string;
+  pagination: ReportPagination;
+}
+
+export interface InstrumentResourcePageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+  report: InstrumentResourceReport;
+  filters: InstrumentResourceFilters;
+}
+
+// --------------------------------------------------
+// Instrument resource details
+// --------------------------------------------------
+
+export interface InstrumentResourceDetailsFilters {
+  store_id: number;
+  material_id: number;
+  as_of: string | null;
+  page: number;
+  per_page: number;
+}
+
+export interface InstrumentResourceBatchRow extends InstrumentResourceMetrics {
+  store_id: number;
+  material_id: number;
+  material_name: string;
+  category_id: number | null;
+  category_name: string | null;
+  batch_id: number;
+  arrived_at: string;
+  qty: number;
+  resource_left_percent: number | null;
+  resource_status: InstrumentResourceStatus;
+  is_active: boolean;
+}
+
+export interface InstrumentResourceDetailsSummary
+  extends InstrumentResourceMetrics, InstrumentResourceBatchCounts {
+  qty: number;
+}
+
+export interface InstrumentResourceDetailsReport {
+  data: InstrumentResourceBatchRow[];
+  summary: InstrumentResourceDetailsSummary;
+  store_id: number;
+  material_id: number;
+  report_date: string;
+  pagination: ReportPagination;
+}

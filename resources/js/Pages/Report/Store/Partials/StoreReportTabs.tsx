@@ -45,8 +45,8 @@ export default function StoreReportTabs({ activeTab }: Props) {
       key: 'resources',
       label: msg.get('report.tab_resources'),
       icon: Wrench,
-      href: '/reports/store/resources',
-      enabled: false,
+      href: '/reports/store/instrument-resource',
+      enabled: true,
     },
     {
       key: 'losses',
