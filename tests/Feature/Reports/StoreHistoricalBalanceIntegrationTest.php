@@ -24,6 +24,424 @@ class StoreHistoricalBalanceIntegrationTest extends TestCase
 
     private string $originalSearchPath;
 
+    private function assertBalanceAndBatchesReportsMatch(
+        ?string $asOf = null
+    ): void {
+        $report = $this->batchesReport($asOf);
+
+        $this->assertEquals(
+            $report['pagination']['total'],
+            count($report['data'])
+        );
+
+        $batches = collect($report['data'])
+            ->groupBy('material_id');
+
+        if ($asOf === null) {
+            $balances = DB::select(
+                'SELECT * FROM core.get_store_balances(
+                CAST(? AS text),
+                CAST(? AS bigint)
+            )',
+                [
+                    self::SCHEMA,
+                    self::STORE_ID,
+                ]
+            );
+        } else {
+            $balances = DB::select(
+                'SELECT * FROM core.get_store_balances_at_date(
+                CAST(? AS text),
+                CAST(? AS bigint),
+                CAST(? AS date)
+            )',
+                [
+                    self::SCHEMA,
+                    self::STORE_ID,
+                    $asOf,
+                ]
+            );
+        }
+
+        $balances = collect($balances)
+            ->keyBy('material_id');
+
+        $materialIds = $balances->keys()
+            ->merge($batches->keys())
+            ->unique()
+            ->values();
+
+        $fields = [
+            'qty' => 'qty_left',
+            'fact_qty' => 'fact_qty_left',
+            'uses_left' => 'uses_left',
+            'cost_left' => 'cost_left',
+        ];
+
+        foreach ($materialIds as $materialId) {
+            $balance = $balances->get($materialId);
+
+            $materialBatches = $batches->get(
+                $materialId,
+                collect()
+            );
+
+            foreach ($fields as $balanceField => $batchField) {
+                $this->assertEqualsWithDelta(
+                    (float) ($balance->{$balanceField} ?? 0),
+                    (float) $materialBatches->sum($batchField),
+                    0.000001,
+                    "Material {$materialId}: {$balanceField} mismatch"
+                );
+            }
+
+            $activeBatchesCount = $materialBatches
+                ->filter(fn (array $batch) => $batch['is_active'])
+                ->count();
+
+            $this->assertEquals(
+                (int) ($balance->batches_count ?? 0),
+                $activeBatchesCount,
+                "Material {$materialId}: batches_count mismatch"
+            );
+
+            if ($activeBatchesCount > 0) {
+                $this->assertNotNull(
+                    $balance,
+                    "Material {$materialId}: missing balance"
+                );
+            }
+        }
+
+        $this->assertEqualsWithDelta(
+            (float) $balances->sum('cost_left'),
+            (float) $report['summary']['cost_total'],
+            0.000001,
+            'Total warehouse cost mismatch'
+        );
+
+        $this->assertEquals(
+            $balances->sum('batches_count'),
+            $report['summary']['active_batches_count']
+        );
+    }
+
+    private function batchesReport(?string $asOf = null): array
+    {
+        $result = DB::selectOne(
+            'SELECT core.get_store_batches_report(
+            CAST(? AS text),
+            CAST(? AS bigint),
+            CAST(? AS date),
+            NULL::bigint,
+            NULL::text,
+            NULL::boolean,
+            NULL::bigint,
+            NULL::text,
+            false,
+            1,
+            100
+        ) AS report',
+            [
+                self::SCHEMA,
+                self::STORE_ID,
+                $asOf,
+            ]
+        );
+
+        return json_decode(
+            $result->report,
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+    }
+
+    public function test_batches_report_after_act_posting(): void
+    {
+        $before = $this->batchesReport();
+
+        $this->assertDecimal(
+            '52160.00',
+            $before['summary']['cost_total']
+        );
+
+        $this->postAct();
+
+        $after = $this->batchesReport();
+
+        $this->assertDecimal(
+            '51933.47',
+            $after['summary']['cost_total']
+        );
+
+        $this->assertDecimal(
+            '226.53',
+            $before['summary']['cost_total']
+            - $after['summary']['cost_total']
+        );
+
+        $this->assertEquals(
+            $before['summary']['batches_count'],
+            $after['summary']['batches_count']
+        );
+
+        $this->assertDecimal(
+            '52160.00',
+            $after['summary']['initial_cost_total']
+        );
+    }
+
+    public function test_balance_and_batches_reports_match_before_act(): void
+    {
+        $this->assertBalanceAndBatchesReportsMatch();
+
+        $this->assertBalanceAndBatchesReportsMatch(
+            self::DATE_BEFORE
+        );
+    }
+
+    public function test_balance_and_batches_reports_match_after_act(): void
+    {
+        $this->postAct();
+
+        $this->assertBalanceAndBatchesReportsMatch();
+
+        foreach ([
+                     self::DATE_BEFORE,
+                     self::POSTING_DATE,
+                     self::DATE_AFTER,
+                 ] as $date) {
+            $this->assertBalanceAndBatchesReportsMatch($date);
+        }
+    }
+
+    public function test_balance_and_batches_reports_match_after_breakage(): void
+    {
+        $this->postAct(true);
+
+        $this->assertBalanceAndBatchesReportsMatch();
+
+        foreach ([
+                     self::DATE_BEFORE,
+                     self::POSTING_DATE,
+                     self::DATE_AFTER,
+                 ] as $date) {
+            $this->assertBalanceAndBatchesReportsMatch($date);
+        }
+    }
+
+
+    public function test_batches_report_reflects_instrument_usage(): void
+    {
+        $before = collect(
+            $this->batchesReport()['data']
+        )->keyBy('batch_id');
+
+        $this->postAct();
+
+        $after = collect(
+            $this->batchesReport()['data']
+        )->keyBy('batch_id');
+
+        $initial = $before->get(self::BROKEN_BATCH_ID);
+
+        $remaining = $after->get(self::BROKEN_BATCH_ID);
+
+        $this->assertNotNull($initial);
+        $this->assertNotNull($remaining);
+
+        $this->assertTrue($remaining['is_instrument']);
+        $this->assertTrue($remaining['is_active']);
+
+        $this->assertEquals(20, $initial['uses_total']);
+        $this->assertEquals(20, $initial['uses_left']);
+
+        $this->assertEquals(20, $remaining['uses_total']);
+        $this->assertEquals(19, $remaining['uses_left']);
+
+        $this->assertEquals(
+            $initial['qty_left'],
+            $remaining['qty_left']
+        );
+
+        $this->assertEquals(
+            $initial['fact_qty_left'],
+            $remaining['fact_qty_left']
+        );
+
+        $this->assertDecimal(
+            '314.00',
+            $remaining['cost_total']
+        );
+
+        $this->assertDecimal(
+            '298.30',
+            $remaining['cost_left']
+        );
+    }
+
+    public function test_batches_report_reflects_broken_instrument(): void
+    {
+        $before = $this->batchesReport();
+
+        $this->postAct(true);
+
+        $after = $this->batchesReport();
+
+        $batch = collect($after['data'])
+            ->firstWhere('batch_id', self::BROKEN_BATCH_ID);
+
+        $this->assertNotNull($batch);
+
+        $this->assertTrue($batch['is_instrument']);
+        $this->assertFalse($batch['is_active']);
+
+        $this->assertEquals(20, $batch['uses_total']);
+        $this->assertEquals(0, $batch['uses_left']);
+
+        $this->assertEquals(0, $batch['qty_left']);
+        $this->assertEquals(0, $batch['fact_qty_left']);
+
+        $this->assertDecimal('314.00', $batch['cost_total']);
+        $this->assertDecimal('0.00', $batch['cost_left']);
+
+        $this->assertDecimal(
+            '51635.17',
+            $after['summary']['cost_total']
+        );
+
+        $this->assertDecimal(
+            '524.83',
+            $before['summary']['cost_total']
+            - $after['summary']['cost_total']
+        );
+
+        $this->assertEquals(
+            $before['summary']['batches_count'],
+            $after['summary']['batches_count']
+        );
+    }
+
+    private function assertCurrentAndHistoricalBatchesMatch(
+        string $date
+    ): void {
+        $current = collect(
+            $this->batchesReport()['data']
+        )->keyBy('batch_id')->sortKeys();
+
+        $historical = collect(
+            $this->batchesReport($date)['data']
+        )->keyBy('batch_id')->sortKeys();
+
+        $this->assertSame(
+            $current->keys()->all(),
+            $historical->keys()->all()
+        );
+
+        $numericFields = [
+            'qty',
+            'qty_left',
+            'fact_qty',
+            'fact_qty_left',
+            'uses_total',
+            'uses_left',
+            'price_per_unit',
+            'cost_total',
+            'cost_left',
+        ];
+
+        foreach ($current as $batchId => $batch) {
+            $historicalBatch = $historical->get($batchId);
+
+            foreach ($numericFields as $field) {
+                $this->assertEquals(
+                    $batch[$field],
+                    $historicalBatch[$field],
+                    "Batch {$batchId}: mismatch in {$field}"
+                );
+            }
+
+            $this->assertSame(
+                $batch['is_active'],
+                $historicalBatch['is_active']
+            );
+
+            $this->assertEquals(
+                $batch['material_id'],
+                $historicalBatch['material_id']
+            );
+
+            $this->assertEquals(
+                $batch['store_id'],
+                $historicalBatch['store_id']
+            );
+        }
+    }
+
+    public function test_current_and_historical_batches_match_before_act(): void
+    {
+        $this->assertCurrentAndHistoricalBatchesMatch(
+            self::DATE_BEFORE
+        );
+    }
+
+    public function test_current_and_historical_batches_match_after_act(): void
+    {
+        $this->postAct();
+
+        $this->assertCurrentAndHistoricalBatchesMatch(
+            self::POSTING_DATE
+        );
+
+        $this->assertCurrentAndHistoricalBatchesMatch(
+            self::DATE_AFTER
+        );
+    }
+
+    public function test_current_and_historical_batches_match_after_breakage(): void
+    {
+        $this->postAct(true);
+
+        $this->assertCurrentAndHistoricalBatchesMatch(
+            self::POSTING_DATE
+        );
+
+        $this->assertCurrentAndHistoricalBatchesMatch(
+            self::DATE_AFTER
+        );
+    }
+
+    public function test_act_posting_does_not_change_previous_batch_history(): void
+    {
+        $before = $this->batchesReport(
+            self::DATE_BEFORE
+        );
+
+        $this->postAct();
+
+        $after = $this->batchesReport(
+            self::DATE_BEFORE
+        );
+
+        $this->assertSame($before, $after);
+    }
+
+    public function test_breakage_does_not_change_previous_batch_history(): void
+    {
+        $before = $this->batchesReport(
+            self::DATE_BEFORE
+        );
+
+        $this->postAct(true);
+
+        $after = $this->batchesReport(
+            self::DATE_BEFORE
+        );
+
+        $this->assertSame($before, $after);
+    }
+
     protected function setUp(): void
     {
         parent::setUp();
