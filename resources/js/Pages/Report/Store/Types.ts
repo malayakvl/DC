@@ -17,6 +17,7 @@ export interface BalanceFilters {
   search: string;
   is_instrument: boolean | null;
   hide_zero: boolean;
+  as_of: string | null;
   page: number;
   per_page: number;
 }

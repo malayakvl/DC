@@ -17,18 +17,11 @@ export default function Balance({ stores, categories, report, filters }: Balance
 
   const valuesRef = useRef<Filters>(filters);
 
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const cancelRef = useRef<(() => void) | null>(null);
   const requestIdRef = useRef(0);
 
   const cancelPending = () => {
     requestIdRef.current += 1;
-
-    if (timerRef.current !== null) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
 
     cancelRef.current?.();
     cancelRef.current = null;
@@ -60,6 +53,7 @@ export default function Balance({ stores, categories, report, filters }: Balance
         is_instrument: next.is_instrument === null ? undefined : Number(next.is_instrument),
 
         hide_zero: Number(next.hide_zero),
+        as_of: next.as_of || undefined,
 
         page: next.page,
         per_page: next.per_page,
@@ -84,77 +78,45 @@ export default function Balance({ stores, categories, report, filters }: Balance
   };
 
   const handleFilterChange = (changes: Partial<Filters>) => {
-    cancelPending();
-
-    const next: Filters = {
-      ...valuesRef.current,
-      ...changes,
-      page: 1,
-    };
-
+    const next: Filters = { ...valuesRef.current, ...changes, page: 1 };
     valuesRef.current = next;
     setValues(next);
-    setLoading(true);
+  };
 
-    if ('search' in changes) {
-      timerRef.current = setTimeout(() => {
-        timerRef.current = null;
-        fetchReport(next);
-      }, 400);
-
-      return;
-    }
-
-    fetchReport(next);
+  const handleApply = () => {
+    cancelPending();
+    fetchReport({ ...valuesRef.current, page: 1 });
   };
 
   const handleReset = () => {
-    cancelPending();
-
-    const next: Filters = {
-      store_id: valuesRef.current.store_id,
+    handleFilterChange({
       category_id: null,
       search: '',
       is_instrument: null,
       hide_zero: true,
-      page: 1,
-      per_page: valuesRef.current.per_page,
-    };
-
-    valuesRef.current = next;
-    setValues(next);
-
-    fetchReport(next);
+      as_of: null,
+    });
   };
 
   const handlePageChange = (page: number) => {
-    if (page < 1 || page > report.pagination.last_page || page === valuesRef.current.page) {
-      return;
-    }
-
+    if (loading || page < 1 || page > report.pagination.last_page || page === filters.page) return;
     cancelPending();
-
-    const next: Filters = {
-      ...valuesRef.current,
-      page,
-    };
-
-    valuesRef.current = next;
-    setValues(next);
-
-    fetchReport(next);
+    fetchReport({ ...filters, page });
   };
 
   const handlePerPageChange = (perPage: number) => {
-    handleFilterChange({
-      per_page: perPage,
-    });
+    if (loading) return;
+    cancelPending();
+    fetchReport({ ...filters, page: 1, per_page: perPage });
   };
+
+  const dirty = (['store_id', 'category_id', 'search', 'is_instrument', 'hide_zero', 'as_of'] as const)
+    .some((key) => values[key] !== filters[key]);
 
   return (
     <StoreReportLayout
       title="Залишки матеріалів"
-      description="Поточні залишки та собівартість матеріалів на складі"
+      description="Залишки та собівартість матеріалів на складі"
       activeTab="balances"
     >
       <BalanceFilters
@@ -163,6 +125,8 @@ export default function Balance({ stores, categories, report, filters }: Balance
         filters={values}
         onChange={handleFilterChange}
         onReset={handleReset}
+        onApply={handleApply}
+        dirty={dirty}
         loading={loading}
       />
 
@@ -170,7 +134,11 @@ export default function Balance({ stores, categories, report, filters }: Balance
         aria-busy={loading}
         className={`space-y-5 transition-opacity ${loading ? 'opacity-60' : 'opacity-100'}`}
       >
-        <BalanceSummary summary={report.summary} />
+        <div className="text-sm text-slate-600" role="status">
+          {filters.as_of ? `Станом на ${filters.as_of.split('-').reverse().join('.')}` : 'Поточні залишки'}
+          {' · '}{stores.find((store) => store.id === filters.store_id)?.name ?? '—'}
+        </div>
+        <BalanceSummary summary={report.summary} asOf={filters.as_of} />
 
         <BalanceTable rows={report.data} />
 
@@ -178,7 +146,7 @@ export default function Balance({ stores, categories, report, filters }: Balance
           pagination={report.pagination}
           onPageChange={handlePageChange}
           onPerPageChange={handlePerPageChange}
-          loading={loading}
+          loading={loading || dirty}
         />
       </div>
     </StoreReportLayout>
