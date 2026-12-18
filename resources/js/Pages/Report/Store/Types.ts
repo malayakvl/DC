@@ -160,3 +160,164 @@ export interface BatchesPageProps {
   report: BatchesReport;
   filters: BatchesFilters;
 }
+
+// --------------------------------------------------
+// Warehouse turnover
+// --------------------------------------------------
+
+export interface ReportPeriod {
+  date_from: string;
+  date_to: string;
+}
+
+export interface TurnoverFilters extends ReportPeriod {
+  store_id: number | null;
+  category_id: number | null;
+  search: string;
+  is_instrument: boolean | null;
+  hide_inactive: boolean;
+  page: number;
+  per_page: number;
+}
+
+export interface TurnoverRow {
+  store_id: number;
+  material_id: number;
+  material_name: string;
+
+  category_id: number | null;
+  category_name: string | null;
+
+  is_instrument: boolean;
+
+  unit_name: string | null;
+  unit_short_name: string | null;
+
+  weight_unit_name: string | null;
+  weight_unit_short_name: string | null;
+
+  // Package quantity
+  opening_qty: number;
+  income_qty: number;
+  outcome_qty: number;
+  closing_qty: number;
+
+  // Actual quantity
+  opening_fact_qty: number;
+  income_fact_qty: number;
+  outcome_fact_qty: number;
+  closing_fact_qty: number;
+
+  // Instrument resource
+  opening_uses: number;
+  income_uses: number;
+  outcome_uses: number;
+  closing_uses: number;
+
+  // Cost
+  opening_cost: number;
+  income_cost: number;
+  outcome_cost: number;
+  closing_cost: number;
+
+  // Activity flags
+  has_movements: boolean;
+  has_opening_balance: boolean;
+  has_closing_balance: boolean;
+}
+
+export interface TurnoverSummary {
+  materials_count: number;
+
+  instruments_count: number;
+  consumables_count: number;
+
+  materials_with_movements_count: number;
+  materials_without_movements_count: number;
+
+  opening_balance_count: number;
+  closing_balance_count: number;
+
+  opening_cost: number;
+  income_cost: number;
+  outcome_cost: number;
+  closing_cost: number;
+}
+
+export interface TurnoverReport {
+  data: TurnoverRow[];
+  summary: TurnoverSummary;
+  period: ReportPeriod;
+  pagination: ReportPagination;
+}
+
+export interface TurnoverPageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+
+  report: TurnoverReport;
+  filters: TurnoverFilters;
+}
+
+// --------------------------------------------------
+// Warehouse turnover details
+// --------------------------------------------------
+
+export interface TurnoverDetailsFilters extends ReportPeriod {
+  store_id: number;
+  material_id: number;
+  page: number;
+  per_page: number;
+}
+
+export type MovementDirection = 1 | -1;
+
+export interface TurnoverMovementRow {
+  movement_id: number;
+
+  store_id: number;
+  material_id: number;
+  batch_id: number;
+
+  movement_date: string;
+
+  document_type: string | null;
+  document_id: number | null;
+  act_item_id: number | null;
+
+  direction: MovementDirection;
+
+  // Movement values are unsigned.
+  qty: number;
+  fact_qty: number;
+  uses_qty: number;
+
+  price_per_unit: number;
+  cost_amount: number;
+
+  // Running balances calculated by PostgreSQL.
+  running_qty: number;
+  running_fact_qty: number;
+  running_uses: number;
+  running_cost: number;
+}
+
+export interface TurnoverDetailsSummary {
+  movements_count: number;
+  income_movements_count: number;
+  outcome_movements_count: number;
+
+  income_cost: number;
+  outcome_cost: number;
+}
+
+export interface TurnoverDetailsReport {
+  data: TurnoverMovementRow[];
+  summary: TurnoverDetailsSummary;
+
+  store_id: number;
+  material_id: number;
+
+  period: ReportPeriod;
+  pagination: ReportPagination;
+}

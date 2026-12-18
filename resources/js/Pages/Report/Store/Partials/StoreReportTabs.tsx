@@ -39,7 +39,7 @@ export default function StoreReportTabs({ activeTab }: Props) {
       label: msg.get('report.tab_turnover'),
       icon: ArrowLeftRight,
       href: '/reports/store/turnover',
-      enabled: false,
+      enabled: true,
     },
     {
       key: 'resources',

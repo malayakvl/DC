@@ -54,7 +54,7 @@ class StoreBatchesAccessTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
                     ->where('filters.store_id', $storeId)
                     ->has('report.data', 0)
                     ->etc()
@@ -210,7 +210,7 @@ class StoreBatchesAccessTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
                     ->where('filters.store_id', $storeId)
                     ->has('report.data', 1)
                     ->where(

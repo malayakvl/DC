@@ -216,7 +216,7 @@ class StoreBatchesIsolationTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
                     ->where(
                         'stores',
                         function ($stores) use (
@@ -262,7 +262,7 @@ class StoreBatchesIsolationTest extends StoreReportTestCase
                 ->assertOk()
                 ->assertInertia(
                     fn (Assert $page) => $page
-                        ->component('Report/Store/Batches', false)
+                        ->component('Report/Store/Batches')
                         ->where('filters.store_id', $storeId)
                         ->where('filters.as_of', $date)
                         ->where(
@@ -457,7 +457,7 @@ class StoreBatchesIsolationTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
                     ->where('filters.store_id', $storeId)
                     ->has('report.data', 1)
                     ->where('report.data.0.store_id', $storeId)
@@ -487,7 +487,7 @@ class StoreBatchesIsolationTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
                     ->where('filters.store_id', $storeId)
                     ->has('report.data', 1)
                     ->where('report.data.0.store_id', $storeId)
@@ -518,7 +518,7 @@ class StoreBatchesIsolationTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
                     ->where('filters.store_id', $mainStoreId)
                     ->has('report.data', 0)
                     ->where('report.summary.batches_count', 0)
@@ -558,7 +558,7 @@ class StoreBatchesIsolationTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
                     ->where('filters.store_id', $expectedStoreId)
                     ->etc()
             );
@@ -581,7 +581,7 @@ class StoreBatchesIsolationTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
 
                     ->has('stores', 0)
                     ->has('categories', 0)

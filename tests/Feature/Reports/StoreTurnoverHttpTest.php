@@ -198,7 +198,7 @@ class StoreTurnoverHttpTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Turnover', false)
+                    ->component('Report/Store/Turnover')
 
                     ->where(
                         'filters.store_id',
@@ -363,7 +363,7 @@ class StoreTurnoverHttpTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Turnover', false)
+                    ->component('Report/Store/Turnover')
 
                     ->has('report.data', 0)
 
@@ -537,7 +537,7 @@ class StoreTurnoverHttpTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Turnover', false)
+                    ->component('Report/Store/Turnover')
 
                     ->where(
                         'filters.store_id',
@@ -884,7 +884,7 @@ class StoreTurnoverHttpTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Turnover', false)
+                    ->component('Report/Store/Turnover')
 
                     ->has('stores')
                     ->has('categories')

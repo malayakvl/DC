@@ -211,7 +211,7 @@ class StoreBatchesActHttpTest extends ClinicTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
                     ->where(
                         'filters.store_id',
                         self::STORE_ID

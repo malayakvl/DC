@@ -307,7 +307,7 @@ class StoreBatchesHttpTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
 
                     ->where(
                         'filters.store_id',
@@ -523,7 +523,7 @@ class StoreBatchesHttpTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
 
                     ->where(
                         'filters.as_of',
@@ -575,7 +575,7 @@ class StoreBatchesHttpTest extends StoreReportTestCase
             ->assertOk()
             ->assertInertia(
                 fn (Assert $page) => $page
-                    ->component('Report/Store/Batches', false)
+                    ->component('Report/Store/Batches')
 
                     ->has('stores')
                     ->has('categories')
