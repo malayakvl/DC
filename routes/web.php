@@ -44,6 +44,7 @@ use App\Http\Controllers\ProfessionalDocumentController;
 use App\Http\Controllers\ClinicInvitationController;
 use App\Http\Controllers\ProfessionalInvitationController;
 use App\Http\Controllers\Reports\StoreBalanceController;
+use App\Http\Controllers\Reports\StoreBatchesController;
 
 use Inertia\Inertia;
 
@@ -268,7 +269,13 @@ Route::middleware('auth')->group(function () {
                         '/balances',
                         [StoreBalanceController::class, 'index']
                     )->name('balances');
+                    Route::get(
+                        '/batches',
+                        [StoreBatchesController::class, 'index']
+                    )->name('batches');
                 });
+
+
         });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
