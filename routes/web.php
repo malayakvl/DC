@@ -46,6 +46,7 @@ use App\Http\Controllers\ProfessionalInvitationController;
 use App\Http\Controllers\Reports\StoreBalanceController;
 use App\Http\Controllers\Reports\StoreBatchesController;
 use App\Http\Controllers\Reports\StoreTurnoverController;
+use App\Http\Controllers\Reports\StoreInstrumentResourceController;
 
 use Inertia\Inertia;
 
@@ -270,10 +271,12 @@ Route::middleware('auth')->group(function () {
                         '/balances',
                         [StoreBalanceController::class, 'index']
                     )->name('balances');
+
                     Route::get(
                         '/batches',
                         [StoreBatchesController::class, 'index']
                     )->name('batches');
+
                     Route::get(
                         '/turnover',
                         [StoreTurnoverController::class, 'index']
@@ -283,9 +286,17 @@ Route::middleware('auth')->group(function () {
                         '/turnover/details',
                         [StoreTurnoverController::class, 'details']
                     )->name('turnover.details');
+
+                    Route::get(
+                        '/instrument-resource',
+                        [StoreInstrumentResourceController::class, 'index']
+                    )->name('instrument-resource');
+
+                    Route::get(
+                        '/instrument-resource/details',
+                        [StoreInstrumentResourceController::class, 'details']
+                    )->name('instrument-resource.details');
                 });
-
-
         });
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
