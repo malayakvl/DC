@@ -45,6 +45,7 @@ use App\Http\Controllers\ClinicInvitationController;
 use App\Http\Controllers\ProfessionalInvitationController;
 use App\Http\Controllers\Reports\StoreBalanceController;
 use App\Http\Controllers\Reports\StoreBatchesController;
+use App\Http\Controllers\Reports\StoreTurnoverController;
 
 use Inertia\Inertia;
 
@@ -273,6 +274,15 @@ Route::middleware('auth')->group(function () {
                         '/batches',
                         [StoreBatchesController::class, 'index']
                     )->name('batches');
+                    Route::get(
+                        '/turnover',
+                        [StoreTurnoverController::class, 'index']
+                    )->name('turnover');
+
+                    Route::get(
+                        '/turnover/details',
+                        [StoreTurnoverController::class, 'details']
+                    )->name('turnover.details');
                 });
 
 
