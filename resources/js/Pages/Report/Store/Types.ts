@@ -68,3 +68,95 @@ export interface BalancePageProps {
   report: BalanceReport;
   filters: BalanceFilters;
 }
+
+export interface SupplierOption {
+  id: number;
+  name: string;
+}
+
+export type BatchExpiryStatus = 'expired' | 'expiring' | 'valid' | 'no_expiry';
+
+export interface BatchesFilters extends BalanceFilters {
+  supplier_id: number | null;
+  expiry_status: BatchExpiryStatus | null;
+}
+
+export interface BatchRow {
+  batch_id: number;
+  store_id: number;
+  material_id: number;
+  material_name: string;
+
+  category_id: number | null;
+  category_name: string | null;
+
+  is_instrument: boolean;
+  is_active: boolean;
+
+  arrived_at: string;
+  expiry_date: string | null;
+  expiry_status: BatchExpiryStatus;
+  days_until_expiry: number | null;
+
+  supplier_id: number | null;
+  supplier_name: string | null;
+
+  invoice_id: number | null;
+  source_type: string | null;
+  source_id: number | null;
+  source_item_id: number | null;
+  parent_batch_id: number | null;
+
+  qty: number;
+  qty_left: number;
+
+  unit_name: string | null;
+  unit_short_name: string | null;
+
+  fact_qty: number;
+  fact_qty_left: number;
+
+  weight_unit_name: string | null;
+  weight_unit_short_name: string | null;
+
+  uses_total: number;
+  uses_left: number;
+
+  price_per_unit: number;
+  cost_total: number;
+  cost_left: number;
+}
+
+export interface BatchesSummary {
+  batches_count: number;
+  materials_count: number;
+
+  active_batches_count: number;
+  zero_batches_count: number;
+  instrument_batches_count: number;
+
+  expired_batches_count: number;
+  expiring_batches_count: number;
+  no_expiry_batches_count: number;
+
+  initial_cost_total: number;
+  cost_total: number;
+  expired_cost_total: number;
+  expiring_cost_total: number;
+}
+
+export interface BatchesReport {
+  data: BatchRow[];
+  summary: BatchesSummary;
+  report_date: string;
+  pagination: ReportPagination;
+}
+
+export interface BatchesPageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+  suppliers: SupplierOption[];
+
+  report: BatchesReport;
+  filters: BatchesFilters;
+}

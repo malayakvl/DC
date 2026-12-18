@@ -32,7 +32,7 @@ export default function StoreReportTabs({ activeTab }: Props) {
       label: msg.get('report.tab_batches'),
       icon: Layers,
       href: '/reports/store/batches',
-      enabled: false,
+      enabled: true,
     },
     {
       key: 'turnover',
