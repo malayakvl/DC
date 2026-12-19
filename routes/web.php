@@ -47,6 +47,7 @@ use App\Http\Controllers\Reports\StoreBalanceController;
 use App\Http\Controllers\Reports\StoreBatchesController;
 use App\Http\Controllers\Reports\StoreTurnoverController;
 use App\Http\Controllers\Reports\StoreInstrumentResourceController;
+use App\Http\Controllers\Reports\StoreLossesController;
 
 use Inertia\Inertia;
 
@@ -296,6 +297,12 @@ Route::middleware('auth')->group(function () {
                         '/instrument-resource/details',
                         [StoreInstrumentResourceController::class, 'details']
                     )->name('instrument-resource.details');
+
+                    Route::get('/losses', [StoreLossesController::class, 'index'])
+                        ->name('losses');
+
+                    Route::get('/losses/details', [StoreLossesController::class, 'details'])
+                        ->name('losses.details');
                 });
         });
 
