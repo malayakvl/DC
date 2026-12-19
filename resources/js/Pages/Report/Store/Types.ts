@@ -437,3 +437,108 @@ export interface InstrumentResourceDetailsReport {
   report_date: string;
   pagination: ReportPagination;
 }
+
+// --------------------------------------------------
+// Warehouse losses
+// --------------------------------------------------
+
+export type LossType =
+  | 'instrument_breakage'
+  | 'expired'
+  | 'damaged'
+  | 'lost'
+  | 'inventory_shortage'
+  | 'other';
+
+export interface LossesFilters extends ReportPeriod {
+  store_id: number | null;
+  category_id: number | null;
+  search: string;
+  loss_type: LossType | null;
+  is_instrument: boolean | null;
+  page: number;
+  per_page: number;
+}
+
+export interface LossesMaterialIdentity {
+  store_id: number;
+  material_id: number;
+  material_name: string;
+  category_id: number | null;
+  category_name: string | null;
+  is_instrument: boolean;
+  unit_name: string | null;
+  unit_short_name: string | null;
+  weight_unit_name: string | null;
+  weight_unit_short_name: string | null;
+}
+
+export interface LossesQuantities {
+  qty: number;
+  fact_qty: number;
+  uses_qty: number;
+}
+
+export interface LossesCounts {
+  operations_count: number;
+  documents_count: number;
+  batches_count: number;
+}
+
+export interface LossesDetailsSummary extends LossesCounts, LossesQuantities {
+  loss_amount: number;
+  first_loss_at: string | null;
+  last_loss_at: string | null;
+}
+
+export interface LossesRow extends LossesMaterialIdentity, LossesDetailsSummary {}
+
+export interface LossesSummary extends LossesCounts {
+  materials_count: number;
+  instruments_qty: number;
+  uses_qty: number;
+  loss_amount: number;
+  instrument_loss_amount: number;
+  material_loss_amount: number;
+}
+
+export interface LossesReport extends ReportPeriod {
+  data: LossesRow[];
+  summary: LossesSummary;
+  pagination: ReportPagination;
+}
+
+export interface LossesPageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+  report: LossesReport;
+  filters: LossesFilters;
+}
+
+export interface LossesDetailsFilters extends ReportPeriod {
+  store_id: number;
+  material_id: number;
+  loss_type: LossType | null;
+  is_instrument: boolean | null;
+  page: number;
+  per_page: number;
+}
+
+export interface LossesMovementRow extends LossesMaterialIdentity, LossesQuantities {
+  movement_id: number;
+  batch_id: number;
+  loss_type: LossType;
+  cost_amount: number;
+  document_type: string | null;
+  document_id: number | null;
+  act_item_id: number | null;
+  created_at: string;
+}
+
+export interface LossesDetailsReport extends ReportPeriod {
+  data: LossesMovementRow[];
+  summary: LossesDetailsSummary;
+  store_id: number;
+  material_id: number;
+  pagination: ReportPagination;
+}

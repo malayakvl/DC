@@ -53,7 +53,7 @@ export default function StoreReportTabs({ activeTab }: Props) {
       label: msg.get('report.tab_losses'),
       icon: TrendingDown,
       href: '/reports/store/losses',
-      enabled: false,
+      enabled: true,
     },
     {
       key: 'alerts',
