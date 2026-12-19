@@ -7,7 +7,6 @@ use App\Http\Controllers\StoreController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\IncomingInvoiceController;
-use App\Http\Controllers\DisplacementInvoiceController;
 use App\Http\Controllers\OutgoingInvoiceController;
 use App\Http\Controllers\SchedulerController;
 use App\Http\Controllers\DashboardController;
@@ -490,10 +489,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/opening-balance/edit/{id}', [OpeningBalanceController::class, 'edit'])->name('opening-balance.edit');
     Route::post('/opening-balance/update', [OpeningBalanceController::class, 'update'])->name('opening-balance.updated');
 
-    Route::get('/invoice-change', [DisplacementInvoiceController::class, 'index'])->name('invoice.change.index');
-    Route::get('/invoice-change/create', [DisplacementInvoiceController::class, 'create'])->name('invoice.change.create');
-    Route::get('/invoice-change/edit/{id}', [DisplacementInvoiceController::class, 'edit'])->name('invoice.change.edit');
-    Route::post('/invoice-change/update', [DisplacementInvoiceController::class, 'update'])->name('invoice.change.updated');
 
     Route::get('/invoice-outgoing', [OutgoingInvoiceController::class, 'index'])->name('invoice.index');
     Route::get('/invoice-outgoing/create', [OutgoingInvoiceController::class, 'create'])->name('invoice.create');
