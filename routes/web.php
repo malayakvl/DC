@@ -47,6 +47,7 @@ use App\Http\Controllers\Reports\StoreBatchesController;
 use App\Http\Controllers\Reports\StoreTurnoverController;
 use App\Http\Controllers\Reports\StoreInstrumentResourceController;
 use App\Http\Controllers\Reports\StoreLossesController;
+use App\Http\Controllers\StoreMaterialSettingController;
 
 use Inertia\Inertia;
 
@@ -392,6 +393,25 @@ Route::middleware('auth')->group(function () {
         Route::get('/store/create', [StoreController::class, 'create'])->name('store.create');
         Route::get('/store/edit/{id}', [StoreController::class, 'edit'])->name('store.edit');
         Route::post('/store/update', [StoreController::class, 'update'])->name('store.update');
+
+        Route::prefix('store/material-settings')
+            ->name('store.material-settings.')
+            ->group(function () {
+                Route::get(
+                    '/{storeId}',
+                    [StoreMaterialSettingController::class, 'index']
+                )->whereNumber('storeId')->name('index');
+
+                Route::post(
+                    '/',
+                    [StoreMaterialSettingController::class, 'save']
+                )->name('save');
+
+                Route::delete(
+                    '/{storeId}/{materialId}',
+                    [StoreMaterialSettingController::class, 'destroy']
+                )->whereNumber(['storeId', 'materialId'])->name('destroy');
+            });
 
         Route::get('/units', [UnitController::class, 'index'])->name('unit.index');
         Route::get('/unit/create', [UnitController::class, 'create'])->name('unit.create');
