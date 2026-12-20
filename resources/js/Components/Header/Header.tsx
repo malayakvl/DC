@@ -33,7 +33,7 @@ export default function Header({ auth, professional = false, avatarUrl = null }:
                 <ApplicationLogo />
               </Link>
             </div>
-            {!auth.user && (
+            {!auth?.user && (
               <nav className="w-nav">
                 <a className="w-nav-link" href="#">
                   Огляд
@@ -62,16 +62,16 @@ export default function Header({ auth, professional = false, avatarUrl = null }:
               <div className={professional ? 'w-lang-proff' : 'w-lang'}>
                 <LangMenu professional={professional} />
               </div>
-              {auth.user && professional && (
+              {auth?.user && professional && (
                 <ProfileMenu professional={professional} avatarUrl={avatarUrl} />
               )}
-              {auth.user && auth.filial_id && (
+              {auth?.user && auth.filial_id && (
                 <Link href="/dashboard" className="btn-submit mt-[-10px]">
                   {lng.get('menu.dashboard')}
                   <span aria-hidden="true">&rarr;</span>
                 </Link>
               )}
-              {!auth.user && (
+              {!auth?.user && (
                 <>
                   <Link href="/login" className="btn-login-new">
                     {lng.get('menu.login')}

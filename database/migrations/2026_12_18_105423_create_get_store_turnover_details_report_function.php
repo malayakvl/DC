@@ -1,0 +1,154 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        DB::unprepared(<<<'SQL'
+
+CREATE OR REPLACE FUNCTION core.get_store_turnover_details_report(
+    p_schema text,
+    p_store_id bigint,
+    p_material_id bigint,
+    p_date_from date,
+    p_date_to date,
+    p_page integer DEFAULT 1,
+    p_per_page integer DEFAULT 25
+)
+RETURNS jsonb
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+AS $function$
+DECLARE
+    v_result jsonb;
+BEGIN
+
+    IF p_page IS NULL
+        OR p_page < 1
+        OR p_per_page IS NULL
+        OR p_per_page NOT BETWEEN 1 AND 100
+    THEN
+        RAISE EXCEPTION 'Invalid pagination parameters';
+    END IF;
+
+    WITH source_data AS MATERIALIZED (
+        SELECT d.*
+        FROM core.get_store_turnover_details(
+            p_schema,
+            p_store_id,
+            p_material_id,
+            p_date_from,
+            p_date_to
+        ) d
+    ),
+
+    summary AS (
+        SELECT
+            COUNT(*) AS movements_count,
+
+            COUNT(*) FILTER (
+                WHERE direction = 1
+            ) AS income_movements_count,
+
+            COUNT(*) FILTER (
+                WHERE direction = -1
+            ) AS outcome_movements_count,
+
+            COALESCE(
+                SUM(cost_amount) FILTER (
+                    WHERE direction = 1
+                ), 0
+            ) AS income_cost,
+
+            COALESCE(
+                SUM(cost_amount) FILTER (
+                    WHERE direction = -1
+                ), 0
+            ) AS outcome_cost
+
+        FROM source_data
+    ),
+
+    paginated AS (
+        SELECT *
+        FROM source_data
+        ORDER BY movement_date, movement_id
+
+        LIMIT p_per_page
+
+        OFFSET (
+            (p_page::bigint - 1) * p_per_page
+        )
+    )
+
+    SELECT jsonb_build_object(
+
+        'data',
+        COALESCE(
+            (
+                SELECT jsonb_agg(
+                    to_jsonb(p)
+                    ORDER BY
+                        p.movement_date,
+                        p.movement_id
+                )
+                FROM paginated p
+            ),
+            '[]'::jsonb
+        ),
+
+        'summary',
+        to_jsonb(s),
+
+        'store_id',
+        p_store_id,
+
+        'material_id',
+        p_material_id,
+
+        'period',
+        jsonb_build_object(
+            'date_from', p_date_from,
+            'date_to', p_date_to
+        ),
+
+        'pagination',
+        jsonb_build_object(
+            'current_page', p_page,
+            'per_page', p_per_page,
+            'total', s.movements_count,
+            'last_page',
+            GREATEST(
+                1,
+                CEIL(
+                    s.movements_count::numeric
+                    / p_per_page
+                )::bigint
+            )
+        )
+
+    )
+    INTO v_result
+    FROM summary s;
+
+    RETURN v_result;
+
+END;
+$function$;
+
+SQL);
+    }
+
+    public function down(): void
+    {
+        DB::unprepared(<<<'SQL'
+DROP FUNCTION IF EXISTS core.get_store_turnover_details_report(
+    text, bigint, bigint, date, date, integer, integer
+);
+SQL);
+    }
+};
