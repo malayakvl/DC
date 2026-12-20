@@ -55,9 +55,7 @@ export default function InstrumentResourceSummary({ summary, currency = 'UAH' }:
       label: 'Використаний ресурс',
       value: money(summary.consumed_cost),
       description: 'Собівартість використаного ресурсу',
-      details: [
-        `Втрати від списання: ${money(summary.written_off_cost)}`,
-      ],
+      details: [`Втрати від списання: ${money(summary.written_off_cost)}`],
       icon: ArrowUpRight,
       iconClass: 'bg-rose-50 text-rose-600',
       valueClass: 'text-slate-900',

@@ -251,15 +251,14 @@ export default function CriticalStockFilters({
               type="submit"
               disabled={loading || !hasStore}
               className="inline-flex items-center gap-2
-                         h-10 px-4 rounded-lg
-                         bg-teal-600 text-white
-                         text-sm font-medium
-                         hover:bg-teal-700 transition-colors
-                         disabled:opacity-50
-                         disabled:cursor-not-allowed"
+             h-10 px-4 rounded-lg
+             bg-teal-600 text-white
+             text-sm font-medium
+             hover:bg-teal-700 transition-colors
+             disabled:opacity-50
+             disabled:cursor-not-allowed"
             >
               <FileBarChart className="w-4 h-4" />
-
               {loading ? 'Завантаження...' : 'Застосувати'}
             </button>
           </div>

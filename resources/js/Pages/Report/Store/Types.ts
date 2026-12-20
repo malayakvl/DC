@@ -326,12 +326,7 @@ export interface TurnoverDetailsReport {
 // Instrument resource
 // --------------------------------------------------
 
-export type InstrumentResourceStatus =
-  | 'new'
-  | 'working'
-  | 'low_resource'
-  | 'depleted'
-  | 'unknown';
+export type InstrumentResourceStatus = 'new' | 'working' | 'low_resource' | 'depleted' | 'unknown';
 
 export interface InstrumentResourceFilters {
   store_id: number | null;
@@ -443,12 +438,7 @@ export interface InstrumentResourceDetailsReport {
 // --------------------------------------------------
 
 export type LossType =
-  | 'instrument_breakage'
-  | 'expired'
-  | 'damaged'
-  | 'lost'
-  | 'inventory_shortage'
-  | 'other';
+  'instrument_breakage' | 'expired' | 'damaged' | 'lost' | 'inventory_shortage' | 'other';
 
 export interface LossesFilters extends ReportPeriod {
   store_id: number | null;
@@ -548,11 +538,7 @@ export interface LossesDetailsReport extends ReportPeriod {
 // --------------------------------------------------
 
 export type CriticalStockStatus =
-  | 'out_of_stock'
-  | 'critical'
-  | 'reorder'
-  | 'insufficient_data'
-  | 'sufficient';
+  'out_of_stock' | 'critical' | 'reorder' | 'insufficient_data' | 'sufficient';
 
 export interface CriticalStockFilters {
   store_id: number | null;
@@ -635,10 +621,7 @@ export interface CriticalStockPageProps {
 // Store material monitoring settings
 // --------------------------------------------------
 
-export type MonitoringMode =
-  | 'automatic'
-  | 'custom'
-  | 'excluded';
+export type MonitoringMode = 'automatic' | 'custom' | 'excluded';
 
 export type MonitoringDecimal = number | string;
 
@@ -656,8 +639,7 @@ export interface StoreMaterialSettingValues {
 
 // Saved database record
 
-export interface StoreMaterialSettingRecord
-  extends StoreMaterialSettingValues {
+export interface StoreMaterialSettingRecord extends StoreMaterialSettingValues {
   id: number;
   store_id: number;
   material_id: number;
@@ -668,8 +650,7 @@ export interface StoreMaterialSettingRecord
 
 // Settings list row
 
-export interface StoreMaterialSettingRow
-  extends StoreMaterialSettingValues {
+export interface StoreMaterialSettingRow extends StoreMaterialSettingValues {
   id: number | null;
 
   store_id: number;
@@ -715,8 +696,7 @@ export interface StoreMaterialSettingReport {
 
 // POST save
 
-export interface StoreMaterialSettingPayload
-  extends StoreMaterialSettingValues {
+export interface StoreMaterialSettingPayload extends StoreMaterialSettingValues {
   store_id: number;
   material_id: number;
 }

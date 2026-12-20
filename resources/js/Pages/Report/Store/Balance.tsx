@@ -110,8 +110,9 @@ export default function Balance({ stores, categories, report, filters }: Balance
     fetchReport({ ...filters, page: 1, per_page: perPage });
   };
 
-  const dirty = (['store_id', 'category_id', 'search', 'is_instrument', 'hide_zero', 'as_of'] as const)
-    .some((key) => values[key] !== filters[key]);
+  const dirty = (
+    ['store_id', 'category_id', 'search', 'is_instrument', 'hide_zero', 'as_of'] as const
+  ).some((key) => values[key] !== filters[key]);
 
   return (
     <StoreReportLayout
@@ -135,8 +136,11 @@ export default function Balance({ stores, categories, report, filters }: Balance
         className={`space-y-5 transition-opacity ${loading ? 'opacity-60' : 'opacity-100'}`}
       >
         <div className="text-sm text-slate-600" role="status">
-          {filters.as_of ? `Станом на ${filters.as_of.split('-').reverse().join('.')}` : 'Поточні залишки'}
-          {' · '}{stores.find((store) => store.id === filters.store_id)?.name ?? '—'}
+          {filters.as_of
+            ? `Станом на ${filters.as_of.split('-').reverse().join('.')}`
+            : 'Поточні залишки'}
+          {' · '}
+          {stores.find((store) => store.id === filters.store_id)?.name ?? '—'}
         </div>
         <BalanceSummary summary={report.summary} asOf={filters.as_of} />
 

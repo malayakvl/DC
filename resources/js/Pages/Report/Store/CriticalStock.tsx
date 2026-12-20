@@ -7,7 +7,13 @@ import CriticalStockSummary from './Partials/CriticalStockSummary';
 import CriticalStockTable from './Partials/CriticalStockTable';
 import CriticalStockMonitoringPanel from './Partials/CriticalStockMonitoringPanel';
 import CriticalStockSettingsModal from './Partials/CriticalStockSettingsModal';
-import { getSettings, saveSettings, resetSettings, getSettingsErrors, isSettingsRequestCancelled } from './Partials/criticalStockSettingsApi';
+import {
+  getSettings,
+  saveSettings,
+  resetSettings,
+  getSettingsErrors,
+  isSettingsRequestCancelled,
+} from './Partials/criticalStockSettingsApi';
 import type { MonitoringErrors } from './Partials/criticalStockSettingsApi';
 import ReportPagination from './Partials/ReportPagination';
 
@@ -241,18 +247,25 @@ export default function CriticalStock({
     setSettingsErrors({});
 
     try {
-      const result = await getSettings(storeId, {
-        material_id: row.material_id,
-        page: 1,
-        per_page: 1,
-      }, controller.signal);
+      const result = await getSettings(
+        storeId,
+        {
+          material_id: row.material_id,
+          page: 1,
+          per_page: 1,
+        },
+        controller.signal
+      );
 
       if (controller.signal.aborted || !mounted.current) return;
 
       const material = result.data[0];
-      if (!material || result.pagination.total !== 1 ||
-          Number(material.material_id) !== Number(row.material_id) ||
-          Number(material.store_id) !== Number(storeId)) {
+      if (
+        !material ||
+        result.pagination.total !== 1 ||
+        Number(material.material_id) !== Number(row.material_id) ||
+        Number(material.store_id) !== Number(storeId)
+      ) {
         setPageMessage('Налаштування матеріалу не знайдено. Оновіть звіт.');
         return;
       }
@@ -300,8 +313,12 @@ export default function CriticalStock({
   };
 
   const handleSaveSettings = (payload: StoreMaterialSettingPayload) => {
-    if (!selected || payload.store_id !== selected.material.store_id ||
-        payload.material_id !== selected.material.material_id) return;
+    if (
+      !selected ||
+      payload.store_id !== selected.material.store_id ||
+      payload.material_id !== selected.material.material_id
+    )
+      return;
     void mutateSettings(() => saveSettings(payload));
   };
 
@@ -344,8 +361,19 @@ export default function CriticalStock({
           {dirty && <span className="text-amber-600">· Фільтри змінено</span>}
         </div>
 
-        {settingsLoading && <p role="status" className="text-sm text-slate-500">Завантаження налаштувань...</p>}
-        {pageMessage && <p role="status" className="rounded-lg border border-slate-200 p-3 text-sm text-slate-700">{pageMessage}</p>}
+        {settingsLoading && (
+          <p role="status" className="text-sm text-slate-500">
+            Завантаження налаштувань...
+          </p>
+        )}
+        {pageMessage && (
+          <p
+            role="status"
+            className="rounded-lg border border-slate-200 p-3 text-sm text-slate-700"
+          >
+            {pageMessage}
+          </p>
+        )}
 
         {filters.store_id !== null && (
           <CriticalStockMonitoringPanel

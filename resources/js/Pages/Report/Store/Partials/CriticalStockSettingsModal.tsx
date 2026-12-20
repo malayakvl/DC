@@ -1,17 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import {
-  Settings2,
-  X,
-  Save,
-  RotateCcw,
-  Info,
-  Loader2,
-} from 'lucide-react';
+import { Settings2, X, Save, RotateCcw, Info, Loader2 } from 'lucide-react';
 
-import type {
-  StoreMaterialSettingRow,
-  StoreMaterialSettingPayload,
-} from '../Types';
+import type { StoreMaterialSettingRow, StoreMaterialSettingPayload } from '../Types';
 
 interface Props {
   material: StoreMaterialSettingRow;
@@ -53,19 +43,13 @@ const labelClass = `
   block mb-1.5 text-xs font-medium text-slate-600
 `;
 
-const toInput = (
-  value: number | string | null
-): string => value === null ? '' : String(value);
+const toInput = (value: number | string | null): string => (value === null ? '' : String(value));
 
-const getInitialValues = (
-  material: StoreMaterialSettingRow
-): FormValues => ({
+const getInitialValues = (material: StoreMaterialSettingRow): FormValues => ({
   min_qty: toInput(material.min_qty),
   min_fact_qty: toInput(material.min_fact_qty),
 
-  min_uses_left: material.is_instrument
-    ? toInput(material.min_uses_left)
-    : '',
+  min_uses_left: material.is_instrument ? toInput(material.min_uses_left) : '',
 
   is_monitored: material.is_monitored,
   analysis_days: String(material.analysis_days),
@@ -77,24 +61,20 @@ const nullableDecimal = (value: string): string | null =>
   value.trim() === '' ? null : value.trim();
 
 export default function CriticalStockSettingsModal({
-                                                     material,
-                                                     unitName,
-                                                     weightUnitName,
-                                                     saving = false,
-                                                     errors = {},
-                                                     onClose,
-                                                     onSave,
-                                                     onReset,
-                                                   }: Props) {
+  material,
+  unitName,
+  weightUnitName,
+  saving = false,
+  errors = {},
+  onClose,
+  onSave,
+  onReset,
+}: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const [values, setValues] = useState<FormValues>(
-    () => getInitialValues(material)
-  );
+  const [values, setValues] = useState<FormValues>(() => getInitialValues(material));
 
-  const [localErrors, setLocalErrors] = useState<
-    Record<string, string[]>
-  >({});
+  const [localErrors, setLocalErrors] = useState<Record<string, string[]>>({});
 
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -118,10 +98,7 @@ export default function CriticalStockSettingsModal({
     setConfirmReset(false);
   }, [material]);
 
-  const updateField = <K extends keyof FormValues>(
-    key: K,
-    value: FormValues[K]
-  ) => {
+  const updateField = <K extends keyof FormValues>(key: K, value: FormValues[K]) => {
     if (saving) {
       return;
     }
@@ -147,11 +124,7 @@ export default function CriticalStockSettingsModal({
       return null;
     }
 
-    return (
-      <div className="mt-1 text-xs text-red-600">
-        {messages[0]}
-      </div>
-    );
+    return <div className="mt-1 text-xs text-red-600">{messages[0]}</div>;
   };
 
   // --------------------------------------------------
@@ -164,9 +137,7 @@ export default function CriticalStockSettingsModal({
     const decimalFields = [
       'min_qty',
       'min_fact_qty',
-      ...(material.is_instrument
-        ? ['min_uses_left' as const]
-        : []),
+      ...(material.is_instrument ? ['min_uses_left' as const] : []),
     ] as const;
 
     decimalFields.forEach((key) => {
@@ -181,9 +152,7 @@ export default function CriticalStockSettingsModal({
         !Number.isFinite(Number(value)) ||
         Number(value) > 99999999.9999
       ) {
-        nextErrors[key] = [
-          'Введіть невід’ємне число з точністю до 4 знаків.',
-        ];
+        nextErrors[key] = ['Введіть невід’ємне число з точністю до 4 знаків.'];
       }
     });
 
@@ -209,15 +178,8 @@ export default function CriticalStockSettingsModal({
       const value = values[key].trim();
       const number = Number(value);
 
-      if (
-        !/^\d+$/.test(value) ||
-        !Number.isInteger(number) ||
-        number < min ||
-        number > max
-      ) {
-        nextErrors[key] = [
-          `Введіть ціле число від ${min} до ${max}.`,
-        ];
+      if (!/^\d+$/.test(value) || !Number.isInteger(number) || number < min || number > max) {
+        nextErrors[key] = [`Введіть ціле число від ${min} до ${max}.`];
       }
     });
 
@@ -230,9 +192,7 @@ export default function CriticalStockSettingsModal({
   // Save
   // --------------------------------------------------
 
-  const handleSubmit = (
-    event: React.FormEvent<HTMLFormElement>
-  ) => {
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (saving || !validate()) {
@@ -246,9 +206,7 @@ export default function CriticalStockSettingsModal({
       min_qty: nullableDecimal(values.min_qty),
       min_fact_qty: nullableDecimal(values.min_fact_qty),
 
-      min_uses_left: material.is_instrument
-        ? nullableDecimal(values.min_uses_left)
-        : null,
+      min_uses_left: material.is_instrument ? nullableDecimal(values.min_uses_left) : null,
 
       is_monitored: values.is_monitored,
 
@@ -296,11 +254,7 @@ export default function CriticalStockSettingsModal({
         backdrop:bg-slate-900/40
       "
     >
-      <form
-        onSubmit={handleSubmit}
-        noValidate
-        aria-busy={saving}
-      >
+      <form onSubmit={handleSubmit} noValidate aria-busy={saving}>
         {/* Header */}
 
         <div
@@ -317,20 +271,14 @@ export default function CriticalStockSettingsModal({
             </div>
 
             <div>
-              <h2
-                id="monitoring-modal-title"
-                className="text-base font-semibold text-slate-800"
-              >
+              <h2 id="monitoring-modal-title" className="text-base font-semibold text-slate-800">
                 Налаштування моніторингу
               </h2>
 
-              <div className="mt-1 text-sm text-slate-600">
-                {material.material_name}
-              </div>
+              <div className="mt-1 text-sm text-slate-600">{material.material_name}</div>
 
               <div className="mt-1 text-xs text-slate-400">
-                Поточний режим:{' '}
-                {MODE_LABELS[material.monitoring_mode]}
+                Поточний режим: {MODE_LABELS[material.monitoring_mode]}
               </div>
             </div>
           </div>
@@ -350,10 +298,7 @@ export default function CriticalStockSettingsModal({
 
         {/* Body */}
 
-        <fieldset
-          disabled={saving}
-          className="p-5 space-y-6 min-w-0"
-        >
+        <fieldset disabled={saving} className="p-5 space-y-6 min-w-0">
           {/* Monitoring switch */}
 
           <label
@@ -362,9 +307,7 @@ export default function CriticalStockSettingsModal({
                        border border-slate-200"
           >
             <div>
-              <div className="text-sm font-medium text-slate-700">
-                Контролювати залишки
-              </div>
+              <div className="text-sm font-medium text-slate-700">Контролювати залишки</div>
 
               <div className="mt-1 text-xs text-slate-500">
                 Включати матеріал до звіту критичних залишків
@@ -377,12 +320,7 @@ export default function CriticalStockSettingsModal({
                 role="switch"
                 className="peer sr-only"
                 checked={values.is_monitored}
-                onChange={(event) =>
-                  updateField(
-                    'is_monitored',
-                    event.target.checked
-                  )
-                }
+                onChange={(event) => updateField('is_monitored', event.target.checked)}
               />
 
               <div
@@ -407,16 +345,11 @@ export default function CriticalStockSettingsModal({
           {/* Minimum thresholds */}
 
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-700">
-              Мінімальні залишки
-            </h3>
+            <h3 className="text-sm font-semibold text-slate-700">Мінімальні залишки</h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label
-                  htmlFor="monitoring-min-qty"
-                  className={labelClass}
-                >
+                <label htmlFor="monitoring-min-qty" className={labelClass}>
                   Мінімальна кількість
                   {unitName ? ` (${unitName})` : ''}
                 </label>
@@ -430,23 +363,16 @@ export default function CriticalStockSettingsModal({
                   placeholder="Не встановлено"
                   className={inputClass}
                   value={values.min_qty}
-                  onChange={(event) =>
-                    updateField('min_qty', event.target.value)
-                  }
+                  onChange={(event) => updateField('min_qty', event.target.value)}
                 />
 
                 {fieldError('min_qty')}
               </div>
 
               <div>
-                <label
-                  htmlFor="monitoring-min-fact-qty"
-                  className={labelClass}
-                >
+                <label htmlFor="monitoring-min-fact-qty" className={labelClass}>
                   Мінімальна фактична кількість
-                  {weightUnitName
-                    ? ` (${weightUnitName})`
-                    : ''}
+                  {weightUnitName ? ` (${weightUnitName})` : ''}
                 </label>
 
                 <input
@@ -458,12 +384,7 @@ export default function CriticalStockSettingsModal({
                   placeholder="Не встановлено"
                   className={inputClass}
                   value={values.min_fact_qty}
-                  onChange={(event) =>
-                    updateField(
-                      'min_fact_qty',
-                      event.target.value
-                    )
-                  }
+                  onChange={(event) => updateField('min_fact_qty', event.target.value)}
                 />
 
                 {fieldError('min_fact_qty')}
@@ -471,12 +392,8 @@ export default function CriticalStockSettingsModal({
 
               {material.is_instrument && (
                 <div className="sm:col-span-2">
-                  <label
-                    htmlFor="monitoring-min-uses"
-                    className={labelClass}
-                  >
-                    Мінімальний залишок ресурсу
-                    (використань)
+                  <label htmlFor="monitoring-min-uses" className={labelClass}>
+                    Мінімальний залишок ресурсу (використань)
                   </label>
 
                   <input
@@ -488,12 +405,7 @@ export default function CriticalStockSettingsModal({
                     placeholder="Не встановлено"
                     className={inputClass}
                     value={values.min_uses_left}
-                    onChange={(event) =>
-                      updateField(
-                        'min_uses_left',
-                        event.target.value
-                      )
-                    }
+                    onChange={(event) => updateField('min_uses_left', event.target.value)}
                   />
 
                   {fieldError('min_uses_left')}
@@ -508,8 +420,7 @@ export default function CriticalStockSettingsModal({
               <Info className="w-4 h-4 shrink-0" />
 
               <span>
-                Порожнє поле означає, що мінімальний
-                залишок не встановлено. Нуль є допустимим
+                Порожнє поле означає, що мінімальний залишок не встановлено. Нуль є допустимим
                 значенням.
               </span>
             </div>
@@ -518,9 +429,7 @@ export default function CriticalStockSettingsModal({
           {/* Forecast parameters */}
 
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-700">
-              Параметри прогнозування
-            </h3>
+            <h3 className="text-sm font-semibold text-slate-700">Параметри прогнозування</h3>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {[
@@ -543,17 +452,11 @@ export default function CriticalStockSettingsModal({
                   min: 0,
                 },
               ].map((field) => {
-                const key = field.key as
-                  | 'analysis_days'
-                  | 'lead_time_days'
-                  | 'safety_days';
+                const key = field.key as 'analysis_days' | 'lead_time_days' | 'safety_days';
 
                 return (
                   <div key={key}>
-                    <label
-                      htmlFor={`monitoring-${key}`}
-                      className={labelClass}
-                    >
+                    <label htmlFor={`monitoring-${key}`} className={labelClass}>
                       {field.label}, дн.
                     </label>
 
@@ -565,14 +468,10 @@ export default function CriticalStockSettingsModal({
                       step={1}
                       className={inputClass}
                       value={values[key]}
-                      onChange={(event) =>
-                        updateField(key, event.target.value)
-                      }
+                      onChange={(event) => updateField(key, event.target.value)}
                     />
 
-                    <div className="mt-1 text-xs text-slate-400">
-                      {field.description}
-                    </div>
+                    <div className="mt-1 text-xs text-slate-400">{field.description}</div>
 
                     {fieldError(key)}
                   </div>
@@ -583,24 +482,14 @@ export default function CriticalStockSettingsModal({
 
           {/* General API errors */}
 
-          {[
-            'general',
-            'store_id',
-            'material_id',
-          ].some((key) => errors[key]?.length) && (
+          {['general', 'store_id', 'material_id'].some((key) => errors[key]?.length) && (
             <div
               role="alert"
               className="rounded-lg border border-red-200
                          bg-red-50 p-3"
             >
-              {[
-                'general',
-                'store_id',
-                'material_id',
-              ].map((key) => (
-                <div key={key}>
-                  {fieldError(key)}
-                </div>
+              {['general', 'store_id', 'material_id'].map((key) => (
+                <div key={key}>{fieldError(key)}</div>
               ))}
             </div>
           )}
@@ -618,8 +507,7 @@ export default function CriticalStockSettingsModal({
               </div>
 
               <div className="text-xs text-amber-700">
-                Мінімальні залишки буде видалено.
-                Моніторинг буде увімкнено зі стандартними
+                Мінімальні залишки буде видалено. Моніторинг буде увімкнено зі стандартними
                 параметрами: 30 / 7 / 3 днів.
               </div>
 
@@ -655,9 +543,7 @@ export default function CriticalStockSettingsModal({
             >
               <RotateCcw className="w-4 h-4" />
 
-              {confirmReset
-                ? 'Підтвердити скидання'
-                : 'Автоматичні налаштування'}
+              {confirmReset ? 'Підтвердити скидання' : 'Автоматичні налаштування'}
             </button>
           ) : (
             <span />
@@ -687,11 +573,7 @@ export default function CriticalStockSettingsModal({
                          hover:bg-teal-700
                          disabled:opacity-50"
             >
-              {saving ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Save className="w-4 h-4" />
-              )}
+              {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
 
               {saving ? 'Збереження...' : 'Зберегти'}
             </button>
