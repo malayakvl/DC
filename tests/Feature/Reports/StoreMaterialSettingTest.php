@@ -1082,4 +1082,140 @@ class StoreMaterialSettingTest extends StoreReportTestCase
             $this->inventorySnapshot()
         );
     }
+
+    public function test_can_filter_settings_by_material_id(): void
+    {
+        $data = $this->filtersFixture();
+        $before = $this->inventorySnapshot();
+        $beforeSettings = $this->settingsSnapshot();
+        $url = route('store.material-settings.index', [
+            'storeId' => $data['store_id'],
+        ]);
+
+        foreach (['automatic', 'custom', 'excluded'] as $mode) {
+            $materialId = $data[$mode . '_id'];
+            $response = $this->getJson($url . '?' . http_build_query([
+                'material_id' => $materialId,
+                'per_page' => 1,
+            ]))
+                ->assertOk()
+                ->assertJsonCount(1, 'data')
+                ->assertJsonPath('data.0.material_id', $materialId)
+                ->assertJsonPath('data.0.store_id', $data['store_id'])
+                ->assertJsonPath('data.0.monitoring_mode', $mode)
+                ->assertJsonPath('pagination.total', 1)
+                ->assertJsonPath('pagination.last_page', 1)
+                ->assertJsonPath('summary.total', 3)
+                ->assertJsonPath('summary.automatic', 1)
+                ->assertJsonPath('summary.custom', 1)
+                ->assertJsonPath('summary.excluded', 1);
+
+            if ($mode === 'automatic') {
+                $response->assertJsonPath('data.0.id', null);
+            } else {
+                $this->assertNotNull($response->json('data.0.id'));
+            }
+        }
+
+        $this->assertEquals($before, $this->inventorySnapshot());
+        $this->assertEquals($beforeSettings, $this->settingsSnapshot());
+    }
+
+    public function test_material_id_filter_combines_with_other_filters(): void
+    {
+        $data = $this->filtersFixture();
+        $before = $this->inventorySnapshot();
+        $beforeSettings = $this->settingsSnapshot();
+        $url = route('store.material-settings.index', [
+            'storeId' => $data['store_id'],
+        ]);
+        $filters = [
+            'material_id' => $data['custom_id'],
+            'search' => $data['token'],
+            'category_id' => $data['material_category_id'],
+            'is_instrument' => 0,
+            'monitoring_mode' => 'custom',
+        ];
+
+        $this->getJson($url . '?' . http_build_query($filters))
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.material_id', $data['custom_id'])
+            ->assertJsonPath('pagination.total', 1);
+
+        foreach ([
+            ['material_id' => $data['automatic_id']],
+            ['search' => 'Alpha Composite'],
+            ['category_id' => $data['instrument_category_id']],
+            ['is_instrument' => 1],
+            ['monitoring_mode' => 'excluded'],
+        ] as $conflict) {
+            $this->getJson($url . '?' . http_build_query(
+                array_replace($filters, $conflict)
+            ))
+                ->assertOk()
+                ->assertJsonCount(0, 'data')
+                ->assertJsonPath('pagination.total', 0)
+                ->assertJsonPath('summary.total', 3)
+                ->assertJsonPath('summary.automatic', 1)
+                ->assertJsonPath('summary.custom', 1)
+                ->assertJsonPath('summary.excluded', 1);
+        }
+
+        $this->assertEquals($before, $this->inventorySnapshot());
+        $this->assertEquals($beforeSettings, $this->settingsSnapshot());
+    }
+
+    public function test_nonexistent_material_id_returns_empty_result(): void
+    {
+        $data = $this->filtersFixture();
+        $missingId = (int) DB::table(
+            $this->clinicTable('materials')
+        )->max('id') + 1;
+        $before = $this->inventorySnapshot();
+        $beforeSettings = $this->settingsSnapshot();
+        $url = route('store.material-settings.index', [
+            'storeId' => $data['store_id'],
+        ]);
+
+        $this->getJson($url . '?' . http_build_query([
+            'material_id' => $missingId,
+        ]))
+            ->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('pagination.total', 0)
+            ->assertJsonPath('pagination.last_page', 1)
+            ->assertJsonPath('summary.total', 3)
+            ->assertJsonPath('summary.automatic', 1)
+            ->assertJsonPath('summary.custom', 1)
+            ->assertJsonPath('summary.excluded', 1);
+
+        $this->assertEquals($before, $this->inventorySnapshot());
+        $this->assertEquals($beforeSettings, $this->settingsSnapshot());
+    }
+
+    public function test_material_id_without_receipt_history_returns_empty_result(): void
+    {
+        $this->createReportContext(['store-edit']);
+        $payload = $this->createInvoicePayload();
+        $storeId = (int) $payload['store_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+        $before = $this->inventorySnapshot();
+        $beforeSettings = $this->settingsSnapshot();
+        $url = route('store.material-settings.index', [
+            'storeId' => $storeId,
+        ]);
+
+        $this->getJson($url . '?' . http_build_query([
+            'material_id' => $materialId,
+        ]))
+            ->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('pagination.total', 0)
+            ->assertJsonPath('summary.total', 0);
+
+        $this->assertEquals($before, $this->inventorySnapshot());
+        $this->assertEquals($beforeSettings, $this->settingsSnapshot());
+    }
+
 }

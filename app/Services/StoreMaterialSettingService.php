@@ -41,6 +41,7 @@ class StoreMaterialSettingService
 
         $search = trim((string) ($filters['search'] ?? ''));
 
+        $materialId = $filters['material_id'] ?? null;
         $categoryId = $filters['category_id'] ?? null;
         $isInstrument = $filters['is_instrument'] ?? null;
         $monitoringMode = $filters['monitoring_mode'] ?? null;
@@ -128,6 +129,13 @@ class StoreMaterialSettingService
                 'material_name',
                 'ilike',
                 '%' . $search . '%'
+            );
+        }
+
+        if ($materialId !== null) {
+            $filtered->where(
+                'material_id',
+                (int) $materialId
             );
         }
 

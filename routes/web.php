@@ -49,6 +49,7 @@ use App\Http\Controllers\Reports\StoreInstrumentResourceController;
 use App\Http\Controllers\Reports\StoreLossesController;
 use App\Http\Controllers\StoreMaterialSettingController;
 use App\Http\Controllers\Reports\StoreCriticalStockReportController;
+use App\Http\Controllers\Reports\StoreCriticalStockController;
 
 use Inertia\Inertia;
 
@@ -320,6 +321,11 @@ Route::middleware('auth')->group(function () {
 
                         Route::get('/losses/details', [StoreLossesController::class, 'details'])
                             ->name('losses.details');
+
+                        Route::get(
+                            '/critical-stock',
+                            [StoreCriticalStockController::class, 'index']
+                        )->name('critical-stock');
                     });
                 Route::get(
                     '/critical-stock',

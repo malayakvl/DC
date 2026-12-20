@@ -33,6 +33,12 @@ class StoreMaterialSettingIndexRequest extends FormRequest
                 'max:255',
             ],
 
+            'material_id' => [
+                'nullable',
+                'integer',
+                'min:1',
+            ],
+
             'category_id' => [
                 'nullable',
                 'integer',
@@ -78,6 +84,7 @@ class StoreMaterialSettingIndexRequest extends FormRequest
     {
         return [
             'search' => 'пошуковий запит',
+            'material_id' => 'матеріал',
             'category_id' => 'категорія матеріалу',
             'is_instrument' => 'тип матеріалу',
             'monitoring_mode' => 'режим моніторингу',

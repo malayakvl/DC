@@ -542,3 +542,212 @@ export interface LossesDetailsReport extends ReportPeriod {
   material_id: number;
   pagination: ReportPagination;
 }
+
+// --------------------------------------------------
+// Critical stock
+// --------------------------------------------------
+
+export type CriticalStockStatus =
+  | 'out_of_stock'
+  | 'critical'
+  | 'reorder'
+  | 'insufficient_data'
+  | 'sufficient';
+
+export interface CriticalStockFilters {
+  store_id: number | null;
+  category_id: number | null;
+  search: string;
+  status: CriticalStockStatus | null;
+  is_instrument: boolean | null;
+  page: number;
+  per_page: number;
+}
+
+export interface CriticalStockRow {
+  material_id: number;
+  material_name: string;
+  category_id: number | null;
+  is_instrument: boolean;
+
+  unit_name: string | null;
+  weight_unit_name: string | null;
+
+  // Physical stock
+  qty: number;
+  fact_qty: number;
+  uses_left: number;
+
+  // Available stock (excluding expired batches)
+  available_qty: number;
+  available_fact_qty: number;
+  available_uses_left: number;
+
+  // Manual thresholds
+  min_qty: number | null;
+  min_fact_qty: number | null;
+  min_uses_left: number | null;
+
+  // Monitoring parameters
+  analysis_days: number;
+  lead_time_days: number;
+  safety_days: number;
+
+  // Consumption and losses
+  period_consumption: number;
+  period_losses: number;
+  avg_daily_consumption: number;
+  avg_daily_losses: number;
+
+  // Forecast
+  forecast_stock: number;
+  reorder_point: number | null;
+  days_remaining: number | null;
+  estimated_stockout_date: string | null;
+  recommended_order_date: string | null;
+
+  status: CriticalStockStatus;
+}
+
+export interface CriticalStockSummary {
+  total: number;
+  out_of_stock: number;
+  critical: number;
+  reorder: number;
+  insufficient_data: number;
+  sufficient: number;
+}
+
+export interface CriticalStockReport {
+  data: CriticalStockRow[];
+  summary: CriticalStockSummary;
+  pagination: ReportPagination;
+}
+
+export interface CriticalStockPageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+  report: CriticalStockReport;
+  filters: CriticalStockFilters;
+}
+
+// --------------------------------------------------
+// Store material monitoring settings
+// --------------------------------------------------
+
+export type MonitoringMode =
+  | 'automatic'
+  | 'custom'
+  | 'excluded';
+
+export type MonitoringDecimal = number | string;
+
+export interface StoreMaterialSettingValues {
+  min_qty: MonitoringDecimal | null;
+  min_fact_qty: MonitoringDecimal | null;
+  min_uses_left: MonitoringDecimal | null;
+
+  is_monitored: boolean;
+
+  analysis_days: number;
+  lead_time_days: number;
+  safety_days: number;
+}
+
+// Saved database record
+
+export interface StoreMaterialSettingRecord
+  extends StoreMaterialSettingValues {
+  id: number;
+  store_id: number;
+  material_id: number;
+
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+// Settings list row
+
+export interface StoreMaterialSettingRow
+  extends StoreMaterialSettingValues {
+  id: number | null;
+
+  store_id: number;
+  material_id: number;
+  material_name: string;
+  category_id: number | null;
+
+  is_instrument: boolean;
+  monitoring_mode: MonitoringMode;
+
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+// Settings list filters
+
+export interface StoreMaterialSettingFilters {
+  search: string;
+  material_id?: number | null;
+  category_id: number | null;
+  is_instrument: boolean | null;
+  monitoring_mode: MonitoringMode | null;
+  page: number;
+  per_page: number;
+}
+
+// Settings summary
+
+export interface StoreMaterialSettingSummary {
+  total: number;
+  automatic: number;
+  custom: number;
+  excluded: number;
+}
+
+// GET response
+
+export interface StoreMaterialSettingReport {
+  data: StoreMaterialSettingRow[];
+  summary: StoreMaterialSettingSummary;
+  pagination: ReportPagination;
+}
+
+// POST save
+
+export interface StoreMaterialSettingPayload
+  extends StoreMaterialSettingValues {
+  store_id: number;
+  material_id: number;
+}
+
+export interface StoreMaterialSettingSaveResponse {
+  message: string;
+  data: StoreMaterialSettingRecord;
+}
+
+// POST bulk
+
+export interface StoreMaterialSettingBulkPayload {
+  store_id: number;
+  material_ids: number[];
+  is_monitored: boolean;
+}
+
+export interface StoreMaterialSettingBulkResult {
+  requested: number;
+  created: number;
+  updated: number;
+  unchanged: number;
+}
+
+export interface StoreMaterialSettingBulkResponse {
+  message: string;
+  data: StoreMaterialSettingBulkResult;
+}
+
+// DELETE response
+
+export interface StoreMaterialSettingDeleteResponse {
+  message: string;
+}

@@ -114,6 +114,13 @@ class StoreMaterialSettingIndexValidationTest extends StoreReportTestCase
                 'search', ['cement', 'composite'],
             ],
 
+            // Матеріал.
+            'zero material' => ['material_id', 0],
+            'negative material' => ['material_id', -1],
+            'fractional material' => ['material_id', 1.5],
+            'text material' => ['material_id', 'abc'],
+            'array material' => ['material_id', [1, 2]],
+
             // Категорія.
             'zero category' => ['category_id', 0],
             'negative category' => ['category_id', -1],
@@ -241,6 +248,7 @@ class StoreMaterialSettingIndexValidationTest extends StoreReportTestCase
         $this->getJson(
             $this->url($data['store_id'], [
                 'search' => '',
+                'material_id' => '',
                 'category_id' => '',
                 'is_instrument' => '',
                 'monitoring_mode' => '',
