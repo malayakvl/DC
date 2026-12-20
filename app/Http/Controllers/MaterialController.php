@@ -500,28 +500,67 @@ class MaterialController extends Controller
     }
 
 
-    public function findSize(Request $request) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            $name = $request->searchName;
-            $producerData = DB::table('sizes')->select('name', 'id')
-                ->where('name', 'like', $name.'%')
-                ->get();
+    public function findSize(Request $request)
+    {
+        $validated = $request->validate([
+            'searchName' => ['nullable', 'string', 'max:255'],
+        ]);
 
-            return response()->json([
-                'items' => $producerData
-            ]);
-        });
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($validated) {
+                $name = trim($validated['searchName'] ?? '');
+
+                if ($name === '') {
+                    return response()->json(['items' => []]);
+                }
+
+                $pattern = strtr($name, [
+                    '\\' => '\\\\',
+                    '%' => '\\%',
+                    '_' => '\\_',
+                ]);
+
+                $items = DB::table('sizes')
+                    ->select('name', 'id')
+                    ->where('name', 'like', $pattern.'%')
+                    ->orderBy('name')
+                    ->orderBy('id')
+                    ->limit(50)
+                    ->get();
+
+                return response()->json([
+                    'items' => $items,
+                ]);
+            }
+        );
     }
 
-    public function findPercent(Request $request) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            $catData = DB::table('material_categories')->select('percent', 'id')
-                ->where('id', '=', $request->searchId)
-                ->get();
-            return response()->json([
-                'percent' => $catData[0]->percent
-            ]);
-        });
+    public function findPercent(Request $request)
+    {
+        $validated = $request->validate([
+            'searchId' => ['required', 'integer', 'min:1'],
+        ]);
+
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($validated) {
+                $category = DB::table('material_categories')
+                    ->select('id', 'percent')
+                    ->where('id', $validated['searchId'])
+                    ->first();
+
+                abort_if(
+                    !$category,
+                    404,
+                    'Категорію матеріалів не знайдено.'
+                );
+
+                return response()->json([
+                    'percent' => $category->percent,
+                ]);
+            }
+        );
     }
 
     /**
