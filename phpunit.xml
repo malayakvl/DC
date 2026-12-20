@@ -24,6 +24,10 @@
         <testsuite name="Smoke">
             <directory>tests/Feature/Smoke</directory>
         </testsuite>
+
+        <testsuite name="Materials">
+            <directory>tests/Feature/Materials</directory>
+        </testsuite>
     </testsuites>
 
     <source>

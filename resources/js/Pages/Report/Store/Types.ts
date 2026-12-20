@@ -17,6 +17,7 @@ export interface BalanceFilters {
   search: string;
   is_instrument: boolean | null;
   hide_zero: boolean;
+  as_of: string | null;
   page: number;
   per_page: number;
 }
@@ -66,4 +67,478 @@ export interface BalancePageProps {
   categories: CategoryOption[];
   report: BalanceReport;
   filters: BalanceFilters;
+}
+
+export interface SupplierOption {
+  id: number;
+  name: string;
+}
+
+export type BatchExpiryStatus = 'expired' | 'expiring' | 'valid' | 'no_expiry';
+
+export interface BatchesFilters extends BalanceFilters {
+  supplier_id: number | null;
+  expiry_status: BatchExpiryStatus | null;
+}
+
+export interface BatchRow {
+  batch_id: number;
+  store_id: number;
+  material_id: number;
+  material_name: string;
+
+  category_id: number | null;
+  category_name: string | null;
+
+  is_instrument: boolean;
+  is_active: boolean;
+
+  arrived_at: string;
+  expiry_date: string | null;
+  expiry_status: BatchExpiryStatus;
+  days_until_expiry: number | null;
+
+  supplier_id: number | null;
+  supplier_name: string | null;
+
+  invoice_id: number | null;
+  source_type: string | null;
+  source_id: number | null;
+  source_item_id: number | null;
+  parent_batch_id: number | null;
+
+  qty: number;
+  qty_left: number;
+
+  unit_name: string | null;
+  unit_short_name: string | null;
+
+  fact_qty: number;
+  fact_qty_left: number;
+
+  weight_unit_name: string | null;
+  weight_unit_short_name: string | null;
+
+  uses_total: number;
+  uses_left: number;
+
+  price_per_unit: number;
+  cost_total: number;
+  cost_left: number;
+}
+
+export interface BatchesSummary {
+  batches_count: number;
+  materials_count: number;
+
+  active_batches_count: number;
+  zero_batches_count: number;
+  instrument_batches_count: number;
+
+  expired_batches_count: number;
+  expiring_batches_count: number;
+  no_expiry_batches_count: number;
+
+  initial_cost_total: number;
+  cost_total: number;
+  expired_cost_total: number;
+  expiring_cost_total: number;
+}
+
+export interface BatchesReport {
+  data: BatchRow[];
+  summary: BatchesSummary;
+  report_date: string;
+  pagination: ReportPagination;
+}
+
+export interface BatchesPageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+  suppliers: SupplierOption[];
+
+  report: BatchesReport;
+  filters: BatchesFilters;
+}
+
+// --------------------------------------------------
+// Warehouse turnover
+// --------------------------------------------------
+
+export interface ReportPeriod {
+  date_from: string;
+  date_to: string;
+}
+
+export interface TurnoverFilters extends ReportPeriod {
+  store_id: number | null;
+  category_id: number | null;
+  search: string;
+  is_instrument: boolean | null;
+  hide_inactive: boolean;
+  page: number;
+  per_page: number;
+}
+
+export interface TurnoverRow {
+  store_id: number;
+  material_id: number;
+  material_name: string;
+
+  category_id: number | null;
+  category_name: string | null;
+
+  is_instrument: boolean;
+
+  unit_name: string | null;
+  unit_short_name: string | null;
+
+  weight_unit_name: string | null;
+  weight_unit_short_name: string | null;
+
+  // Package quantity
+  opening_qty: number;
+  income_qty: number;
+  outcome_qty: number;
+  closing_qty: number;
+
+  // Actual quantity
+  opening_fact_qty: number;
+  income_fact_qty: number;
+  outcome_fact_qty: number;
+  closing_fact_qty: number;
+
+  // Instrument resource
+  opening_uses: number;
+  income_uses: number;
+  outcome_uses: number;
+  closing_uses: number;
+
+  // Cost
+  opening_cost: number;
+  income_cost: number;
+  outcome_cost: number;
+  closing_cost: number;
+
+  // Activity flags
+  has_movements: boolean;
+  has_opening_balance: boolean;
+  has_closing_balance: boolean;
+}
+
+export interface TurnoverSummary {
+  materials_count: number;
+
+  instruments_count: number;
+  consumables_count: number;
+
+  materials_with_movements_count: number;
+  materials_without_movements_count: number;
+
+  opening_balance_count: number;
+  closing_balance_count: number;
+
+  opening_cost: number;
+  income_cost: number;
+  outcome_cost: number;
+  closing_cost: number;
+}
+
+export interface TurnoverReport {
+  data: TurnoverRow[];
+  summary: TurnoverSummary;
+  period: ReportPeriod;
+  pagination: ReportPagination;
+}
+
+export interface TurnoverPageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+
+  report: TurnoverReport;
+  filters: TurnoverFilters;
+}
+
+// --------------------------------------------------
+// Warehouse turnover details
+// --------------------------------------------------
+
+export interface TurnoverDetailsFilters extends ReportPeriod {
+  store_id: number;
+  material_id: number;
+  page: number;
+  per_page: number;
+}
+
+export type MovementDirection = 1 | -1;
+
+export interface TurnoverMovementRow {
+  movement_id: number;
+
+  store_id: number;
+  material_id: number;
+  batch_id: number;
+
+  movement_date: string;
+
+  document_type: string | null;
+  document_id: number | null;
+  act_item_id: number | null;
+
+  direction: MovementDirection;
+
+  // Movement values are unsigned.
+  qty: number;
+  fact_qty: number;
+  uses_qty: number;
+
+  price_per_unit: number;
+  cost_amount: number;
+
+  // Running balances calculated by PostgreSQL.
+  running_qty: number;
+  running_fact_qty: number;
+  running_uses: number;
+  running_cost: number;
+}
+
+export interface TurnoverDetailsSummary {
+  movements_count: number;
+  income_movements_count: number;
+  outcome_movements_count: number;
+
+  income_cost: number;
+  outcome_cost: number;
+}
+
+export interface TurnoverDetailsReport {
+  data: TurnoverMovementRow[];
+  summary: TurnoverDetailsSummary;
+
+  store_id: number;
+  material_id: number;
+
+  period: ReportPeriod;
+  pagination: ReportPagination;
+}
+
+// --------------------------------------------------
+// Instrument resource
+// --------------------------------------------------
+
+export type InstrumentResourceStatus =
+  | 'new'
+  | 'working'
+  | 'low_resource'
+  | 'depleted'
+  | 'unknown';
+
+export interface InstrumentResourceFilters {
+  store_id: number | null;
+  category_id: number | null;
+  search: string;
+  resource_status: InstrumentResourceStatus | null;
+  hide_zero: boolean;
+  as_of: string | null;
+  page: number;
+  per_page: number;
+}
+
+export interface InstrumentResourceMetrics {
+  qty_left: number;
+  uses_total: number;
+  uses_consumed: number;
+  uses_written_off: number;
+  uses_left: number;
+  cost_total: number;
+  consumed_cost: number;
+  written_off_cost: number;
+  cost_left: number;
+}
+
+export interface InstrumentResourceBatchCounts {
+  batches_count: number;
+  active_batches_count: number;
+  new_batches_count: number;
+  working_batches_count: number;
+  low_resource_batches_count: number;
+  depleted_batches_count: number;
+  unknown_batches_count: number;
+}
+
+export interface InstrumentResourceRow
+  extends InstrumentResourceMetrics, InstrumentResourceBatchCounts {
+  store_id: number;
+  material_id: number;
+  material_name: string;
+  category_id: number | null;
+  category_name: string | null;
+  qty: number;
+  resource_left_percent: number | null;
+  active_resource_left_percent: number | null;
+  min_active_resource_percent: number | null;
+}
+
+export interface InstrumentResourceSummary
+  extends InstrumentResourceMetrics, InstrumentResourceBatchCounts {
+  materials_count: number;
+}
+
+export interface InstrumentResourceReport {
+  data: InstrumentResourceRow[];
+  summary: InstrumentResourceSummary;
+  report_date: string;
+  pagination: ReportPagination;
+}
+
+export interface InstrumentResourcePageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+  report: InstrumentResourceReport;
+  filters: InstrumentResourceFilters;
+}
+
+// --------------------------------------------------
+// Instrument resource details
+// --------------------------------------------------
+
+export interface InstrumentResourceDetailsFilters {
+  store_id: number;
+  material_id: number;
+  as_of: string | null;
+  page: number;
+  per_page: number;
+}
+
+export interface InstrumentResourceBatchRow extends InstrumentResourceMetrics {
+  store_id: number;
+  material_id: number;
+  material_name: string;
+  category_id: number | null;
+  category_name: string | null;
+  batch_id: number;
+  arrived_at: string;
+  qty: number;
+  resource_left_percent: number | null;
+  resource_status: InstrumentResourceStatus;
+  is_active: boolean;
+}
+
+export interface InstrumentResourceDetailsSummary
+  extends InstrumentResourceMetrics, InstrumentResourceBatchCounts {
+  qty: number;
+}
+
+export interface InstrumentResourceDetailsReport {
+  data: InstrumentResourceBatchRow[];
+  summary: InstrumentResourceDetailsSummary;
+  store_id: number;
+  material_id: number;
+  report_date: string;
+  pagination: ReportPagination;
+}
+
+// --------------------------------------------------
+// Warehouse losses
+// --------------------------------------------------
+
+export type LossType =
+  | 'instrument_breakage'
+  | 'expired'
+  | 'damaged'
+  | 'lost'
+  | 'inventory_shortage'
+  | 'other';
+
+export interface LossesFilters extends ReportPeriod {
+  store_id: number | null;
+  category_id: number | null;
+  search: string;
+  loss_type: LossType | null;
+  is_instrument: boolean | null;
+  page: number;
+  per_page: number;
+}
+
+export interface LossesMaterialIdentity {
+  store_id: number;
+  material_id: number;
+  material_name: string;
+  category_id: number | null;
+  category_name: string | null;
+  is_instrument: boolean;
+  unit_name: string | null;
+  unit_short_name: string | null;
+  weight_unit_name: string | null;
+  weight_unit_short_name: string | null;
+}
+
+export interface LossesQuantities {
+  qty: number;
+  fact_qty: number;
+  uses_qty: number;
+}
+
+export interface LossesCounts {
+  operations_count: number;
+  documents_count: number;
+  batches_count: number;
+}
+
+export interface LossesDetailsSummary extends LossesCounts, LossesQuantities {
+  loss_amount: number;
+  first_loss_at: string | null;
+  last_loss_at: string | null;
+}
+
+export interface LossesRow extends LossesMaterialIdentity, LossesDetailsSummary {}
+
+export interface LossesSummary extends LossesCounts {
+  materials_count: number;
+  instruments_qty: number;
+  uses_qty: number;
+  loss_amount: number;
+  instrument_loss_amount: number;
+  material_loss_amount: number;
+}
+
+export interface LossesReport extends ReportPeriod {
+  data: LossesRow[];
+  summary: LossesSummary;
+  pagination: ReportPagination;
+}
+
+export interface LossesPageProps {
+  stores: StoreOption[];
+  categories: CategoryOption[];
+  report: LossesReport;
+  filters: LossesFilters;
+}
+
+export interface LossesDetailsFilters extends ReportPeriod {
+  store_id: number;
+  material_id: number;
+  loss_type: LossType | null;
+  is_instrument: boolean | null;
+  page: number;
+  per_page: number;
+}
+
+export interface LossesMovementRow extends LossesMaterialIdentity, LossesQuantities {
+  movement_id: number;
+  batch_id: number;
+  loss_type: LossType;
+  cost_amount: number;
+  document_type: string | null;
+  document_id: number | null;
+  act_item_id: number | null;
+  created_at: string;
+}
+
+export interface LossesDetailsReport extends ReportPeriod {
+  data: LossesMovementRow[];
+  summary: LossesDetailsSummary;
+  store_id: number;
+  material_id: number;
+  pagination: ReportPagination;
 }

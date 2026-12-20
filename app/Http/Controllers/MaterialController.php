@@ -244,30 +244,7 @@ class MaterialController extends Controller
         return $arrCat;
     }
 
-    public function findStoreMaterial(Request $request) {
-        $name = $request->searchName;
-        $storeId = $request->storeId;
-
-        $resData = DB::select('
-            SELECT SUM(sm.fact_qty) AS unit_total, SUM(sm.qty) AS pack_total, u.name AS pack_name, 
-                   u2.name as unit_name, sm.material_id, m.name AS material_name,
-                   sm.unit_id, sm.fact_unit_id, sm.material_id 
-            FROM store_materials sm
-                LEFT JOIN materials m ON m.id = sm.material_id
-                LEFT JOIN units u ON u.id = sm.unit_id
-                LEFT JOIN units u2 ON u2.id = sm.fact_unit_id
-            WHERE LOWER(m.name) LIKE \'%' .mb_strtolower($name). '%\' AND store_id = ' .$storeId. '
-                    AND fact_unit_id > 0
-            GROUP BY material_id, store_id, u.name, u2.name, sm.material_id, m.name,
-                sm.unit_id, sm.fact_unit_id, sm.material_id            
-        ');
-
-
-
-        return response()->json([
-            'items' => $resData
-        ]);
-    }
+//
 
     public function findMaterial(Request $request)
     {
@@ -523,41 +500,67 @@ class MaterialController extends Controller
     }
 
 
-    public function findUnit(Request $request) {
-        $name = $request->searchName;
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            $name = $request->searchName;
-            $producerData = DB::table('units')->select('name', 'id')
-                ->where('name', 'like', $name.'%')
-                ->get();
-        });
-        return response()->json([
-            'items' => $producerData
+    public function findSize(Request $request)
+    {
+        $validated = $request->validate([
+            'searchName' => ['nullable', 'string', 'max:255'],
         ]);
+
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($validated) {
+                $name = trim($validated['searchName'] ?? '');
+
+                if ($name === '') {
+                    return response()->json(['items' => []]);
+                }
+
+                $pattern = strtr($name, [
+                    '\\' => '\\\\',
+                    '%' => '\\%',
+                    '_' => '\\_',
+                ]);
+
+                $items = DB::table('sizes')
+                    ->select('name', 'id')
+                    ->where('name', 'like', $pattern.'%')
+                    ->orderBy('name')
+                    ->orderBy('id')
+                    ->limit(50)
+                    ->get();
+
+                return response()->json([
+                    'items' => $items,
+                ]);
+            }
+        );
     }
 
-    public function findSize(Request $request) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            $name = $request->searchName;
-            $producerData = DB::table('sizes')->select('name', 'id')
-                ->where('name', 'like', $name.'%')
-                ->get();
+    public function findPercent(Request $request)
+    {
+        $validated = $request->validate([
+            'searchId' => ['required', 'integer', 'min:1'],
+        ]);
 
-            return response()->json([
-                'items' => $producerData
-            ]);
-        });
-    }
+        return $this->withClinicSchema(
+            $request,
+            function ($clinicId) use ($validated) {
+                $category = DB::table('material_categories')
+                    ->select('id', 'percent')
+                    ->where('id', $validated['searchId'])
+                    ->first();
 
-    public function findPercent(Request $request) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            $catData = DB::table('material_categories')->select('percent', 'id')
-                ->where('id', '=', $request->searchId)
-                ->get();
-            return response()->json([
-                'percent' => $catData[0]->percent
-            ]);
-        });
+                abort_if(
+                    !$category,
+                    404,
+                    'Категорію матеріалів не знайдено.'
+                );
+
+                return response()->json([
+                    'percent' => $category->percent,
+                ]);
+            }
+        );
     }
 
     /**

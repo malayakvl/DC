@@ -1,4 +1,4 @@
-import { Search, RotateCcw } from 'lucide-react';
+import { Search, RotateCcw, FileBarChart } from 'lucide-react';
 import { appLangSelector } from '@/Redux/Layout/selectors';
 import Lang from 'lang.js';
 import { useSelector } from 'react-redux';
@@ -11,6 +11,8 @@ interface Props {
   filters: Filters;
   onChange: (filters: Partial<Filters>) => void;
   onReset: () => void;
+  onApply: () => void;
+  dirty: boolean;
   loading?: boolean;
 }
 
@@ -32,6 +34,8 @@ export default function BalanceFilters({
   filters,
   onChange,
   onReset,
+  onApply,
+  dirty,
   loading = false,
 }: Props) {
   const appLang = useSelector(appLangSelector);
@@ -46,15 +50,18 @@ export default function BalanceFilters({
     { label: msg.get('report.title_instruments'), value: true },
   ] as const;
 
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+
   return (
-    <div
+    <form onSubmit={(e) => { e.preventDefault(); if (!loading && filters.store_id !== null) onApply(); }}
       className="bg-white rounded-2xl
                  border border-slate-200 p-4 space-y-4"
       aria-busy={loading}
     >
+      <fieldset disabled={loading} className="space-y-4 min-w-0">
       <div
         className="grid grid-cols-1 md:grid-cols-2
-                      xl:grid-cols-3 gap-4"
+                      xl:grid-cols-4 gap-4"
       >
         <div>
           <label htmlFor="balance-store" className={labelClass}>
@@ -130,6 +137,12 @@ export default function BalanceFilters({
             />
           </div>
         </div>
+        <div>
+          <label htmlFor="balance-as-of" className={labelClass}>Станом на дату</label>
+          <input id="balance-as-of" type="date" className={controlClass}
+            max={today} value={filters.as_of ?? ''}
+            onChange={(e) => onChange({ as_of: e.target.value || null })} />
+        </div>
       </div>
 
       <div
@@ -185,8 +198,15 @@ export default function BalanceFilters({
             <RotateCcw className="w-4 h-4" />
             {msg.get('report.title_clear')}
           </button>
+          <button type="submit" disabled={loading || filters.store_id === null}
+            className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 h-10 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50">
+            <FileBarChart className="w-4 h-4" />
+            {loading ? 'Формування…' : 'Сформувати звіт'}
+          </button>
         </div>
       </div>
-    </div>
+      </fieldset>
+      {dirty && <p className="text-xs text-slate-500" role="status">Параметри змінено. Сформуйте звіт для оновлення даних.</p>}
+    </form>
   );
 }

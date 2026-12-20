@@ -1,46 +1,25 @@
 import { handleActions } from 'redux-actions';
 import {
-  findUnitAction,
   findSizeAction,
   findPercentAction,
-  findMaterialQtyAction,
   generateStoreReportAction,
   findMaterialAction,
   setPercentAction,
-  emptyUnitAction,
   emptySizeAction,
   emptyMaterialsAutocompleteAction,
-  emptyMaterialsQtyAutocompleteAction,
   emptyStoreReportAction,
   findServiceMaterialCalcAction,
 } from './actions';
 
 const initialState = {
-  searchUnitItems: [],
   searchSizeItems: [],
-  searchResultMaterialsQty: [],
   searchResultMaterials: [],
   searchItems: [],
   categoryPercent: 0,
   reportResults: {},
 };
 
-// ------------------------------------
-// Action Handlers
-// ------------------------------------
 const ACTION_HANDLERS = {
-  [findUnitAction.toString()]: {
-    next: (state: any, action: any) => ({
-      ...state,
-      searchUnitItems: action.payload,
-    }),
-  },
-  [emptyUnitAction.toString()]: {
-    next: (state: any) => ({
-      ...state,
-      searchUnitItems: [],
-    }),
-  },
   [findSizeAction.toString()]: {
     next: (state: any, action: any) => ({
       ...state,
@@ -63,12 +42,6 @@ const ACTION_HANDLERS = {
     next: (state: any, action: any) => ({
       ...state,
       categoryPercent: action.payload,
-    }),
-  },
-  [findMaterialQtyAction.toString()]: {
-    next: (state: any, action: any) => ({
-      ...state,
-      searchResultMaterialsQty: action.payload,
     }),
   },
   [generateStoreReportAction.toString()]: {
@@ -101,22 +74,13 @@ const ACTION_HANDLERS = {
       searchResultMaterials: [],
     }),
   },
-  [emptyMaterialsQtyAutocompleteAction.toString()]: {
-    next: (state: any) => ({
-      ...state,
-      searchResultMaterialsQty: [],
-    }),
-  },
 };
 
 export {
-  findUnitAction,
-  emptyUnitAction,
   findSizeAction,
   emptySizeAction,
   findPercentAction,
   setPercentAction,
-  findMaterialQtyAction,
   generateStoreReportAction,
   findMaterialAction,
   emptyMaterialsAutocompleteAction,

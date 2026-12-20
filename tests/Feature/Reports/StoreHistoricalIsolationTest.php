@@ -18,6 +18,7 @@ class StoreHistoricalIsolationTest extends StoreReportTestCase
         'materials',
         'material_categories',
         'units',
+        'suppliers',
         'store_balances',
         'store_batches',
         'store_movements',
@@ -54,6 +55,224 @@ class StoreHistoricalIsolationTest extends StoreReportTestCase
         }
 
         return $schema;
+    }
+
+    private function batchesReport(
+        string $schema,
+        int $storeId,
+        ?string $asOf = null
+    ): array {
+        $result = DB::selectOne(
+            'SELECT core.get_store_batches_report(
+            CAST(? AS text),
+            CAST(? AS bigint),
+            CAST(? AS date),
+            NULL::bigint,
+            NULL::text,
+            NULL::boolean,
+            NULL::bigint,
+            NULL::text,
+            false,
+            1,
+            100
+        ) AS report',
+            [
+                $schema,
+                $storeId,
+                $asOf,
+            ]
+        );
+
+        return json_decode(
+            $result->report,
+            true,
+            512,
+            JSON_THROW_ON_ERROR
+        );
+    }
+
+    private function assertBatchesIsolation(
+        array $fixture,
+        ?string $asOf = null
+    ): void {
+        $cases = [
+            [
+                $fixture['first_schema'],
+                $fixture['first_name'],
+                2,
+                20,
+                200,
+            ],
+            [
+                $fixture['second_schema'],
+                $fixture['second_name'],
+                5,
+                50,
+                900,
+            ],
+        ];
+
+        foreach ($cases as [
+                 $schema,
+                 $name,
+                 $qty,
+                 $factQty,
+                 $cost,
+        ]) {
+            $report = $this->batchesReport(
+                $schema,
+                $fixture['store_id'],
+                $asOf
+            );
+
+            $this->assertCount(1, $report['data']);
+
+            $batch = $report['data'][0];
+
+            $this->assertEquals(
+                $fixture['store_id'],
+                $batch['store_id']
+            );
+
+            $this->assertEquals(
+                $fixture['material_id'],
+                $batch['material_id']
+            );
+
+            $this->assertEquals(
+                $fixture['batch_id'],
+                $batch['batch_id']
+            );
+
+            $this->assertSame(
+                $name,
+                $batch['material_name']
+            );
+
+            $this->assertEquals($qty, $batch['qty']);
+            $this->assertEquals($qty, $batch['qty_left']);
+
+            $this->assertEquals($factQty, $batch['fact_qty']);
+            $this->assertEquals($factQty, $batch['fact_qty_left']);
+
+            $this->assertEquals($cost, $batch['cost_total']);
+            $this->assertEquals($cost, $batch['cost_left']);
+
+            $this->assertTrue($batch['is_active']);
+
+            $summary = $report['summary'];
+
+            $this->assertEquals(1, $summary['batches_count']);
+            $this->assertEquals(1, $summary['materials_count']);
+            $this->assertEquals(1, $summary['active_batches_count']);
+            $this->assertEquals(0, $summary['zero_batches_count']);
+
+            $this->assertEquals($cost, $summary['initial_cost_total']);
+            $this->assertEquals($cost, $summary['cost_total']);
+
+            $this->assertEquals(
+                1,
+                $report['pagination']['total']
+            );
+        }
+    }
+
+    public function test_current_batches_are_isolated_between_clinics(): void
+    {
+        $fixture = $this->createIsolationFixture();
+
+        $this->assertBatchesIsolation($fixture);
+    }
+
+    public function test_historical_batches_are_isolated_between_clinics(): void
+    {
+        $fixture = $this->createIsolationFixture();
+
+        $this->assertBatchesIsolation(
+            $fixture,
+            self::REPORT_DATE
+        );
+
+        $this->assertBatchesIsolation(
+            $fixture,
+            self::DATE_AFTER
+        );
+    }
+
+    public function test_batches_before_receipt_are_empty_in_both_clinics(): void
+    {
+        $fixture = $this->createIsolationFixture();
+
+        foreach ([
+                     $fixture['first_schema'],
+                     $fixture['second_schema'],
+                 ] as $schema) {
+            $report = $this->batchesReport(
+                $schema,
+                $fixture['store_id'],
+                self::DATE_BEFORE
+            );
+
+            $this->assertSame([], $report['data']);
+
+            $this->assertEquals(
+                0,
+                $report['summary']['batches_count']
+            );
+
+            $this->assertEquals(
+                0,
+                $report['summary']['cost_total']
+            );
+
+            $this->assertEquals(
+                0,
+                $report['pagination']['total']
+            );
+        }
+    }
+
+    public function test_batches_report_uses_explicit_schema(): void
+    {
+        $fixture = $this->createIsolationFixture();
+
+        $originalSearchPath = DB::selectOne(
+            'SHOW search_path'
+        )->search_path;
+
+        try {
+            foreach ([
+                         $fixture['first_schema'],
+                         $fixture['second_schema'],
+                     ] as $schema) {
+                DB::selectOne(
+                    "SELECT set_config('search_path', ?, false)",
+                    [$schema . ', public, core']
+                );
+
+                $before = DB::selectOne(
+                    'SHOW search_path'
+                )->search_path;
+
+                $this->assertBatchesIsolation($fixture);
+
+                $this->assertBatchesIsolation(
+                    $fixture,
+                    self::REPORT_DATE
+                );
+
+                $after = DB::selectOne(
+                    'SHOW search_path'
+                )->search_path;
+
+                $this->assertSame($before, $after);
+            }
+        } finally {
+            DB::selectOne(
+                "SELECT set_config('search_path', ?, false)",
+                [$originalSearchPath]
+            );
+        }
     }
 
     private function createIsolationFixture(): array
@@ -94,12 +313,16 @@ class StoreHistoricalIsolationTest extends StoreReportTestCase
         ]);
 
         // Копируем справочники.
-        foreach (['material_categories', 'units'] as $table) {
+        foreach ([
+                     'material_categories',
+                     'units',
+                     'suppliers',
+                 ] as $table) {
             DB::statement("
-                INSERT INTO {$secondSchema}.{$table}
-                SELECT *
-                FROM {$firstSchema}.{$table}
-            ");
+        INSERT INTO {$secondSchema}.{$table}
+        SELECT *
+        FROM {$firstSchema}.{$table}
+    ");
         }
 
         // Одинаковые ID склада и материала.
