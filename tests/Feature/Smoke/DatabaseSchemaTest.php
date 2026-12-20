@@ -66,7 +66,7 @@ class DatabaseSchemaTest extends TestCase
             ->orderBy('table_name')
             ->get(['table_schema', 'table_name']);
 
-        dump($tables->toArray());
+
 
         $this->assertNotEmpty($tables);
     }

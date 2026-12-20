@@ -113,27 +113,43 @@ class StoreCriticalStockHttpTest extends StoreReportTestCase
             ->assertJsonPath('summary.critical', 1);
     }
 
-    public function test_report_returns_empty_result_without_monitoring(): void
+    public function test_report_returns_automatically_monitored_material(): void
     {
         $this->createReportContext();
 
         $payload = $this->createPostedInvoice();
 
-        $this->getJson($this->reportUrl(
-            (int) $payload['store_id']
-        ))
+        $storeId = (int) $payload['store_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+
+        $this->getJson($this->reportUrl($storeId))
             ->assertOk()
-            ->assertJsonCount(0, 'data')
-            ->assertJsonPath('summary.total', 0)
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.material_id', $materialId)
+            ->assertJsonPath('data.0.status', 'insufficient_data')
+            ->assertJsonPath('data.0.analysis_days', 30)
+            ->assertJsonPath('data.0.lead_time_days', 7)
+            ->assertJsonPath('data.0.safety_days', 3)
+            ->assertJsonPath('data.0.min_qty', null)
+            ->assertJsonPath('data.0.min_fact_qty', null)
+            ->assertJsonPath('data.0.min_uses_left', null)
+            ->assertJsonPath('summary.total', 1)
             ->assertJsonPath('summary.out_of_stock', 0)
             ->assertJsonPath('summary.critical', 0)
             ->assertJsonPath('summary.reorder', 0)
-            ->assertJsonPath('summary.insufficient_data', 0)
+            ->assertJsonPath('summary.insufficient_data', 1)
             ->assertJsonPath('summary.sufficient', 0)
             ->assertJsonPath('pagination.current_page', 1)
             ->assertJsonPath('pagination.per_page', 25)
-            ->assertJsonPath('pagination.total', 0)
+            ->assertJsonPath('pagination.total', 1)
             ->assertJsonPath('pagination.last_page', 1);
+
+        $this->assertFalse(
+            DB::table($this->clinicTable('store_material_settings'))
+                ->where('store_id', $storeId)
+                ->where('material_id', $materialId)
+                ->exists()
+        );
     }
 
     public function test_disabled_monitoring_is_excluded(): void
@@ -166,23 +182,31 @@ class StoreCriticalStockHttpTest extends StoreReportTestCase
         $criticalMaterialId = $fixture['material_id'];
 
         $secondPayload = $this->createInvoicePayload();
-        $outOfStockMaterialId = (int) $secondPayload['rows'][0]['product_id'];
 
-        DB::table($this->clinicTable('store_material_settings'))
-            ->insert([
-                'store_id' => $storeId,
-                'material_id' => $outOfStockMaterialId,
-                'min_qty' => '1.0000',
-                'min_fact_qty' => null,
-                'min_uses_left' => null,
-                'is_monitored' => true,
-                'analysis_days' => 30,
-                'lead_time_days' => 7,
-                'safety_days' => 3,
-                'created_at' => now(),
-                'updated_at' => now(),
+        $outOfStockMaterialId =
+            (int) $secondPayload['rows'][0]['product_id'];
+
+        // Проводим поступление второго материала
+        // на тот же склад.
+        $secondPayload['store_id'] = $storeId;
+        $secondPayload['status'] = 'posted';
+
+        $invoice = $this->saveInvoice($secondPayload);
+
+        $this->assertSame('posted', $invoice->status);
+
+        // Исключаем просроченные партии
+        // из доступного остатка.
+        $updated = DB::table($this->clinicTable('store_batches'))
+            ->where('store_id', $storeId)
+            ->where('material_id', $outOfStockMaterialId)
+            ->update([
+                'expiry_date' => DB::raw('CURRENT_DATE - 1'),
             ]);
 
+        $this->assertGreaterThan(0, $updated);
+
+        // Первая страница: out_of_stock.
         $this->getJson($this->reportUrl($storeId, [
             'page' => 1,
             'per_page' => 1,
@@ -202,6 +226,7 @@ class StoreCriticalStockHttpTest extends StoreReportTestCase
             ->assertJsonPath('pagination.total', 2)
             ->assertJsonPath('pagination.last_page', 2);
 
+        // Вторая страница: critical.
         $this->getJson($this->reportUrl($storeId, [
             'page' => 2,
             'per_page' => 1,
@@ -218,6 +243,7 @@ class StoreCriticalStockHttpTest extends StoreReportTestCase
             ->assertJsonPath('pagination.total', 2)
             ->assertJsonPath('pagination.last_page', 2);
 
+        // Страница за пределами результата.
         $this->getJson($this->reportUrl($storeId, [
             'page' => 3,
             'per_page' => 1,
@@ -304,5 +330,28 @@ class StoreCriticalStockHttpTest extends StoreReportTestCase
         $after = $this->inventorySnapshot();
 
         $this->assertEquals($before, $after);
+    }
+
+    public function test_report_returns_empty_result_without_receipt_history(): void
+    {
+        $this->createReportContext();
+
+        $payload = $this->createInvoicePayload();
+
+        $this->getJson($this->reportUrl(
+            (int) $payload['store_id']
+        ))
+            ->assertOk()
+            ->assertJsonCount(0, 'data')
+            ->assertJsonPath('summary.total', 0)
+            ->assertJsonPath('summary.out_of_stock', 0)
+            ->assertJsonPath('summary.critical', 0)
+            ->assertJsonPath('summary.reorder', 0)
+            ->assertJsonPath('summary.insufficient_data', 0)
+            ->assertJsonPath('summary.sufficient', 0)
+            ->assertJsonPath('pagination.current_page', 1)
+            ->assertJsonPath('pagination.per_page', 25)
+            ->assertJsonPath('pagination.total', 0)
+            ->assertJsonPath('pagination.last_page', 1);
     }
 }

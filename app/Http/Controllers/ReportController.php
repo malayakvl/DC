@@ -59,34 +59,7 @@ class ReportController extends Controller
         }
     }
 
-    public function store(Request $request)
-    {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            if (!$request->user()->canClinic('report-create')) {
-                return Inertia::render('Report/Store', ['error' => 'Insufficient permissions']);
-            }
-            $clinic = $request->user()->clinicByFilial($clinicId);
-            $filials = ClinicFilial::where('clinic_id', $clinicId)->get();
-            
-            $storeData = DB::table('stores')
-                ->select('stores.*', 'users.name AS ceoName', 'clinic_filials.name AS filialName')
-                ->leftJoin('core.users', 'users.id', '=', 'stores.user_id')
-                ->leftJoin('clinic_filials', 'clinic_filials.id', '=', 'stores.filial_id')
-                ->where('stores.clinic_id', $request->session()->get('clinic_id'))
-                ->orderBy('name')->get();
-            
-            // dd($clinic, $filials);exit;
-            $dateFrom = $request->input('date_from', now()->startOfWeek()->format('Y-m-d'));
-            $dateTo = $request->input('date_to', now()->endOfWeek()->format('Y-m-d'));
-            return Inertia::render('Report/Store', [
-                'clinicData' => $clinic,
-                'filials'   => $filials,
-                'stores'   => $storeData,
-                'dateFrom'  => $dateFrom,
-                'dateTo'    => $dateTo,
-            ]);
-        });
-    }
+
     
 
     public function balance(Request $request)
@@ -164,59 +137,7 @@ class ReportController extends Controller
         });
     }
 
-    public function generateStoreReport(Request $request) {
-        return $this->withClinicSchema($request, function($clinicId) use ($request) {
-            $params = $request->get('values');
-            $dateFrom = $params['dateFrom'];
-            $dateTo = $params['dateTo'];
-            $storeId = (int) ($params['store_id'] ?? 0);
 
-            if (!$storeId) {
-                return response()->json(['message' => 'Оберіть склад'], 422);
-            }
-            $movements = DB::select(
-                "SELECT * FROM core.get_store_movements_by_material(?, ?, ?, ?)",
-                [
-                    "clinic_{$clinicId}",
-                    $storeId,
-                    "{$dateFrom} 00:00:00",
-                    "{$dateTo} 23:59:59",
-                ]
-            );
-
-            // These are display-only current batch balances. They let a user
-            // expand a material in the report and see exactly which FIFO lots
-            // form its available balance; no stock data is changed here.
-            $batches = DB::table('store_batches as batch')
-                ->join('materials as material', 'material.id', '=', 'batch.material_id')
-                ->where('batch.store_id', $storeId)
-                ->where('batch.qty_left', '>', 0)
-                ->orderBy('batch.material_id')
-                ->orderBy('batch.arrived_at')
-                ->orderBy('batch.id')
-                ->get([
-                    'batch.id as batch_id',
-                    'batch.material_id',
-                    'material.name as material_name',
-                    'batch.arrived_at',
-                    'batch.qty',
-                    'batch.qty_left',
-                    'batch.fact_qty',
-                    'batch.fact_qty_left',
-                    'batch.price_per_unit',
-
-                    // 👇 добавить
-                    'batch.source_type',
-                    'batch.source_id',
-                    'batch.source_item_id',
-                ]);
-
-            return response()->json([
-                'movements' => $movements,
-                'batches' => $batches,
-            ]);
-        });
-    }
 
     public function generateInvoicesReport(Request $request)
     {

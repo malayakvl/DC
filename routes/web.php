@@ -412,6 +412,11 @@ Route::middleware('auth')->group(function () {
                     [StoreMaterialSettingController::class, 'save']
                 )->name('save');
 
+                Route::post('/bulk', [
+                    StoreMaterialSettingController::class,
+                    'bulk',
+                ])->name('bulk');
+
                 Route::delete(
                     '/{storeId}/{materialId}',
                     [StoreMaterialSettingController::class, 'destroy']
@@ -557,8 +562,6 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/report-patients/{value}', [ReportController::class, 'fetchPatient'])->name('report.fetchPatient');
 
-        Route::get('/store-report', [ReportController::class, 'store'])->name('report.store');
-        Route::post('/report/generateStoreReport', [ReportController::class, 'generateStoreReport'])->name('report.store.data');
         Route::get('/report/salary-report', [ReportController::class, 'monthlyReport'])->name('report.salary.report');
 
 
