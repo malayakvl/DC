@@ -99,6 +99,12 @@ CREATE INDEX idx_employee_educations_user_id
 -- Inventory
 -- ============================================================
 
+CREATE INDEX inventories_filial_date_idx
+    ON inventories USING btree (filial_id, document_date DESC, id DESC);
+
+CREATE INDEX inventories_store_date_idx
+    ON inventories USING btree (store_id, document_date DESC, id DESC);
+
 CREATE INDEX idx_sms_material_id
     ON store_material_settings USING btree (material_id);
 

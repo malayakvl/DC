@@ -49,6 +49,9 @@ ALTER TABLE ONLY units
 ALTER TABLE ONLY patient_discount_services
     ADD CONSTRAINT uq_discount_status_pricing UNIQUE (discount_status_id, pricing_id);
 
+ALTER TABLE ONLY inventories
+    ADD CONSTRAINT inventories_filial_number_unique UNIQUE (filial_id, document_number);
+
 -- Foreign keys.
 
 ALTER TABLE ONLY ch_conversation_participants
@@ -215,3 +218,17 @@ ALTER TABLE ONLY treatment_plan_stages
 
 ALTER TABLE ONLY treatment_plans
     ADD CONSTRAINT treatment_plans_source_formula_treatment_id_fkey FOREIGN KEY (source_formula_treatment_id) REFERENCES patient_treatments(id) ON DELETE SET NULL;
+
+-- Inventory documents.
+
+ALTER TABLE ONLY inventories
+    ADD CONSTRAINT inventories_filial_fkey FOREIGN KEY (filial_id) REFERENCES clinic_filials(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY inventories
+    ADD CONSTRAINT inventories_store_fkey FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY inventories
+    ADD CONSTRAINT inventories_created_by_fkey FOREIGN KEY (created_by) REFERENCES core.users(id) ON DELETE RESTRICT;
+
+ALTER TABLE ONLY inventories
+    ADD CONSTRAINT inventories_posted_by_fkey FOREIGN KEY (posted_by) REFERENCES core.users(id) ON DELETE RESTRICT;
