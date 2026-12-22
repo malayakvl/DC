@@ -42,6 +42,9 @@ CREATE INDEX ch_user_blocks_blocked_user_id_index
 -- Act material financials
 -- ============================================================
 
+CREATE INDEX idx_amf_store_material_date
+    ON act_material_financials USING btree (store_id, material_id, created_at);
+
 CREATE INDEX idx_amf_batch
     ON act_material_financials USING btree (batch_id);
 

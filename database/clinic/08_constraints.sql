@@ -108,6 +108,9 @@ ALTER TABLE ONLY act_material_financials
 ALTER TABLE ONLY act_material_financials
     ADD CONSTRAINT fk_amf_service_financial FOREIGN KEY (act_service_financial_id) REFERENCES act_service_financials(id) ON DELETE RESTRICT;
 
+ALTER TABLE ONLY act_material_financials
+    ADD CONSTRAINT fk_amf_store FOREIGN KEY (store_id) REFERENCES stores(id) ON DELETE RESTRICT;
+
 ALTER TABLE ONLY act_service_financials
     ADD CONSTRAINT fk_asf_act FOREIGN KEY (act_id) REFERENCES acts(id) ON DELETE RESTRICT;
 

@@ -1,4 +1,0 @@
--- 10_views.sql
--- Reserved for tenant reporting views.
--- Legacy store_movements_report is intentionally excluded.
--- Current inventory reports use the new reporting functions.
