@@ -339,7 +339,11 @@ class ActCalculationService
         $writeOffs = [];
         $lossAmount = '0.00';
         $selectedIds = [];
-        $allocatedBatches = array_column($allocation['batches'], null, 'batch_id');
+        $physicalBatches = array_column(
+            $availableBatches[$materialId] ?? [],
+            null,
+            'id'
+        );
 
         if (!is_array($brokenIds) || !array_is_list($brokenIds)
             || (!$isInstrument && $brokenIds !== [])) {
@@ -351,17 +355,15 @@ class ActCalculationService
         foreach ($brokenIds as $id) {
             $batchId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ((!is_int($id) && !is_string($id)) || $batchId === false
-                || isset($selectedIds[$batchId]) || !isset($allocatedBatches[$batchId])) {
+                || isset($selectedIds[$batchId])
+                || !isset($physicalBatches[$batchId])
+                || $physicalBatches[$batchId]['uses_total'] === null
+                || bccomp($physicalBatches[$batchId]['fact_qty_left'], '1', 4) !== 0) {
                 throw ValidationException::withMessages([
-                    "{$errorKey}.broken_batch_ids" => 'Пошкоджений інструмент не відповідає поточному розподілу ресурсу або вибраний повторно.',
+                    "{$errorKey}.broken_batch_ids" => 'Пошкоджений інструмент відсутній серед доступних залишків матеріалу або вибраний повторно.',
                 ]);
             }
             $selectedIds[$batchId] = true;
-
-            // Повністю використаний ресурс не списуємо повторно.
-            if ($allocatedBatches[$batchId]['is_exhausted']) {
-                continue;
-            }
 
             $writeOff = $this->batchAllocation->writeOffInstrument($availableBatches, $batchId);
             $writeOffs[] = $writeOff;
