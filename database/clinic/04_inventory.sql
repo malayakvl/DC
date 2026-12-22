@@ -74,6 +74,12 @@ CREATE TABLE store_batches (
                                        AND fact_qty_left <= fact_qty
                                    ),
 
+                               CONSTRAINT store_batches_resource_cost_check CHECK (
+                                   uses_left IS NULL
+                                       OR uses_left > 0
+                                       OR cost_left = 0
+                               ),
+
                                CONSTRAINT store_batches_resource_check CHECK (
                                    (
                                        uses_total IS NULL

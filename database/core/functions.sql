@@ -647,14 +647,21 @@ BEGIN
     IF v_batch.uses_total IS NOT NULL THEN
 
         IF v_uses_left = 0
+           AND v_cost_left <> 0
+        THEN
+            RAISE EXCEPTION
+                'Fully amortized instrument must have zero remaining cost';
+        END IF;
+
+        IF v_fact_qty_left = 0
            AND (
-               v_fact_qty_left <> 0
-               OR v_qty_left <> 0
+               v_qty_left <> 0
+               OR v_uses_left <> 0
                OR v_cost_left <> 0
            )
         THEN
             RAISE EXCEPTION
-                'Exhausted instrument must be fully written off';
+                'Physically written-off instrument must have zero remaining balances';
         END IF;
 
         IF v_uses_left > 0
