@@ -61,6 +61,15 @@ export interface ActInstrumentWriteOff {
   loss_amount: Decimal;
   operation: 'write_off';
 }
+export interface ActWriteOffBatch {
+  batch_id: number;
+  arrived_at: string;
+  uses_total: Decimal;
+  uses_left: Decimal;
+  fact_qty_left: Decimal;
+  cost_left: Decimal;
+}
+
 export interface ActCalculatedComponent {
   material_id: number;
   material_name: string;
@@ -80,6 +89,7 @@ export interface ActCalculatedComponent {
   unit_id: number | null;
   expected_uses: number | string | null;
   batches?: unknown[];
+  write_off_batches?: ActWriteOffBatch[];
   broken_batch_ids: number[];
   write_offs: ActInstrumentWriteOff[];
   loss_amount: Decimal;

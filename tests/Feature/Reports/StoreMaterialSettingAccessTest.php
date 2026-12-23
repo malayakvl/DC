@@ -11,15 +11,34 @@ use Tests\Support\StoreReportTestCase;
 
 class StoreMaterialSettingAccessTest extends StoreReportTestCase
 {
+    private array $receiptPayload = [];
+
     private function fixture(array $permissions): array
     {
-        $this->createClinicContext($permissions);
+        $setupPermissions = [
+            'invoice-incoming-create',
+            'invoice-incoming-edit',
+        ];
 
-        $invoice = $this->createInvoicePayload();
+        $this->createClinicContext(
+            array_unique(array_merge(
+                $permissions,
+                $setupPermissions
+            ))
+        );
+
+        $this->receiptPayload = $this->createInvoicePayload();
+        $this->receiptPayload['status'] = 'posted';
+
+        $invoice = $this->saveInvoice($this->receiptPayload);
+
+        $this->assertSame('posted', $invoice->status);
+
+        $this->restoreTestPermissions($permissions);
 
         return [
-            'store_id' => (int) $invoice['store_id'],
-            'material_id' => (int) $invoice['rows'][0]['product_id'],
+            'store_id' => (int) $this->receiptPayload['store_id'],
+            'material_id' => (int) $this->receiptPayload['rows'][0]['product_id'],
             'min_qty' => '1.0000',
             'min_fact_qty' => '5.5000',
             'min_uses_left' => null,
@@ -28,6 +47,156 @@ class StoreMaterialSettingAccessTest extends StoreReportTestCase
             'lead_time_days' => 7,
             'safety_days' => 3,
         ];
+    }
+
+    private function postReceiptToStore(int $storeId): void
+    {
+        $store = DB::table(
+            $this->clinicTable('stores')
+        )
+            ->where('id', $storeId)
+            ->where('clinic_id', $this->clinicId)
+            ->sole();
+
+        $targetFilialId = (int) $store->filial_id;
+
+        $originalPermissions = DB::table(
+            $this->clinicTable('role_has_permissions') . ' as rhp'
+        )
+            ->join(
+                $this->clinicTable('permissions') . ' as p',
+                'p.id',
+                '=',
+                'rhp.permission_id'
+            )
+            ->where('rhp.role_id', $this->roleId)
+            ->pluck('p.name')
+            ->all();
+
+        $setupPermissions = [
+            'invoice-incoming-create',
+            'invoice-incoming-edit',
+        ];
+
+        foreach ($setupPermissions as $permission) {
+            $permissionId = DB::table(
+                $this->clinicTable('permissions')
+            )
+                ->where('name', $permission)
+                ->where('guard_name', 'web')
+                ->value('id');
+
+            $this->assertNotNull($permissionId);
+
+            DB::table(
+                $this->clinicTable('role_has_permissions')
+            )->insertOrIgnore([
+                'permission_id' => $permissionId,
+                'role_id' => $this->roleId,
+            ]);
+        }
+
+        $temporaryMembership = $targetFilialId !== $this->filialId;
+
+        $membership = [
+            'clinic_id' => $this->clinicId,
+            'filial_id' => $targetFilialId,
+            'user_id' => $this->clinicUser->id,
+            'role_id' => $this->roleId,
+        ];
+
+        if ($temporaryMembership) {
+            DB::table(
+                $this->clinicTable('clinic_filial_user')
+            )->insert(array_merge($membership, [
+                'in_scheduler' => false,
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]));
+        }
+
+        try {
+            $this->withSession([
+                'clinic_id' => $this->clinicId,
+                'filial_id' => $targetFilialId,
+            ]);
+
+            $payload = array_replace($this->receiptPayload, [
+                'invoice_number' => 'TEST-' . Str::uuid(),
+                'store_id' => $storeId,
+                'status' => 'posted',
+            ]);
+
+            $invoice = $this->saveInvoice($payload);
+
+            $this->assertSame('posted', $invoice->status);
+            $this->assertEquals($storeId, $invoice->store_id);
+            $this->assertEquals($targetFilialId, $invoice->filial_id);
+
+            $this->assertTrue(
+                DB::table($this->clinicTable('store_movements'))
+                    ->where('store_id', $storeId)
+                    ->where(
+                        'material_id',
+                        $payload['rows'][0]['product_id']
+                    )
+                    ->where('direction', 1)
+                    ->exists()
+            );
+        } finally {
+            if ($temporaryMembership) {
+                DB::table(
+                    $this->clinicTable('clinic_filial_user')
+                )
+                    ->where($membership)
+                    ->delete();
+            }
+
+            $this->withSession([
+                'clinic_id' => $this->clinicId,
+                'filial_id' => $this->filialId,
+            ]);
+
+            $this->restoreTestPermissions($originalPermissions);
+        }
+    }
+
+    private function restoreTestPermissions(
+        array $permissions
+    ): void {
+        $permissionIds = DB::table(
+            $this->clinicTable('permissions')
+        )
+            ->where('guard_name', 'web')
+            ->whereIn('name', $permissions)
+            ->pluck('id')
+            ->all();
+
+        DB::table(
+            $this->clinicTable('role_has_permissions')
+        )
+            ->where('role_id', $this->roleId)
+            ->whereNotIn('permission_id', $permissionIds)
+            ->delete();
+
+        $actualPermissions = DB::table(
+            $this->clinicTable('role_has_permissions') . ' as rhp'
+        )
+            ->join(
+                $this->clinicTable('permissions') . ' as p',
+                'p.id',
+                '=',
+                'rhp.permission_id'
+            )
+            ->where('rhp.role_id', $this->roleId)
+            ->pluck('p.name')
+            ->all();
+
+        $this->assertEqualsCanonicalizing(
+            array_values(array_unique($permissions)),
+            $actualPermissions,
+            'Unexpected permissions in access test.'
+        );
     }
 
     private function settingsQuery(array $data)
@@ -393,6 +562,17 @@ class StoreMaterialSettingAccessTest extends StoreReportTestCase
             ),
         ]);
 
+        $this->postReceiptToStore($foreignData['store_id']);
+
+        // Власник не є співробітником іншої філії.
+        $this->assertFalse(
+            DB::table($this->clinicTable('clinic_filial_user'))
+                ->where('clinic_id', $this->clinicId)
+                ->where('user_id', $this->clinicUser->id)
+                ->where('filial_id', '!=', $this->filialId)
+                ->exists()
+        );
+
         $before = $this->stockSnapshot();
 
         $this->postJson(
@@ -409,7 +589,12 @@ class StoreMaterialSettingAccessTest extends StoreReportTestCase
             $this->indexUrl($foreignData)
         )
             ->assertOk()
-            ->assertJsonCount(1, 'data');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath(
+                'data.0.material_id',
+                $foreignData['material_id']
+            )
+            ->assertJsonPath('data.0.monitoring_mode', 'custom');
 
         $this->deleteJson(
             $this->destroyUrl($foreignData)
@@ -419,6 +604,13 @@ class StoreMaterialSettingAccessTest extends StoreReportTestCase
             0,
             $this->settingsQuery($foreignData)->count()
         );
+
+        $this->getJson(
+            $this->indexUrl($foreignData)
+        )
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.monitoring_mode', 'automatic');
 
         $this->assertEquals(
             $before,
@@ -494,6 +686,8 @@ class StoreMaterialSettingAccessTest extends StoreReportTestCase
             'min_fact_qty' => '50.0000',
         ]);
 
+        $this->postReceiptToStore($secondData['store_id']);
+
         $before = $this->stockSnapshot();
 
         $this->postJson(
@@ -534,17 +728,16 @@ class StoreMaterialSettingAccessTest extends StoreReportTestCase
         )
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.id', $first->id);
+            ->assertJsonPath('data.0.id', $first->id)
+            ->assertJsonPath('data.0.monitoring_mode', 'custom');
 
         $this->getJson(
             $this->indexUrl($secondData)
         )
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath(
-                'data.0.id',
-                $secondOriginal->id
-            );
+            ->assertJsonPath('data.0.id', $secondOriginal->id)
+            ->assertJsonPath('data.0.monitoring_mode', 'custom');
 
         $this->deleteJson(
             $this->destroyUrl($data)
@@ -559,6 +752,24 @@ class StoreMaterialSettingAccessTest extends StoreReportTestCase
             $secondOriginal,
             $this->settingsQuery($secondData)->sole()
         );
+
+        // Перший склад повернувся до автоматичного режиму.
+        $this->getJson(
+            $this->indexUrl($data)
+        )
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', null)
+            ->assertJsonPath('data.0.monitoring_mode', 'automatic');
+
+        // Другий склад зберіг індивідуальні налаштування.
+        $this->getJson(
+            $this->indexUrl($secondData)
+        )
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', $secondOriginal->id)
+            ->assertJsonPath('data.0.monitoring_mode', 'custom');
 
         $this->assertEquals(
             $before,

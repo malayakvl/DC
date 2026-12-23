@@ -34,7 +34,12 @@ const getToday = (): string => {
 
 const formatDate = (date: string): string => date.split('-').reverse().join('.');
 
-export default function InstrumentResource({ stores, categories, report, filters }: InstrumentResourcePageProps) {
+export default function InstrumentResource({
+  stores,
+  categories,
+  report,
+  filters,
+}: InstrumentResourcePageProps) {
   const [values, setValues] = useState<Filters>(filters);
   const [loading, setLoading] = useState(false);
 
@@ -68,10 +73,9 @@ export default function InstrumentResource({ stores, categories, report, filters
 
   const dirty = FILTER_KEYS.some((key) => values[key] !== filters[key]);
 
-  const validDate = values.as_of === null || (
-    /^\d{4}-\d{2}-\d{2}$/.test(values.as_of) &&
-    values.as_of <= getToday()
-  );
+  const validDate =
+    values.as_of === null ||
+    (/^\d{4}-\d{2}-\d{2}$/.test(values.as_of) && values.as_of <= getToday());
 
   const fetchReport = (next: Filters) => {
     const requestId = ++requestIdRef.current;
@@ -205,7 +209,7 @@ export default function InstrumentResource({ stores, categories, report, filters
   return (
     <StoreReportLayout
       title="Ресурс інструментів"
-      description="Стан ресурсу інструментів, використання, списання та залишкова собівартість"
+      description="Фізична наявність інструментів, нормативний ресурс, списання та залишкова собівартість"
       activeTab="resources"
     >
       <InstrumentResourceFilters
@@ -225,9 +229,7 @@ export default function InstrumentResource({ stores, categories, report, filters
         className={`space-y-5 transition-opacity ${loading ? 'opacity-60' : 'opacity-100'}`}
       >
         <div className="flex flex-wrap items-center gap-2 text-sm text-slate-600" role="status">
-          <span>
-            Станом на: {formattedDate}
-          </span>
+          <span>Станом на: {formattedDate}</span>
 
           <span>·</span>
 

@@ -7,10 +7,7 @@ import BatchesFilters from './Partials/BatchesFilters';
 import BatchesTable from './Partials/BatchesTable';
 import ReportPagination from './Partials/ReportPagination';
 
-import type {
-  BatchesPageProps,
-  BatchesFilters as Filters,
-} from './Types';
+import type { BatchesPageProps, BatchesFilters as Filters } from './Types';
 
 const REPORT_URL = '/reports/store/batches';
 
@@ -26,12 +23,12 @@ const FILTER_KEYS = [
 ] as const;
 
 export default function Batches({
-                                  stores,
-                                  categories,
-                                  suppliers,
-                                  report,
-                                  filters,
-                                }: BatchesPageProps) {
+  stores,
+  categories,
+  suppliers,
+  report,
+  filters,
+}: BatchesPageProps) {
   const [values, setValues] = useState<Filters>(filters);
   const [loading, setLoading] = useState(false);
 
@@ -57,9 +54,7 @@ export default function Batches({
     };
   }, []);
 
-  const dirty = FILTER_KEYS.some(
-    (key) => values[key] !== filters[key]
-  );
+  const dirty = FILTER_KEYS.some((key) => values[key] !== filters[key]);
 
   const fetchReport = (next: Filters) => {
     const requestId = ++requestIdRef.current;
@@ -72,18 +67,11 @@ export default function Batches({
         store_id: next.store_id ?? undefined,
         category_id: next.category_id ?? undefined,
         search: next.search || undefined,
-
-        is_instrument:
-          next.is_instrument === null
-            ? undefined
-            : Number(next.is_instrument),
-
+        is_instrument: next.is_instrument === null ? undefined : Number(next.is_instrument),
         supplier_id: next.supplier_id ?? undefined,
         expiry_status: next.expiry_status ?? undefined,
-
         hide_zero: Number(next.hide_zero),
         as_of: next.as_of || undefined,
-
         page: next.page,
         per_page: next.per_page,
       },
@@ -106,9 +94,7 @@ export default function Batches({
     );
   };
 
-  const handleFilterChange = (
-    changes: Partial<Filters>
-  ) => {
+  const handleFilterChange = (changes: Partial<Filters>) => {
     const next: Filters = {
       ...valuesRef.current,
       ...changes,
@@ -160,11 +146,7 @@ export default function Batches({
   };
 
   const handlePerPageChange = (perPage: number) => {
-    if (
-      loading ||
-      dirty ||
-      perPage === filters.per_page
-    ) {
+    if (loading || dirty || perPage === filters.per_page) {
       return;
     }
 
@@ -177,15 +159,9 @@ export default function Batches({
     });
   };
 
-  const storeName =
-    stores.find(
-      (store) => store.id === filters.store_id
-    )?.name ?? '—';
+  const storeName = stores.find((store) => store.id === filters.store_id)?.name ?? '—';
 
-  const formattedDate = report.report_date
-    .split('-')
-    .reverse()
-    .join('.');
+  const formattedDate = report.report_date.split('-').reverse().join('.');
 
   return (
     <StoreReportLayout
@@ -207,26 +183,16 @@ export default function Batches({
 
       <div
         aria-busy={loading}
-        className={`space-y-5 transition-opacity ${
-          loading ? 'opacity-60' : 'opacity-100'
-        }`}
+        className={`space-y-5 transition-opacity ${loading ? 'opacity-60' : 'opacity-100'}`}
       >
-        <div
-          className="text-sm text-slate-600"
-          role="status"
-        >
-          {filters.as_of
-            ? `Станом на ${formattedDate}`
-            : `Поточні партії · ${formattedDate}`}
+        <div className="text-sm text-slate-600" role="status">
+          {filters.as_of ? `Станом на ${formattedDate}` : `Поточні партії · ${formattedDate}`}
 
           {' · '}
           {storeName}
         </div>
 
-        <BatchesSummary
-          summary={report.summary}
-          asOf={filters.as_of}
-        />
+        <BatchesSummary summary={report.summary} asOf={filters.as_of} />
 
         <BatchesTable rows={report.data} />
 

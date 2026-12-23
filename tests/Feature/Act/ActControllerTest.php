@@ -2149,7 +2149,6 @@ class ActControllerTest extends TestCase
             ]);
             $response->assertSessionMissing('success');
 
-//            dump(session('errors')->getBag('default')->toArray());
 
             $this->setClinicSchema();
 
@@ -2512,7 +2511,6 @@ class ActControllerTest extends TestCase
             ]);
             $response->assertSessionMissing('success');
 
-//            dump(session('errors')->getBag('default')->toArray());
 
             $this->setClinicSchema();
 

@@ -21,10 +21,52 @@ export default function LossesSummary({ summary, currency = 'UAH' }: Props) {
   const money = (value: number) => formatMoney(value, currency);
 
   const cards = [
-    { key: 'loss', label: 'Загальні втрати', value: money(summary.loss_amount), description: 'Собівартість списань за період', details: [`Інструменти: ${money(summary.instrument_loss_amount)}`, `Матеріали: ${money(summary.material_loss_amount)}`], icon: Wallet, iconClass: 'bg-rose-50 text-rose-600', valueClass: 'text-rose-700' },
-    { key: 'tools', label: 'Списано інструментів', value: formatNumber(summary.instruments_qty), description: 'Фізична кількість інструментів', details: [`Втрати: ${money(summary.instrument_loss_amount)}`], icon: ArrowUpRight, iconClass: 'bg-amber-50 text-amber-600', valueClass: 'text-slate-900' },
-    { key: 'resource', label: 'Втрачений ресурс', value: `${formatNumber(summary.uses_qty)} вик.`, description: 'Невикористаний ресурс інструментів', details: ['Без планового використання'], icon: ArrowDownLeft, iconClass: 'bg-rose-50 text-rose-600', valueClass: 'text-slate-900' },
-    { key: 'operations', label: 'Операції списання', value: formatNumber(summary.operations_count), description: 'Рухи списання за період', details: [`Найменувань: ${formatNumber(summary.materials_count)}`, `Документів: ${formatNumber(summary.documents_count)} · Партій: ${formatNumber(summary.batches_count)}`], icon: Layers, iconClass: 'bg-violet-50 text-violet-600', valueClass: 'text-slate-900' },
+    {
+      key: 'loss',
+      label: 'Загальні втрати',
+      value: money(summary.loss_amount),
+      description: 'Собівартість списань за період',
+      details: [
+        `Інструменти: ${money(summary.instrument_loss_amount)}`,
+        `Матеріали: ${money(summary.material_loss_amount)}`,
+      ],
+      icon: Wallet,
+      iconClass: 'bg-rose-50 text-rose-600',
+      valueClass: 'text-rose-700',
+    },
+    {
+      key: 'tools',
+      label: 'Списано інструментів',
+      value: formatNumber(summary.instruments_qty),
+      description: 'Фізична кількість інструментів',
+      details: [`Втрати: ${money(summary.instrument_loss_amount)}`],
+      icon: ArrowUpRight,
+      iconClass: 'bg-amber-50 text-amber-600',
+      valueClass: 'text-slate-900',
+    },
+    {
+      key: 'resource',
+      label: 'Втрачений ресурс',
+      value: `${formatNumber(summary.uses_qty)} вик.`,
+      description: 'Невикористаний ресурс інструментів',
+      details: ['Без планового використання'],
+      icon: ArrowDownLeft,
+      iconClass: 'bg-rose-50 text-rose-600',
+      valueClass: 'text-slate-900',
+    },
+    {
+      key: 'operations',
+      label: 'Операції списання',
+      value: formatNumber(summary.operations_count),
+      description: 'Рухи списання за період',
+      details: [
+        `Найменувань: ${formatNumber(summary.materials_count)}`,
+        `Документів: ${formatNumber(summary.documents_count)} · Партій: ${formatNumber(summary.batches_count)}`,
+      ],
+      icon: Layers,
+      iconClass: 'bg-violet-50 text-violet-600',
+      valueClass: 'text-slate-900',
+    },
   ];
 
   return (

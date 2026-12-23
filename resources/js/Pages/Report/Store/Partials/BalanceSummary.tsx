@@ -33,7 +33,9 @@ export default function BalanceSummary({ summary, currency = 'UAH', asOf = null 
       key: 'cost',
       label: msg.get('report.tab_cost'),
       value: formatMoney(summary.cost_total, currency),
-      description: asOf ? `Собівартість на ${asOf.split('-').reverse().join('.')}` : msg.get('report.tab_cost_description'),
+      description: asOf
+        ? `Собівартість на ${asOf.split('-').reverse().join('.')}`
+        : msg.get('report.tab_cost_description'),
       icon: Wallet,
       iconClass: 'bg-teal-50 text-teal-600',
     },

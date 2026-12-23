@@ -470,4 +470,150 @@ class StoreMaterialSettingValidationTest extends StoreReportTestCase
             $this->stockSnapshot()
         );
     }
+
+    public function test_material_without_receipt_history_is_rejected(): void
+    {
+        $this->createReportContext(['store-edit']);
+
+        $invoice = $this->createInvoicePayload();
+
+        $data = [
+            'store_id' => (int) $invoice['store_id'],
+            'material_id' => (int) $invoice['rows'][0]['product_id'],
+            'min_qty' => '1.0000',
+            'min_fact_qty' => '5.5000',
+            'min_uses_left' => null,
+            'is_monitored' => true,
+            'analysis_days' => 30,
+            'lead_time_days' => 7,
+            'safety_days' => 3,
+        ];
+
+        $this->assertFalse(
+            DB::table($this->clinicTable('store_movements'))
+                ->where('store_id', $data['store_id'])
+                ->where('material_id', $data['material_id'])
+                ->where('direction', 1)
+                ->exists()
+        );
+
+        $this->assertSame(
+            0,
+            $this->settingsQuery($data)->count()
+        );
+
+        $this->assertRejected($data, 'material_id');
+
+        $this->assertSame(
+            0,
+            $this->settingsQuery($data)->count()
+        );
+    }
+
+    public function test_draft_invoice_does_not_allow_monitoring_settings(): void
+    {
+        $this->createReportContext(['store-edit']);
+
+        $payload = $this->createInvoicePayload();
+
+        $payload['status'] = 'draft';
+
+        $invoice = $this->saveInvoice($payload);
+
+        $this->assertSame('draft', $invoice->status);
+
+        $data = [
+            'store_id' => (int) $payload['store_id'],
+            'material_id' => (int) $payload['rows'][0]['product_id'],
+            'min_qty' => '1.0000',
+            'min_fact_qty' => '5.5000',
+            'min_uses_left' => null,
+            'is_monitored' => true,
+            'analysis_days' => 30,
+            'lead_time_days' => 7,
+            'safety_days' => 3,
+        ];
+
+        $this->assertFalse(
+            DB::table($this->clinicTable('store_movements'))
+                ->where('store_id', $data['store_id'])
+                ->where('material_id', $data['material_id'])
+                ->where('direction', 1)
+                ->exists()
+        );
+
+        $this->assertSame(
+            0,
+            $this->settingsQuery($data)->count()
+        );
+
+        $this->assertRejected($data, 'material_id');
+
+        $this->assertSame(
+            0,
+            $this->settingsQuery($data)->count()
+        );
+    }
+
+
+    public function test_receipt_on_another_store_does_not_allow_monitoring_settings(): void
+    {
+        $data = $this->fixture();
+
+        $originalStoreId = $data['store_id'];
+
+        // Створюємо інший склад у тому самому філіалі.
+        $anotherPayload = $this->createInvoicePayload();
+
+        $anotherStoreId = (int) $anotherPayload['store_id'];
+
+        $this->assertNotSame(
+            $originalStoreId,
+            $anotherStoreId
+        );
+
+        // Матеріал надходив на перший склад.
+        $this->assertTrue(
+            DB::table($this->clinicTable('store_movements'))
+                ->where('store_id', $originalStoreId)
+                ->where('material_id', $data['material_id'])
+                ->where('direction', 1)
+                ->exists()
+        );
+
+        // Але не надходив на другий склад.
+        $this->assertFalse(
+            DB::table($this->clinicTable('store_movements'))
+                ->where('store_id', $anotherStoreId)
+                ->where('material_id', $data['material_id'])
+                ->where('direction', 1)
+                ->exists()
+        );
+
+        // Налаштування першого складу дозволені.
+        $this->saveSettings($data);
+
+        $originalSettings = $this->settingsQuery($data)->sole();
+
+        $anotherData = array_replace($data, [
+            'store_id' => $anotherStoreId,
+        ]);
+
+        $this->assertSame(
+            0,
+            $this->settingsQuery($anotherData)->count()
+        );
+
+        $this->assertRejected($anotherData, 'material_id');
+
+        $this->assertSame(
+            0,
+            $this->settingsQuery($anotherData)->count()
+        );
+
+        $this->assertEquals(
+            $originalSettings,
+            $this->settingsQuery($data)->sole()
+        );
+    }
 }

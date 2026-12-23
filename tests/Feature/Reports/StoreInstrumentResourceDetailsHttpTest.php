@@ -55,55 +55,177 @@ class StoreInstrumentResourceDetailsHttpTest extends StoreReportTestCase
                 'pagination' => ['current_page', 'per_page', 'total', 'last_page']])->json();
     }
 
-    private function assertResourceSummary(array $report, bool $empty = false): void
-    {
+    private function assertResourceSummary(
+        array $report,
+        bool $empty = false
+    ): void {
         $n = $empty ? 0 : 1;
-        $expected = ['qty' => $n, 'qty_left' => $n, 'batches_count' => 3*$n,
-            'active_batches_count' => 3*$n, 'new_batches_count' => 3*$n,
-            'working_batches_count' => 0, 'low_resource_batches_count' => 0,
-            'depleted_batches_count' => 0, 'unknown_batches_count' => 0,
-            'uses_total' => 60*$n, 'uses_consumed' => 0, 'uses_written_off' => 0,
-            'uses_left' => 60*$n, 'cost_total' => 100*$n, 'consumed_cost' => 0,
-            'written_off_cost' => 0, 'cost_left' => 100*$n];
+
+        $expected = [
+            'qty' => $n,
+            'qty_left' => $n,
+            'fact_qty' => 3 * $n,
+            'fact_qty_left' => 3 * $n,
+            'batches_count' => 3 * $n,
+            'active_batches_count' => 3 * $n,
+            'new_batches_count' => 3 * $n,
+            'working_batches_count' => 0,
+            'low_resource_batches_count' => 0,
+            'fully_depreciated_batches_count' => 0,
+            'depleted_batches_count' => 0,
+            'unknown_batches_count' => 0,
+            'uses_total' => 60 * $n,
+            'uses_consumed' => 0,
+            'uses_written_off' => 0,
+            'uses_left' => 60 * $n,
+            'cost_total' => 100 * $n,
+            'consumed_cost' => 0,
+            'written_off_cost' => 0,
+            'cost_left' => 100 * $n,
+        ];
+
+        $this->assertCount(
+            count($expected),
+            $report['summary']
+        );
+
         foreach ($expected as $key => $value) {
-            $this->assertArrayHasKey($key, $report['summary']);
-            $this->assertEquals($value, $report['summary'][$key], $key);
+            $this->assertArrayHasKey(
+                $key,
+                $report['summary']
+            );
+
+            $actual = $report['summary'][$key];
+
+            $this->assertTrue(is_numeric($actual), $key);
+
+            $this->assertSame(
+                0,
+                bccomp((string) $value, (string) $actual, 4),
+                $key
+            );
         }
     }
 
     public function test_details_returns_batch_contract_and_values(): void
     {
         $f = $this->fixture();
+
         $r = $this->details($f);
+
         $this->assertCount(3, $r['data']);
+
         $this->assertEquals($f['store_id'], $r['store_id']);
+
         $this->assertEquals($f['material_id'], $r['material_id']);
+
         $this->assertSame(self::DATE, $r['report_date']);
+
         $this->assertResourceSummary($r);
-        $batches = DB::table($this->clinicTable('store_batches'))->where('store_id', $f['store_id'])
-            ->where('material_id', $f['material_id'])->orderBy('id')->get();
+
+        $batches = DB::table($this->clinicTable('store_batches'))
+            ->where('store_id', $f['store_id'])
+            ->where('material_id', $f['material_id'])
+            ->orderBy('id')
+            ->get();
+
+        $this->assertCount(3, $batches);
+
+        $fields = [
+            'store_id',
+            'material_id',
+            'category_id',
+            'batch_id',
+            'material_name',
+            'category_name',
+            'arrived_at',
+            'qty',
+            'qty_left',
+            'fact_qty',
+            'fact_qty_left',
+            'uses_total',
+            'uses_consumed',
+            'uses_written_off',
+            'uses_left',
+            'resource_left_percent',
+            'cost_total',
+            'consumed_cost',
+            'written_off_cost',
+            'cost_left',
+            'resource_status',
+            'is_active',
+        ];
+
         foreach ($r['data'] as $i => $row) {
             $batch = $batches[$i];
-            foreach (['store_id', 'material_id', 'category_id', 'batch_id', 'material_name', 'category_name',
-                'arrived_at', 'qty', 'qty_left', 'uses_total', 'uses_consumed', 'uses_written_off',
-                'uses_left', 'resource_left_percent', 'cost_total', 'consumed_cost', 'written_off_cost',
-                'cost_left', 'resource_status', 'is_active'] as $key) {
+
+            $this->assertCount(count($fields), $row);
+
+            foreach ($fields as $key) {
                 $this->assertArrayHasKey($key, $row);
             }
+
             $this->assertEquals($batch->id, $row['batch_id']);
+
             $this->assertEquals($f['store_id'], $row['store_id']);
+
             $this->assertEquals($f['material_id'], $row['material_id']);
+
             $this->assertEquals($f['category_id'], $row['category_id']);
+
             $this->assertSame($f['name'], $row['material_name']);
+
             $this->assertSame(self::DATE, $row['arrived_at']);
+
             $this->assertSame('new', $row['resource_status']);
+
             $this->assertTrue($row['is_active']);
-            foreach (['qty', 'qty_left', 'cost_total', 'cost_left'] as $key) {
-                $this->assertEquals($batch->$key, $row[$key], $key);
+
+            foreach ([
+                         'qty',
+                         'qty_left',
+                         'fact_qty',
+                         'fact_qty_left',
+                         'cost_total',
+                         'cost_left',
+                     ] as $key) {
+                $this->assertTrue(is_numeric($row[$key]), $key);
+
+                $this->assertSame(
+                    0,
+                    bccomp(
+                        (string) $batch->$key,
+                        (string) $row[$key],
+                        4
+                    ),
+                    $key
+                );
             }
-            foreach (['uses_total'=>20, 'uses_left'=>20, 'uses_consumed'=>0, 'uses_written_off'=>0,
-                'resource_left_percent'=>100, 'consumed_cost'=>0, 'written_off_cost'=>0] as $key=>$value) {
-                $this->assertEquals($value, $row[$key], $key);
+
+            $expected = [
+                'fact_qty' => 1,
+                'fact_qty_left' => 1,
+                'uses_total' => 20,
+                'uses_left' => 20,
+                'uses_consumed' => 0,
+                'uses_written_off' => 0,
+                'resource_left_percent' => 100,
+                'consumed_cost' => 0,
+                'written_off_cost' => 0,
+            ];
+
+            foreach ($expected as $key => $value) {
+                $this->assertTrue(is_numeric($row[$key]), $key);
+
+                $this->assertSame(
+                    0,
+                    bccomp(
+                        (string) $value,
+                        (string) $row[$key],
+                        4
+                    ),
+                    $key
+                );
             }
         }
     }

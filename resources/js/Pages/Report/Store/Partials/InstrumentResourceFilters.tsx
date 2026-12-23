@@ -38,23 +38,24 @@ const labelClass = `
 const resourceOptions: { label: string; value: InstrumentResourceStatus | '' }[] = [
   { label: 'Усі статуси', value: '' },
   { label: 'Нові', value: 'new' },
-  { label: 'У використанні', value: 'working' },
+  { label: 'Частково використаний ресурс', value: 'working' },
   { label: 'Низький ресурс', value: 'low_resource' },
-  { label: 'Вичерпані', value: 'depleted' },
+  { label: 'Повністю амортизовані', value: 'fully_depreciated' },
+  { label: 'Фізично списані', value: 'depleted' },
   { label: 'Невизначений стан', value: 'unknown' },
 ];
 
 export default function InstrumentResourceFilters({
-                                         stores,
-                                         categories,
-                                         filters,
-                                         onChange,
-                                         onReset,
-                                         onApply,
-                                         dirty,
-                                         loading = false,
-                                         validDate,
-                                       }: Props) {
+  stores,
+  categories,
+  filters,
+  onChange,
+  onReset,
+  onApply,
+  dirty,
+  loading = false,
+  validDate,
+}: Props) {
   const appLang = useSelector(appLangSelector);
 
   const msg = new Lang({
@@ -82,20 +83,14 @@ export default function InstrumentResourceFilters({
                  border border-slate-200 p-4 space-y-4"
       aria-busy={loading}
     >
-      <fieldset
-        disabled={loading}
-        className="space-y-4 min-w-0"
-      >
+      <fieldset disabled={loading} className="space-y-4 min-w-0">
         <div
           className="grid grid-cols-1 md:grid-cols-2
                      xl:grid-cols-3 gap-4"
         >
           {/* Склад */}
           <div>
-            <label
-              htmlFor="instrument-resource-store"
-              className={labelClass}
-            >
+            <label htmlFor="instrument-resource-store" className={labelClass}>
               {msg.get('report.title_store')}
             </label>
 
@@ -106,17 +101,11 @@ export default function InstrumentResourceFilters({
               disabled={stores.length === 0}
               onChange={(e) =>
                 onChange({
-                  store_id: e.target.value
-                    ? Number(e.target.value)
-                    : null,
+                  store_id: e.target.value ? Number(e.target.value) : null,
                 })
               }
             >
-              {stores.length === 0 && (
-                <option value="">
-                  {msg.get('report.no_store_access')}
-                </option>
-              )}
+              {stores.length === 0 && <option value="">{msg.get('report.no_store_access')}</option>}
 
               {stores.map((store) => (
                 <option key={store.id} value={store.id}>
@@ -128,10 +117,7 @@ export default function InstrumentResourceFilters({
 
           {/* Дата звіту */}
           <div>
-            <label
-              htmlFor="instrument-resource-as-of"
-              className={labelClass}
-            >
+            <label htmlFor="instrument-resource-as-of" className={labelClass}>
               Станом на дату
             </label>
 
@@ -152,10 +138,7 @@ export default function InstrumentResourceFilters({
 
           {/* Категорія */}
           <div>
-            <label
-              htmlFor="instrument-resource-category"
-              className={labelClass}
-            >
+            <label htmlFor="instrument-resource-category" className={labelClass}>
               {msg.get('report.title_categories')}
             </label>
 
@@ -165,21 +148,14 @@ export default function InstrumentResourceFilters({
               value={filters.category_id ?? ''}
               onChange={(e) =>
                 onChange({
-                  category_id: e.target.value
-                    ? Number(e.target.value)
-                    : null,
+                  category_id: e.target.value ? Number(e.target.value) : null,
                 })
               }
             >
-              <option value="">
-                {msg.get('report.title_all_categories')}
-              </option>
+              <option value="">{msg.get('report.title_all_categories')}</option>
 
               {categories.map((category) => (
-                <option
-                  key={category.id}
-                  value={category.id}
-                >
+                <option key={category.id} value={category.id}>
                   {category.name}
                 </option>
               ))}
@@ -188,10 +164,7 @@ export default function InstrumentResourceFilters({
 
           {/* Пошук матеріалу */}
           <div>
-            <label
-              htmlFor="instrument-resource-search"
-              className={labelClass}
-            >
+            <label htmlFor="instrument-resource-search" className={labelClass}>
               {msg.get('report.title_search_material')}
             </label>
 
@@ -218,13 +191,10 @@ export default function InstrumentResourceFilters({
             </div>
           </div>
 
-          {/* Стан ресурсу */}
+          {/* Стан партій */}
           <div>
-            <label
-              htmlFor="instrument-resource-status"
-              className={labelClass}
-            >
-              Стан ресурсу
+            <label htmlFor="instrument-resource-status" className={labelClass}>
+              Стан партій
             </label>
 
             <select
@@ -240,10 +210,7 @@ export default function InstrumentResourceFilters({
               }
             >
               {resourceOptions.map((option) => (
-                <option
-                  key={option.value}
-                  value={option.value}
-                >
+                <option key={option.value} value={option.value}>
                   {option.label}
                 </option>
               ))}
@@ -274,9 +241,7 @@ export default function InstrumentResourceFilters({
                            focus:ring-teal-500"
               />
 
-              <span className="text-sm text-slate-600">
-                Приховати нульові залишки
-              </span>
+              <span className="text-sm text-slate-600">Приховати позиції без залишків</span>
             </label>
 
             <button
@@ -301,9 +266,7 @@ export default function InstrumentResourceFilters({
             >
               <FileBarChart className="w-4 h-4" />
 
-              {loading
-                ? 'Формування…'
-                : 'Сформувати звіт'}
+              {loading ? 'Формування…' : 'Сформувати звіт'}
             </button>
           </div>
         </div>
@@ -317,17 +280,14 @@ export default function InstrumentResourceFilters({
 
       {filters.resource_status === 'depleted' && filters.hide_zero && (
         <p className="text-xs text-amber-600">
-          Щоб побачити також повністю вичерпані позиції, вимкніть приховування нульових залишків.
+          Щоб побачити всі позиції з фізично списаними партіями, вимкніть приховування позицій без
+          залишків.
         </p>
       )}
 
       {dirty && (
-        <p
-          className="text-xs text-slate-500"
-          role="status"
-        >
-          Параметри змінено. Сформуйте звіт для
-          оновлення даних.
+        <p className="text-xs text-slate-500" role="status">
+          Параметри змінено. Сформуйте звіт для оновлення даних.
         </p>
       )}
     </form>

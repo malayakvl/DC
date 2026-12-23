@@ -84,6 +84,7 @@ class StoreInstrumentResourceIsolationTest extends StoreReportTestCase
         ]);
         DB::table("{$b}.act_material_financials")->insert([
             'id' => 1, 'act_service_financial_id' => 1, 'material_id' => $f['material'],
+            'store_id' => $f['store'],
             'batch_id' => $f['batch'], 'movement_id' => $id, 'is_instrument' => true,
             'quantity' => 0, 'uses_quantity' => 5, 'unit_cost' => '3.33333333',
             'cost_amount' => '16.67', 'markup_percent' => 0, 'gross_revenue' => '16.67',
@@ -119,8 +120,9 @@ class StoreInstrumentResourceIsolationTest extends StoreReportTestCase
         $expected = [
             'batches_count' => '3', 'active_batches_count' => '3',
             'new_batches_count' => $consumed ? '2' : '3', 'working_batches_count' => $consumed ? '1' : '0',
-            'low_resource_batches_count' => '0', 'depleted_batches_count' => '0', 'unknown_batches_count' => '0',
-            'qty_left' => '1', 'uses_total' => $second ? '90' : '60',
+            'low_resource_batches_count' => '0', 'fully_depreciated_batches_count' => '0',
+            'depleted_batches_count' => '0', 'unknown_batches_count' => '0',
+            'qty_left' => '1', 'fact_qty_left' => '3', 'uses_total' => $second ? '90' : '60',
             'uses_consumed' => $consumed ? '5' : '0', 'uses_written_off' => '0',
             'uses_left' => $consumed ? '85' : ($second ? '90' : '60'),
             'cost_total' => $second ? '300' : '100', 'consumed_cost' => $consumed ? '16.67' : '0',
@@ -138,6 +140,12 @@ class StoreInstrumentResourceIsolationTest extends StoreReportTestCase
             foreach ([$r['data'][0], $r['summary'], $d['summary']] as $row) {
                 $this->decimal($value, $row[$key]);
             }
+        }
+        $this->decimal('3', $r['data'][0]['fact_qty']);
+        $this->decimal('3', $d['summary']['fact_qty']);
+        foreach ($d['data'] as $detail) {
+            $this->decimal('1', $detail['fact_qty']);
+            $this->decimal('1', $detail['fact_qty_left']);
         }
         $batch = collect($d['data'])->first(fn ($row) => (int) $row['batch_id'] === $f['batch']);
         $this->assertNotNull($batch);

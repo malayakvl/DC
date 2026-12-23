@@ -33,7 +33,7 @@ class StoreCriticalStockFiltersTest extends StoreReportTestCase
 
         $this->saveInvoice($first);
 
-        // Матеріал без залишку.
+        // Матеріал без доступного залишку.
         $second = $this->createInvoicePayload();
 
         $outOfStockId = (int) $second['rows'][0]['product_id'];
@@ -43,6 +43,25 @@ class StoreCriticalStockFiltersTest extends StoreReportTestCase
             ->update([
                 'name' => "Cement {$token}",
             ]);
+
+        // Створюємо історію надходження.
+        $second['store_id'] = $storeId;
+        $second['status'] = 'posted';
+
+        $invoice = $this->saveInvoice($second);
+
+        $this->assertSame('posted', $invoice->status);
+
+        // Прострочені партії не входять
+        // до доступного залишку.
+        $updated = DB::table($this->clinicTable('store_batches'))
+            ->where('store_id', $storeId)
+            ->where('material_id', $outOfStockId)
+            ->update([
+                'expiry_date' => DB::raw('CURRENT_DATE - 1'),
+            ]);
+
+        $this->assertGreaterThan(0, $updated);
 
         // Інструмент із залишком ресурсу.
         $third = $this->createInvoicePayload();
@@ -86,10 +105,6 @@ class StoreCriticalStockFiltersTest extends StoreReportTestCase
                     ...$defaults,
                     'material_id' => $criticalId,
                     'min_fact_qty' => '25.0000',
-                ],
-                [
-                    ...$defaults,
-                    'material_id' => $outOfStockId,
                 ],
                 [
                     ...$defaults,

@@ -216,18 +216,24 @@ export default function LossesFilters({
 
           {/* Тип втрат */}
           <div>
-            <label htmlFor="losses-type" className={labelClass}>Тип втрат</label>
+            <label htmlFor="losses-type" className={labelClass}>
+              Тип втрат
+            </label>
             <select
               id="losses-type"
               className={controlClass}
               value={filters.loss_type ?? ''}
-              onChange={(e) => onChange({
-                loss_type: lossTypes.find((type) => type.value === e.target.value)?.value ?? null,
-              })}
+              onChange={(e) =>
+                onChange({
+                  loss_type: lossTypes.find((type) => type.value === e.target.value)?.value ?? null,
+                })
+              }
             >
               <option value="">Усі типи втрат</option>
               {lossTypes.map((type) => (
-                <option key={type.value} value={type.value}>{type.label}</option>
+                <option key={type.value} value={type.value}>
+                  {type.label}
+                </option>
               ))}
             </select>
           </div>

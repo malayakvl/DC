@@ -81,12 +81,20 @@ class StoreInstrumentResourceAccessTest extends StoreReportTestCase
         $fields = [
             'batches_count', 'active_batches_count', 'new_batches_count',
             'working_batches_count', 'low_resource_batches_count',
-            'depleted_batches_count', 'unknown_batches_count', 'qty_left',
+            'fully_depreciated_batches_count', 'depleted_batches_count',
+            'unknown_batches_count', 'qty_left', 'fact_qty_left',
             'uses_total', 'uses_consumed', 'uses_written_off', 'uses_left',
             'cost_total', 'consumed_cost', 'written_off_cost', 'cost_left',
-            $endpoint === self::DETAILS_ROUTE ? 'qty' : 'materials_count',
         ];
-        $this->assertCount(17, $report['summary']);
+
+        if ($endpoint === self::DETAILS_ROUTE) {
+            $fields[] = 'qty';
+            $fields[] = 'fact_qty';
+        } else {
+            $fields[] = 'materials_count';
+        }
+
+        $this->assertCount(count($fields), $report['summary']);
         foreach ($fields as $field) {
             $this->assertArrayHasKey($field, $report['summary']);
             $this->assertNotNull($report['summary'][$field]);
@@ -480,6 +488,7 @@ class StoreInstrumentResourceAccessTest extends StoreReportTestCase
         foreach ([
             'batches_count' => '3', 'active_batches_count' => '3',
             'new_batches_count' => '3', 'uses_total' => '60',
+            'fact_qty_left' => '3', 'fully_depreciated_batches_count' => '0',
             'uses_left' => '60', 'uses_consumed' => '0',
             'uses_written_off' => '0', 'cost_total' => '100', 'cost_left' => '100',
         ] as $field => $expected) {

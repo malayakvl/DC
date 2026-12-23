@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\StoreMaterialSettingIndexRequest;
 use App\Http\Requests\StoreMaterialSettingRequest;
 use App\Services\StoreMaterialSettingService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use App\Http\Requests\StoreMaterialSettingBulkRequest;
 
 class StoreMaterialSettingController extends Controller
 {
@@ -16,15 +18,16 @@ class StoreMaterialSettingController extends Controller
     ) {}
 
     public function index(
-        Request $request,
+        StoreMaterialSettingIndexRequest $request,
         int $storeId
     ): JsonResponse {
-        return response()->json([
-            'data' => $this->service->get(
+        return response()->json(
+            $this->service->get(
                 $request->user(),
-                $storeId
-            ),
-        ]);
+                $storeId,
+                $request->validated()
+            )
+        );
     }
 
     public function save(
@@ -38,6 +41,24 @@ class StoreMaterialSettingController extends Controller
         return response()->json([
             'message' => 'Налаштування моніторингу збережено.',
             'data' => $setting,
+        ]);
+    }
+
+    public function bulk(
+        StoreMaterialSettingBulkRequest $request
+    ): JsonResponse {
+        $data = $request->validated();
+
+        $result = $this->service->bulk(
+            $request->user(),
+            $data
+        );
+
+        return response()->json([
+            'message' => (bool) $data['is_monitored']
+                ? 'Моніторинг вибраних матеріалів відновлено.'
+                : 'Вибрані матеріали виключено з моніторингу.',
+            'data' => $result,
         ]);
     }
 

@@ -57,36 +57,92 @@ class StoreInstrumentResourceHttpTest extends StoreReportTestCase
 
     private function summary(int $count = 1): array
     {
-        return ['materials_count' => $count, 'batches_count' => 3*$count,
-            'active_batches_count' => 3*$count, 'new_batches_count' => 3*$count,
-            'working_batches_count' => 0, 'low_resource_batches_count' => 0,
-            'depleted_batches_count' => 0, 'unknown_batches_count' => 0,
-            'qty_left' => $count, 'uses_total' => 60*$count, 'uses_consumed' => 0,
-            'uses_written_off' => 0, 'uses_left' => 60*$count, 'cost_total' => 100*$count,
-            'consumed_cost' => 0, 'written_off_cost' => 0, 'cost_left' => 100*$count];
+        return [
+            'materials_count' => $count,
+            'batches_count' => 3 * $count,
+            'active_batches_count' => 3 * $count,
+            'new_batches_count' => 3 * $count,
+            'working_batches_count' => 0,
+            'low_resource_batches_count' => 0,
+            'fully_depreciated_batches_count' => 0,
+            'depleted_batches_count' => 0,
+            'unknown_batches_count' => 0,
+            'qty_left' => $count,
+            'fact_qty_left' => 3 * $count,
+            'uses_total' => 60 * $count,
+            'uses_consumed' => 0,
+            'uses_written_off' => 0,
+            'uses_left' => 60 * $count,
+            'cost_total' => 100 * $count,
+            'consumed_cost' => 0,
+            'written_off_cost' => 0,
+            'cost_left' => 100 * $count,
+        ];
     }
 
     private function assertSummary(Assert $page, int $count = 1): void
     {
-        foreach ($this->summary($count) as $key => $value) {
-            $page->where('report.summary.'.$key, fn ($actual) => is_numeric($actual) && bccomp((string)$actual, (string)$value, 4) === 0);
+        $expected = $this->summary($count);
+
+        $page->has('report.summary', count($expected));
+
+        foreach ($expected as $key => $value) {
+            $page->where(
+                'report.summary.' . $key,
+                fn ($actual) =>
+                    is_numeric($actual)
+                    && bccomp(
+                        (string) $actual,
+                        (string) $value,
+                        4
+                    ) === 0
+            );
         }
     }
 
-    private function assertIncome(TestResponse $response, array $f, string $date = self::DATE): void
-    {
+    private function assertIncome(
+        TestResponse $response,
+        array $f,
+        string $date = self::DATE
+    ): void {
         $response->assertInertia(function (Assert $page) use ($f, $date) {
             $page->component('Report/Store/InstrumentResource', false)
-                ->where('filters.store_id', $f['store_id'])->where('report.report_date', $date)
-                ->has('report.data', 1)->where('report.data.0.store_id', $f['store_id'])
+                ->where('filters.store_id', $f['store_id'])
+                ->where('report.report_date', $date)
+                ->has('report.data', 1)
+                ->where('report.data.0.store_id', $f['store_id'])
                 ->where('report.data.0.material_id', $f['material_id'])
                 ->where('report.data.0.material_name', $f['name'])
                 ->where('report.data.0.category_id', $f['category_id'])
-                ->where('report.pagination.total', 1)->where('report.pagination.last_page', 1);
+                ->where('report.pagination.total', 1)
+                ->where('report.pagination.last_page', 1);
+
             $this->assertSummary($page);
-            foreach (array_diff_key($this->summary(), ['materials_count' => true]) + ['qty' => 1, 'resource_left_percent' => 100, 'active_resource_left_percent' => 100, 'min_active_resource_percent' => 100] as $key => $value) {
-                $page->where('report.data.0.'.$key, fn ($actual) => is_numeric($actual) && bccomp((string)$actual, (string)$value, 4) === 0);
+
+            $expected = array_diff_key(
+                    $this->summary(),
+                    ['materials_count' => true]
+                ) + [
+                    'qty' => 1,
+                    'fact_qty' => 3,
+                    'resource_left_percent' => 100,
+                    'active_resource_left_percent' => 100,
+                    'min_active_resource_percent' => 100,
+                ];
+
+            foreach ($expected as $key => $value) {
+                $page->where(
+                    'report.data.0.' . $key,
+                    fn ($actual) =>
+                        is_numeric($actual)
+                        && bccomp(
+                            (string) $actual,
+                            (string) $value,
+                            4
+                        ) === 0
+                );
             }
+
             $page->etc();
         });
     }
@@ -167,7 +223,14 @@ class StoreInstrumentResourceHttpTest extends StoreReportTestCase
 
     public static function statuses(): array
     {
-        return [['new', true], ['working', false], ['low_resource', false], ['depleted', false], ['unknown', false]];
+        return [
+            ['new', true],
+            ['working', false],
+            ['low_resource', false],
+            ['fully_depreciated', false],
+            ['depleted', false],
+            ['unknown', false],
+        ];
     }
 
     #[DataProvider('statuses')]

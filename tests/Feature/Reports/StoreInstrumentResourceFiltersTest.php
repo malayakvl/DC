@@ -136,10 +136,24 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
             $report['pagination']['last_page']
         );
 
-        $this->assertCount(17, $report['summary']);
+        $this->assertZeroSummary($report['summary']);
+    }
 
-        foreach ($report['summary'] as $value) {
-            $this->assertDecimal('0', $value);
+    private function assertZeroSummary(array $summary, bool $details = false): void
+    {
+        $fields = [
+            'batches_count', 'active_batches_count', 'new_batches_count',
+            'working_batches_count', 'low_resource_batches_count',
+            'fully_depreciated_batches_count', 'depleted_batches_count',
+            'unknown_batches_count', 'qty_left', 'fact_qty_left',
+            'uses_total', 'uses_consumed', 'uses_written_off', 'uses_left',
+            'cost_total', 'consumed_cost', 'written_off_cost', 'cost_left',
+        ];
+        $fields = array_merge($fields, $details ? ['qty', 'fact_qty'] : ['materials_count']);
+        $this->assertCount(count($fields), $summary);
+        foreach ($fields as $field) {
+            $this->assertArrayHasKey($field, $summary);
+            $this->assertDecimal('0', $summary[$field]);
         }
     }
 
@@ -182,6 +196,8 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
         );
 
         $this->assertDecimal('1', $summary['qty_left']);
+        $this->assertDecimal('3', $summary['fact_qty_left']);
+        $this->assertEquals(0, $summary['fully_depreciated_batches_count']);
 
         $this->assertDecimal('60', $summary['uses_total']);
 
@@ -230,6 +246,7 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
         foreach ([
                      'working',
                      'low_resource',
+                     'fully_depreciated',
                      'depleted',
                      'unknown',
                  ] as $status) {
@@ -636,7 +653,8 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
         // лише в межах тестової транзакції.
 
         $updated = $batches->update([
-            'uses_left' => 0,
+            'uses_total' => null,
+            'uses_left' => null,
         ]);
 
         $this->assertSame(3, $updated);
@@ -672,6 +690,7 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
                      'new_batches_count',
                      'working_batches_count',
                      'low_resource_batches_count',
+                     'fully_depreciated_batches_count',
                      'depleted_batches_count',
                  ] as $field) {
             $this->assertEquals(0, $material[$field]);
@@ -686,6 +705,8 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
             '0',
             $material['uses_left']
         );
+
+        $this->assertDecimal('3', $material['fact_qty_left']);
 
         $this->assertDecimal(
             '100',
@@ -715,6 +736,7 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
                      'new',
                      'working',
                      'low_resource',
+                     'fully_depreciated',
                      'depleted',
                  ] as $status) {
             $this->assertEmptyReport(
@@ -795,6 +817,7 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
 
         foreach ([
                      'qty_left',
+                     'fact_qty_left',
                      'uses_total',
                      'uses_left',
                      'cost_left',
@@ -819,6 +842,96 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
             1,
             $visible['pagination']['total']
         );
+    }
+
+    public function test_fully_depreciated_instruments_remain_visible(): void
+    {
+        $this->createReportContext();
+        $item = $this->postInstrument('Resource Fully Depreciated');
+        $batches = DB::table($this->clinicTable('store_batches'))
+            ->where('store_id', $item['store_id'])
+            ->where('material_id', $item['material_id']);
+
+        // Fixture for current-state filtering, not a posting operation.
+        $this->assertSame(3, $batches->update(['uses_left' => 0, 'cost_left' => 0]));
+        $all = $this->report($item['store_id'], ['hide_zero' => false]);
+        $visible = $this->report($item['store_id'], [
+            'resource_status' => 'fully_depreciated', 'hide_zero' => true,
+        ]);
+        $this->assertSame($all, $visible);
+        $this->assertCount(1, $visible['data']);
+        $this->assertEquals($item['material_id'], $visible['data'][0]['material_id']);
+        foreach ([$visible['data'][0], $visible['summary']] as $row) {
+            $this->assertEquals(3, $row['fully_depreciated_batches_count']);
+            $this->assertEquals(0, $row['depleted_batches_count']);
+            $this->assertEquals(0, $row['active_batches_count']);
+            $this->assertDecimal('3', $row['fact_qty_left']);
+            $this->assertDecimal('0', $row['uses_left']);
+            $this->assertDecimal('0', $row['cost_left'], 2);
+        }
+        $this->assertEmptyReport($this->report($item['store_id'], [
+            'resource_status' => 'depleted', 'hide_zero' => false,
+        ]));
+    }
+
+    public function test_depleted_instruments_are_hidden_only_when_requested(): void
+    {
+        $this->createReportContext();
+        $item = $this->postInstrument('Resource Depleted');
+        $batches = DB::table($this->clinicTable('store_batches'))
+            ->where('store_id', $item['store_id'])
+            ->where('material_id', $item['material_id']);
+        $this->assertSame(3, $batches->update([
+            'qty_left' => 0, 'fact_qty_left' => 0, 'uses_left' => 0, 'cost_left' => 0,
+        ]));
+        $all = $this->report($item['store_id'], [
+            'resource_status' => 'depleted', 'hide_zero' => false,
+        ]);
+        $this->assertCount(1, $all['data']);
+        $this->assertEquals($item['material_id'], $all['data'][0]['material_id']);
+        foreach ([$all['data'][0], $all['summary']] as $row) {
+            $this->assertEquals(3, $row['depleted_batches_count']);
+            $this->assertEquals(0, $row['fully_depreciated_batches_count']);
+            $this->assertDecimal('0', $row['fact_qty_left']);
+        }
+        $this->assertEmptyReport($this->report($item['store_id'], [
+            'resource_status' => 'depleted', 'hide_zero' => true,
+        ]));
+        $this->assertEmptyReport($this->report($item['store_id'], [
+            'resource_status' => 'fully_depreciated', 'hide_zero' => false,
+        ]));
+    }
+
+    public function test_status_filter_preserves_all_batches_of_matching_material(): void
+    {
+        $this->createReportContext();
+        $item = $this->postInstrument('Resource Mixed');
+        $batches = DB::table($this->clinicTable('store_batches'))
+            ->where('store_id', $item['store_id'])
+            ->where('material_id', $item['material_id']);
+        $ids = (clone $batches)->orderBy('id')->pluck('id');
+        $this->assertCount(3, $ids);
+        $this->assertSame(1, (clone $batches)->where('id', $ids[0])->update([
+            'uses_left' => 0, 'cost_left' => 0,
+        ]));
+        $this->assertSame(1, (clone $batches)->where('id', $ids[1])->update([
+            'qty_left' => 0, 'fact_qty_left' => 0, 'uses_left' => 0, 'cost_left' => 0,
+        ]));
+        $all = $this->report($item['store_id']);
+        $this->assertCount(1, $all['data']);
+        foreach ([$all['data'][0], $all['summary']] as $row) {
+            $this->assertEquals(3, $row['batches_count']);
+            $this->assertEquals(1, $row['new_batches_count']);
+            $this->assertEquals(1, $row['fully_depreciated_batches_count']);
+            $this->assertEquals(1, $row['depleted_batches_count']);
+            $this->assertDecimal('2', $row['fact_qty_left']);
+            $this->assertDecimal('20', $row['uses_left']);
+        }
+        foreach (['new', 'fully_depreciated', 'depleted'] as $status) {
+            $this->assertSame($all, $this->report($item['store_id'], [
+                'resource_status' => $status, 'hide_zero' => true,
+            ]));
+        }
     }
 
     private function assertInvalidSqlParameter(
@@ -1224,14 +1337,7 @@ class StoreInstrumentResourceFiltersTest extends StoreReportTestCase
             $report['pagination']['last_page']
         );
 
-        $this->assertCount(
-            17,
-            $report['summary']
-        );
-
-        foreach ($report['summary'] as $value) {
-            $this->assertDecimal('0', $value);
-        }
+        $this->assertZeroSummary($report['summary'], true);
 
         // На власному складі партії доступні.
 

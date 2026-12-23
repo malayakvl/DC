@@ -58,11 +58,6 @@ class StoreReportInfrastructureTest extends ClinicTestCase
             ->get()
             ->toArray();
 
-        dump([
-            'schemas' => $schemas,
-            'clinics' => $clinics,
-        ]);
-
         $this->assertContains(
             $this->clinicSchema(),
             $schemas

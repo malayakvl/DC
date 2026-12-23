@@ -59,8 +59,8 @@ export default function StoreReportTabs({ activeTab }: Props) {
       key: 'alerts',
       label: msg.get('report.tab_alerts'),
       icon: TriangleAlert,
-      href: '/reports/store/alerts',
-      enabled: false,
+      href: '/reports/store/critical-stock',
+      enabled: true,
     },
   ] as const;
 
