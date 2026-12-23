@@ -72,6 +72,7 @@ class StoreInstrumentResourceRequest extends FormRequest
                     'new',
                     'working',
                     'low_resource',
+                    'fully_depreciated',
                     'depleted',
                     'unknown',
                 ]),

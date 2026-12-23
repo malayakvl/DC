@@ -92,6 +92,16 @@ class ActFinancialService
             );
         }
 
+        $storeId = filter_var($context['store_id'] ?? null, FILTER_VALIDATE_INT);
+        if ($storeId === false || $storeId <= 0 || !DB::table('stores')
+            ->where('id', $storeId)
+            ->where('clinic_id', (int) substr($schema, 7))
+            ->where('filial_id', $act->filial_id)
+            ->sharedLock()
+            ->first()) {
+            throw new LogicException('Некоректний склад фінансового запису.');
+        }
+
         $now = now();
 
         $financialId = DB::table('act_service_financials')
@@ -134,7 +144,8 @@ class ActFinancialService
                 $component,
                 $now,
                 (int) $context['act_id'],
-                $actItemId
+                $actItemId,
+                $storeId
             );
 
             $totalCost = bcadd(
@@ -182,7 +193,8 @@ class ActFinancialService
         array $component,
         $now,
         int $actId,
-        int $actItemId
+        int $actItemId,
+        int $storeId
     ): array {
         if ($component['has_shortage']) {
             throw new LogicException(
@@ -196,8 +208,11 @@ class ActFinancialService
         $batches = $component['batches'];
 
         $actualCost = '0.00';
+        $actualQuantity = '0.0000';
+        $quantityField = $component['is_instrument'] ? 'uses_qty' : 'fact_qty';
 
         foreach ($batches as $batch) {
+            $actualQuantity = bcadd($actualQuantity, (string) $batch[$quantityField], 4);
             $actualCost = bcadd(
                 $actualCost,
                 (string) $batch['cost_amount'],
@@ -255,7 +270,8 @@ class ActFinancialService
                 $batchRevenue,
                 $now,
                 $actId,
-                $actItemId
+                $actItemId,
+                $storeId
             );
         }
 
@@ -264,6 +280,15 @@ class ActFinancialService
             $componentRevenue,
             'Розподілена вартість партій не збігається.'
         );
+
+        foreach (($component['zero_cost_uses'] ?? []) as $use) {
+            $this->saveZeroCostUse($financialId, $component, $use, $storeId, $now);
+            $actualQuantity = bcadd($actualQuantity, (string) $use['uses_qty'], 4);
+        }
+
+        if (bccomp($actualQuantity, (string) $component['quantity'], 4) !== 0) {
+            throw new LogicException('Кількість використання матеріалу не збігається.');
+        }
 
         $loss = '0.00';
         foreach (($component['write_offs'] ?? []) as $batch) {
@@ -285,6 +310,7 @@ class ActFinancialService
                 $now,
                 $actId,
                 $actItemId,
+                $storeId,
                 'write_off'
             );
             $loss = bcadd($loss, (string) $batch['cost_amount'], 2);
@@ -314,6 +340,7 @@ class ActFinancialService
         $now,
         int $actId,
         int $actItemId,
+        int $storeId,
         string $operation = 'consume'
     ): void {
         $movementId = (int) ($batch['movement_id'] ?? 0);
@@ -338,6 +365,7 @@ class ActFinancialService
             (int) $movement->batch_id !== (int) $batch['batch_id']
             || (int) $movement->material_id !== (int) $component['material_id']
             || (int) $movement->store_id !== (int) $batch['store_id']
+            || (int) $movement->store_id !== $storeId
             || (int) $movement->direction !== -1
             || $movement->document_type !== 'act'
             || (int) $movement->document_id !== $actId
@@ -382,7 +410,7 @@ class ActFinancialService
         if ($operation === 'write_off' && (
             !$isInstrument
             || bccomp($revenue, '0', 2) !== 0
-            || bccomp((string) $batch['uses_qty'], '0', 4) <= 0
+            || bccomp((string) $batch['uses_qty'], '0', 4) < 0
             || bccomp((string) $batch['uses_left'], '0', 4) !== 0
             || bccomp((string) $batch['fact_qty'], '1', 4) !== 0
         )) {
@@ -394,6 +422,7 @@ class ActFinancialService
             'act_service_financial_id' => $financialId,
 
             'material_id' => $component['material_id'],
+            'store_id' => $storeId,
             'batch_id' => $batch['batch_id'],
             'movement_id' => $movementId,
 
@@ -415,6 +444,52 @@ class ActFinancialService
             'gross_revenue' => $revenue,
             'discount_amount' => '0.00',
 
+            'created_at' => $now,
+        ]);
+    }
+
+    /**
+     * Використання інструмента понад нормативний ресурс без складського руху.
+     */
+    private function saveZeroCostUse(
+        int $financialId,
+        array $component,
+        array $use,
+        int $storeId,
+        $now
+    ): void {
+        if (
+            ($use['operation'] ?? null) !== 'zero_cost_use'
+            || ($component['is_instrument'] ?? false) !== true
+            || ($use['is_instrument'] ?? false) !== true
+            || (int) ($use['material_id'] ?? 0) !== (int) $component['material_id']
+            || (int) ($use['store_id'] ?? 0) !== $storeId
+            || !array_key_exists('batch_id', $use) || $use['batch_id'] !== null
+            || !array_key_exists('movement_id', $use) || $use['movement_id'] !== null
+            || !isset($use['quantity'], $use['uses_qty'], $use['unit_cost'], $use['cost_amount'])
+            || bccomp((string) $use['quantity'], '0', 4) !== 0
+            || bccomp((string) $use['uses_qty'], '0', 4) <= 0
+            || bccomp((string) $use['unit_cost'], '0', 8) !== 0
+            || bccomp((string) $use['cost_amount'], '0', 2) !== 0
+        ) {
+            throw new LogicException('Некоректне понаднормове використання інструмента.');
+        }
+
+        DB::table('act_material_financials')->insert([
+            'operation' => 'zero_cost_use',
+            'act_service_financial_id' => $financialId,
+            'material_id' => $component['material_id'],
+            'store_id' => $storeId,
+            'batch_id' => null,
+            'movement_id' => null,
+            'is_instrument' => true,
+            'quantity' => '0.0000',
+            'uses_quantity' => $use['uses_qty'],
+            'unit_cost' => '0.00000000',
+            'cost_amount' => '0.00',
+            'markup_percent' => '0.0000',
+            'gross_revenue' => '0.00',
+            'discount_amount' => '0.00',
             'created_at' => $now,
         ]);
     }

@@ -138,9 +138,19 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
     {
         $this->assertSame([], $report['data']);
 
-        $this->assertCount(17, $report['summary']);
+        $fields = [
+            'materials_count', 'batches_count', 'active_batches_count',
+            'new_batches_count', 'working_batches_count', 'low_resource_batches_count',
+            'fully_depreciated_batches_count', 'depleted_batches_count', 'unknown_batches_count',
+            'qty_left', 'fact_qty_left', 'uses_total', 'uses_consumed',
+            'uses_written_off', 'uses_left', 'cost_total', 'consumed_cost',
+            'written_off_cost', 'cost_left',
+        ];
+        $this->assertCount(count($fields), $report['summary']);
 
-        foreach ($report['summary'] as $field => $value) {
+        foreach ($fields as $field) {
+            $this->assertArrayHasKey($field, $report['summary']);
+            $value = $report['summary'][$field];
             $this->assertNotNull($value, $field);
 
             $this->assertDecimal('0', $value);
@@ -202,6 +212,7 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
             $row['new_batches_count']
             + $row['working_batches_count']
             + $row['low_resource_batches_count']
+            + $row['fully_depreciated_batches_count']
             + $row['depleted_batches_count']
             + $row['unknown_batches_count']
         );
@@ -294,6 +305,7 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
         foreach ([
                      'working_batches_count',
                      'low_resource_batches_count',
+                     'fully_depreciated_batches_count',
                      'depleted_batches_count',
                      'unknown_batches_count',
                  ] as $field) {
@@ -301,6 +313,9 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
         }
 
         $this->assertDecimal('1', $summary['qty_left']);
+        $this->assertDecimal('3', $summary['fact_qty_left']);
+        $this->assertDecimal('3', $row['fact_qty']);
+        $this->assertDecimal('3', $row['fact_qty_left']);
 
         $this->assertDecimal('60', $summary['uses_total']);
 
@@ -409,6 +424,8 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
             );
 
             $this->assertTrue($batch['is_active']);
+            $this->assertDecimal('1', $batch['fact_qty']);
+            $this->assertDecimal('1', $batch['fact_qty_left']);
 
             $this->assertDecimal(
                 $expectedQuantities[$index],
@@ -491,7 +508,7 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
     public function test_instrument_resource_status_classification(): void
     {
         $cases = [
-            // qty_left, uses_total, uses_left, expected
+            // fact_qty_left, uses_total, uses_left, expected
 
             ['1', '50', '50', 'new'],
             ['1', '50', '49', 'working'],
@@ -503,10 +520,13 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
             ['1', '50', '9', 'low_resource'],
             ['1', '50', '1', 'low_resource'],
 
-            // Дробное упаковочное количество.
-            ['0.3334', '20', '20', 'new'],
-            ['0.3333', '20', '10', 'working'],
-            ['0.3333', '20', '4', 'low_resource'],
+            // Физическое количество независимо от упаковочного.
+            ['1', '20', '20', 'new'],
+            ['1', '20', '10', 'working'],
+            ['1', '20', '4', 'low_resource'],
+
+            // Нормативный ресурс исчерпан, инструмент физически присутствует.
+            ['1', '50', '0', 'fully_depreciated'],
 
             // Полное выбытие.
             ['0', '50', '0', 'depleted'],
@@ -517,7 +537,6 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
             ['-1', '50', '25', 'unknown'],
             ['0', '50', '25', 'unknown'],
             ['1', '0', '0', 'unknown'],
-            ['1', '50', '0', 'unknown'],
             ['1', '-50', '0', 'unknown'],
 
             // Отсутствующие значения.
@@ -527,7 +546,7 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
         ];
 
         foreach ($cases as [
-                 $qtyLeft,
+                 $factQtyLeft,
                  $usesTotal,
                  $usesLeft,
                  $expected,
@@ -541,7 +560,7 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
             ) AS resource_status
             ",
                 [
-                    $qtyLeft,
+                    $factQtyLeft,
                     $usesTotal,
                     $usesLeft,
                 ]
@@ -551,8 +570,8 @@ class StoreInstrumentResourceIntegrationTest extends StoreReportTestCase
                 $expected,
                 $result->resource_status,
                 sprintf(
-                    'qty_left=%s, uses_total=%s, uses_left=%s',
-                    var_export($qtyLeft, true),
+                    'fact_qty_left=%s, uses_total=%s, uses_left=%s',
+                    var_export($factQtyLeft, true),
                     var_export($usesTotal, true),
                     var_export($usesLeft, true)
                 )

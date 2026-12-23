@@ -509,28 +509,73 @@ class StoreMaterialSettingIsolationTest extends StoreReportTestCase
             $this->settingsSnapshot($this->secondSchema)
         );
 
+        // Перша клініка повертається до автоматичного моніторингу.
         $this->getJson(
             $this->indexUrl($data)
         )
             ->assertOk()
-            ->assertJsonCount(0, 'data');
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.id', null)
+            ->assertJsonPath('data.0.store_id', $data['store_id'])
+            ->assertJsonPath('data.0.material_id', $data['material_id'])
+            ->assertJsonPath('data.0.monitoring_mode', 'automatic')
+            ->assertJsonPath('data.0.is_monitored', true)
+            ->assertJsonPath('data.0.min_qty', null)
+            ->assertJsonPath('data.0.min_fact_qty', null)
+            ->assertJsonPath('data.0.min_uses_left', null)
+            ->assertJsonPath('data.0.analysis_days', 30)
+            ->assertJsonPath('data.0.lead_time_days', 7)
+            ->assertJsonPath('data.0.safety_days', 3)
+            ->assertJsonPath('summary.total', 1)
+            ->assertJsonPath('summary.automatic', 1)
+            ->assertJsonPath('summary.custom', 0)
+            ->assertJsonPath('summary.excluded', 0);
+
+        // Автоматичний моніторинг не створює запис налаштувань.
+        $this->assertSame(
+            0,
+            $this->settingsQuery($firstSchema, $data)->count()
+        );
 
         $this->switchToClinic($this->secondClinicId);
 
+        // Друга клініка зберігає власні налаштування.
         $result = $this->getJson(
             $this->indexUrl($data)
         )
             ->assertOk()
             ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.store_id', $data['store_id'])
+            ->assertJsonPath('data.0.material_id', $data['material_id'])
+            ->assertJsonPath(
+                'data.0.material_name',
+                'Second Clinic Material'
+            )
+            ->assertJsonPath('data.0.monitoring_mode', 'custom')
+            ->assertJsonPath('data.0.is_monitored', true)
+            ->assertJsonPath('data.0.analysis_days', 90)
+            ->assertJsonPath('data.0.lead_time_days', 21)
+            ->assertJsonPath('data.0.safety_days', 10)
+            ->assertJsonPath('summary.total', 1)
+            ->assertJsonPath('summary.automatic', 0)
+            ->assertJsonPath('summary.custom', 1)
+            ->assertJsonPath('summary.excluded', 0)
             ->json('data.0');
 
         $this->assertDecimal('99', $result['min_qty']);
+        $this->assertDecimal('500', $result['min_fact_qty']);
 
         $this->switchToClinic($this->clinicId);
 
+        // Повторне видалення неіснуючих налаштувань.
         $this->deleteJson(
             $this->destroyUrl($data)
         )->assertNotFound();
+
+        $this->assertSame(
+            0,
+            $this->settingsQuery($firstSchema, $data)->count()
+        );
 
         $this->assertEquals(
             $beforeSecond,

@@ -2,12 +2,10 @@ import { handleActions } from 'redux-actions';
 import {
   findSizeAction,
   findPercentAction,
-  generateStoreReportAction,
   findMaterialAction,
   setPercentAction,
   emptySizeAction,
   emptyMaterialsAutocompleteAction,
-  emptyStoreReportAction,
   findServiceMaterialCalcAction,
 } from './actions';
 
@@ -16,7 +14,6 @@ const initialState = {
   searchResultMaterials: [],
   searchItems: [],
   categoryPercent: 0,
-  reportResults: {},
 };
 
 const ACTION_HANDLERS = {
@@ -44,18 +41,6 @@ const ACTION_HANDLERS = {
       categoryPercent: action.payload,
     }),
   },
-  [generateStoreReportAction.toString()]: {
-    next: (state: any, action: any) => ({
-      ...state,
-      reportResults: action.payload,
-    }),
-  },
-  [emptyStoreReportAction.toString()]: {
-    next: (state: any, action: any) => ({
-      ...state,
-      reportResults: action.payload || {},
-    }),
-  },
   [findMaterialAction.toString()]: {
     next: (state: any, action: any) => ({
       ...state,
@@ -81,10 +66,8 @@ export {
   emptySizeAction,
   findPercentAction,
   setPercentAction,
-  generateStoreReportAction,
   findMaterialAction,
   emptyMaterialsAutocompleteAction,
-  emptyStoreReportAction,
   findServiceMaterialCalcAction,
 };
 

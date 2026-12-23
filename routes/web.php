@@ -49,6 +49,7 @@ use App\Http\Controllers\Reports\StoreInstrumentResourceController;
 use App\Http\Controllers\Reports\StoreLossesController;
 use App\Http\Controllers\StoreMaterialSettingController;
 use App\Http\Controllers\Reports\StoreCriticalStockReportController;
+use App\Http\Controllers\Reports\StoreCriticalStockController;
 
 use Inertia\Inertia;
 
@@ -320,6 +321,11 @@ Route::middleware('auth')->group(function () {
 
                         Route::get('/losses/details', [StoreLossesController::class, 'details'])
                             ->name('losses.details');
+
+                        Route::get(
+                            '/critical-stock',
+                            [StoreCriticalStockController::class, 'index']
+                        )->name('critical-stock');
                     });
                 Route::get(
                     '/critical-stock',
@@ -411,6 +417,11 @@ Route::middleware('auth')->group(function () {
                     '/',
                     [StoreMaterialSettingController::class, 'save']
                 )->name('save');
+
+                Route::post('/bulk', [
+                    StoreMaterialSettingController::class,
+                    'bulk',
+                ])->name('bulk');
 
                 Route::delete(
                     '/{storeId}/{materialId}',
@@ -557,8 +568,6 @@ Route::middleware('auth')->group(function () {
 
         Route::get('/report-patients/{value}', [ReportController::class, 'fetchPatient'])->name('report.fetchPatient');
 
-        Route::get('/store-report', [ReportController::class, 'store'])->name('report.store');
-        Route::post('/report/generateStoreReport', [ReportController::class, 'generateStoreReport'])->name('report.store.data');
         Route::get('/report/salary-report', [ReportController::class, 'monthlyReport'])->name('report.salary.report');
 
 

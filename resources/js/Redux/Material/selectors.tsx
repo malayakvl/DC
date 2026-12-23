@@ -3,5 +3,3 @@ export const sizeSearchResultsSelector = (state: any) => state.meterial.searchSi
 export const categoryPercentSelector = (state: any) => state.meterial.categoryPercent;
 
 export const searchResultMaterialsSelector = (state: any) => state.meterial.searchResultMaterials;
-
-export const reportResultSelector = (state: any) => state.meterial.reportResults;

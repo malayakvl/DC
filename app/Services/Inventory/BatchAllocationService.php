@@ -57,10 +57,6 @@ class BatchAllocationService
                 $query->whereNull('expiry_date')
                     ->orWhere('expiry_date', '>=', $operationDate);
             })
-            ->where(function ($query) {
-                $query->whereNull('uses_total')
-                    ->orWhere('uses_left', '>', 0);
-            })
             ->orderBy('material_id')
             ->orderByRaw('expiry_date ASC NULLS LAST')
             ->orderBy('arrived_at')
@@ -135,6 +131,8 @@ class BatchAllocationService
         $remainingQty = $requiredQty;
         $totalCost = '0.00';
         $allocations = [];
+        $zeroCostUses = [];
+        $usedInstrumentBatchIds = [];
 
         if (isset($availableBatches[$materialId])) {
             foreach ($availableBatches[$materialId] as &$batch) {
@@ -148,6 +146,10 @@ class BatchAllocationService
                     throw new \LogicException(
                         "Невідповідність типу обліку партії {$batch['id']}."
                     );
+                }
+
+                if (bccomp($batch['fact_qty_left'], '0', self::QTY_SCALE) <= 0) {
+                    continue;
                 }
 
                 $availableQty = $isInstrument
@@ -169,6 +171,9 @@ class BatchAllocationService
                     : $this->allocateMaterial($batch, $usedQty);
 
                 $allocations[] = $allocation;
+                if ($isInstrument) {
+                    $usedInstrumentBatchIds[$batch['id']] = true;
+                }
 
                 $remainingQty = bcsub(
                     $remainingQty,
@@ -184,6 +189,35 @@ class BatchAllocationService
             }
 
             unset($batch);
+
+            // Понад обліковий ресурс: фізичний екземпляр визначено,
+            // але фінансовий запис не прив’язуємо до партії.
+            if ($isInstrument && bccomp($remainingQty, '0', self::QTY_SCALE) > 0) {
+                foreach ($availableBatches[$materialId] as $candidate) {
+                    if ($candidate['uses_total'] === null
+                        || bccomp($candidate['fact_qty_left'], '1', self::QTY_SCALE) !== 0
+                        || bccomp($candidate['uses_left'], '0', self::QTY_SCALE) !== 0
+                        || bccomp($candidate['cost_left'], '0', self::MONEY_SCALE) !== 0) {
+                        continue;
+                    }
+
+                    $usedInstrumentBatchIds[$candidate['id']] = true;
+                    $zeroCostUses[] = [
+                        'operation' => 'zero_cost_use',
+                        'material_id' => $materialId,
+                        'store_id' => $candidate['store_id'],
+                        'is_instrument' => true,
+                        'batch_id' => null,
+                        'movement_id' => null,
+                        'quantity' => '0.0000',
+                        'uses_qty' => $remainingQty,
+                        'unit_cost' => '0.00000000',
+                        'cost_amount' => '0.00',
+                    ];
+                    $remainingQty = '0.0000';
+                    break;
+                }
+            }
         }
 
         $allocatedQty = bcsub(
@@ -224,6 +258,8 @@ class BatchAllocationService
                 : '0.00000000',
 
             'batches' => $allocations,
+            'zero_cost_uses' => $zeroCostUses,
+            'used_instrument_batch_ids' => array_keys($usedInstrumentBatchIds),
         ];
     }
 
@@ -317,8 +353,7 @@ class BatchAllocationService
     /**
      * Списання ресурсу інструмента.
      *
-     * Фізична одиниця списується лише після
-     * повного вичерпання ресурсу.
+     * Вичерпання облікового ресурсу не змінює фізичний залишок.
      */
     private function allocateInstrument(
         array &$batch,
@@ -338,22 +373,16 @@ class BatchAllocationService
             self::CALC_SCALE
         );
 
-        if ($isLast) {
-            $costAmount = $batch['cost_left'];
-
-            $packQty = $batch['qty_left'];
-            $factQty = $batch['fact_qty_left'];
-        } else {
-            $costAmount = $this->cumulativeAmount(
+        $costAmount = $isLast
+            ? $batch['cost_left']
+            : $this->cumulativeAmount(
                 $batch['cost_total'], $batch['cost_left'],
                 $batch['uses_total'], $usesBefore,
                 $usedQty, self::MONEY_SCALE
             );
 
-            // Інструмент фізично залишається на складі.
-            $packQty = '0.0000';
-            $factQty = '0.0000';
-        }
+        $packQty = '0.0000';
+        $factQty = '0.0000';
 
         $batch['uses_left'] = bcsub(
             $usesBefore,
@@ -365,18 +394,6 @@ class BatchAllocationService
             $batch['cost_left'],
             $costAmount,
             self::MONEY_SCALE
-        );
-
-        $batch['qty_left'] = bcsub(
-            $batch['qty_left'],
-            $packQty,
-            self::QTY_SCALE
-        );
-
-        $batch['fact_qty_left'] = bcsub(
-            $batch['fact_qty_left'],
-            $factQty,
-            self::QTY_SCALE
         );
 
         return [
@@ -413,7 +430,7 @@ class BatchAllocationService
         ];
     }
 
-    /** Дострокове списання конкретного екземпляра (лише план руху). */
+    /** Фізичне списання конкретного екземпляра (лише план руху). */
     public function writeOffInstrument(
         array &$availableBatches,
         int $batchId
@@ -424,15 +441,44 @@ class BatchAllocationService
                     continue;
                 }
                 if ($batch['uses_total'] === null
-                    || bccomp($batch['uses_left'], '0', self::QTY_SCALE) <= 0
                     || bccomp($batch['fact_qty_left'], '1', self::QTY_SCALE) !== 0) {
                     throw ValidationException::withMessages([
                         'batch_id' => 'Інструмент недоступний для списання.',
                     ]);
                 }
-                $result = $this->allocateInstrument($batch, $batch['uses_left']);
-                $result['operation'] = 'write_off';
-                $result['loss_amount'] = $result['cost_amount'];
+                $usesBefore = $batch['uses_left'];
+                $costAmount = $batch['cost_left'];
+                $result = [
+                    'batch_id' => $batch['id'],
+                    'store_id' => $batch['store_id'],
+                    'material_id' => $batch['material_id'],
+                    'arrived_at' => $batch['arrived_at'],
+                    'expiry_date' => $batch['expiry_date'],
+                    'is_instrument' => true,
+                    'quantity' => $usesBefore,
+                    'qty' => $batch['qty_left'],
+                    'fact_qty' => $batch['fact_qty_left'],
+                    'uses_qty' => $usesBefore,
+                    'unit_cost' => $this->roundDecimal(
+                        bcdiv($batch['cost_total'], $batch['uses_total'], self::CALC_SCALE),
+                        self::PRICE_SCALE
+                    ),
+                    'cost_amount' => $costAmount,
+                    'cost_left' => '0.00',
+                    'qty_left' => '0.0000',
+                    'fact_qty_left' => '0.0000',
+                    'uses_total' => $batch['uses_total'],
+                    'uses_before' => $usesBefore,
+                    'uses_left' => '0.0000',
+                    'is_exhausted' => true,
+                    'operation' => 'write_off',
+                    'loss_amount' => $costAmount,
+                ];
+
+                $batch['qty_left'] = '0.0000';
+                $batch['fact_qty_left'] = '0.0000';
+                $batch['uses_left'] = '0.0000';
+                $batch['cost_left'] = '0.00';
                 unset($batch, $batches);
                 return $result;
             }

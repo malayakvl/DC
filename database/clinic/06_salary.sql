@@ -50,3 +50,53 @@ CREATE TABLE salary_service_rates (
     CONSTRAINT salary_service_rates_assistant_percent_check CHECK (((assistant_percent >= (0)::numeric) AND (assistant_percent <= (100)::numeric))),
     CONSTRAINT salary_service_rates_doctor_percent_check CHECK (((doctor_percent >= (0)::numeric) AND (doctor_percent <= (100)::numeric)))
 );
+-- Legacy employee salary settings.
+-- Retained until migration to salary contracts is completed.
+
+CREATE TABLE employee_salary_settings (
+                                          id bigserial NOT NULL,
+                                          user_id bigint NOT NULL,
+                                          base_salary numeric(12,2) DEFAULT 0.00,
+                                          salary_type character varying(20) DEFAULT 'hybrid',
+                                          created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+                                          updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+
+                                          CONSTRAINT employee_salary_settings_pkey
+                                              PRIMARY KEY (id)
+);
+
+
+CREATE TABLE employee_category_commissions (
+                                               id bigserial NOT NULL,
+                                               employee_salary_setting_id bigint NOT NULL,
+                                               category_id bigint NOT NULL,
+                                               percentage numeric(5,2) DEFAULT 0.00,
+                                               created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+                                               updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+
+                                               CONSTRAINT employee_category_commissions_pkey
+                                                   PRIMARY KEY (id)
+);
+
+
+-- Legacy tenant employee education records.
+-- Retained pending HR module audit.
+
+CREATE TABLE employee_educations (
+                                     id bigserial NOT NULL,
+                                     user_id bigint NOT NULL,
+                                     institution character varying(255) NOT NULL,
+                                     education_level character varying(255) DEFAULT NULL,
+                                     speciality character varying(255) DEFAULT NULL,
+                                     qualification character varying(255) DEFAULT NULL,
+                                     start_year smallint,
+                                     graduation_year smallint,
+                                     diploma_number character varying(255) DEFAULT NULL,
+                                     issued_at date,
+                                     notes text,
+                                     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+                                     updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP,
+
+                                     CONSTRAINT employee_educations_pkey
+                                         PRIMARY KEY (id)
+);

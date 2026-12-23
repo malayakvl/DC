@@ -142,12 +142,56 @@ class StoreCriticalStockIsolationTest extends StoreReportTestCase
     public function test_monitoring_settings_are_isolated_between_schemas(): void
     {
         $f = $this->fixture();
-        DB::table($f['b'] . '.store_material_settings')->update(['is_monitored' => false]);
+
+        $settings = DB::table($f['b'] . '.store_material_settings')
+            ->where('store_id', $f['store'])
+            ->where('material_id', $f['material']);
+
+        // Отключаем мониторинг во второй клинике.
+        $this->assertSame(
+            1,
+            $settings->update(['is_monitored' => false])
+        );
+
         $this->assertSame([], $this->report($f['b'], $f['store']));
-        $this->decimal('60', $this->row($f['a'], $f['store'], $f['material'])->forecast_stock);
-        DB::table($f['b'] . '.store_material_settings')->delete();
-        $this->assertSame([], $this->report($f['b'], $f['store']));
-        $this->assertCount(1, $this->report($f['a'], $f['store']));
+
+        // Первая клиника продолжает работать
+        // со своими индивидуальными настройками.
+        $a = $this->row($f['a'], $f['store'], $f['material']);
+
+        $this->decimal('60', $a->forecast_stock);
+        $this->decimal('10', $a->min_uses_left);
+
+        $this->assertEquals(10, $a->analysis_days);
+
+        // Сбрасываем настройки второй клиники.
+        $this->assertSame(1, $settings->delete());
+
+        // Вторая клиника возвращается
+        // к автоматическому мониторингу.
+        $b = $this->row($f['b'], $f['store'], $f['material']);
+
+        $this->assertSame('Second Clinic Resource', $b->material_name);
+
+        $this->decimal('90', $b->forecast_stock);
+
+        $this->assertNull($b->min_qty);
+        $this->assertNull($b->min_fact_qty);
+        $this->assertNull($b->min_uses_left);
+
+        $this->assertEquals(30, $b->analysis_days);
+        $this->assertEquals(7, $b->lead_time_days);
+        $this->assertEquals(3, $b->safety_days);
+
+        $this->assertSame('insufficient_data', $b->status);
+
+        $this->assertFalse($settings->exists());
+
+        // Сброс настроек второй клиники
+        // никак не влияет на первую.
+        $after = $this->row($f['a'], $f['store'], $f['material']);
+
+        $this->assertEquals($a, $after);
     }
 
     public function test_same_material_in_two_populated_stores_has_independent_forecasts(): void

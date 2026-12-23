@@ -609,6 +609,7 @@ class StoreLossesAccessTest extends StoreReportTestCase
 
             $expectedMovements = $broken && $uses < 20 ? 7 : 6;
 
+
             $this->assertSame(
                 $expectedMovements,
                 $this->actMovements()->count()

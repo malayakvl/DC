@@ -50,163 +50,178 @@ export default function BalanceFilters({
     { label: msg.get('report.title_instruments'), value: true },
   ] as const;
 
-  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Europe/Kyiv',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
 
   return (
-    <form onSubmit={(e) => { e.preventDefault(); if (!loading && filters.store_id !== null) onApply(); }}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (!loading && filters.store_id !== null) onApply();
+      }}
       className="bg-white rounded-2xl
                  border border-slate-200 p-4 space-y-4"
       aria-busy={loading}
     >
       <fieldset disabled={loading} className="space-y-4 min-w-0">
-      <div
-        className="grid grid-cols-1 md:grid-cols-2
+        <div
+          className="grid grid-cols-1 md:grid-cols-2
                       xl:grid-cols-4 gap-4"
-      >
-        <div>
-          <label htmlFor="balance-store" className={labelClass}>
-            {msg.get('report.title_store')}
-          </label>
+        >
+          <div>
+            <label htmlFor="balance-store" className={labelClass}>
+              {msg.get('report.title_store')}
+            </label>
 
-          <select
-            id="balance-store"
-            className={controlClass}
-            value={filters.store_id ?? ''}
-            disabled={stores.length === 0}
-            onChange={(e) =>
-              onChange({
-                store_id: e.target.value ? Number(e.target.value) : null,
-              })
-            }
-          >
-            {stores.length === 0 && <option value="">{msg.get('report.no_store_access')}</option>}
+            <select
+              id="balance-store"
+              className={controlClass}
+              value={filters.store_id ?? ''}
+              disabled={stores.length === 0}
+              onChange={(e) =>
+                onChange({
+                  store_id: e.target.value ? Number(e.target.value) : null,
+                })
+              }
+            >
+              {stores.length === 0 && <option value="">{msg.get('report.no_store_access')}</option>}
+              {stores.map((store) => (
+                <option key={store.id} value={store.id}>
+                  {store.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-            {stores.map((store) => (
-              <option key={store.id} value={store.id}>
-                {store.name}
-              </option>
-            ))}
-          </select>
-        </div>
+          <div>
+            <label htmlFor="balance-category" className={labelClass}>
+              {msg.get('report.title_categories')}
+            </label>
+            <select
+              id="balance-category"
+              className={controlClass}
+              value={filters.category_id ?? ''}
+              onChange={(e) =>
+                onChange({
+                  category_id: e.target.value ? Number(e.target.value) : null,
+                })
+              }
+            >
+              <option value="">{msg.get('report.title_all_categories')}</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
 
-        <div>
-          <label htmlFor="balance-category" className={labelClass}>
-            {msg.get('report.title_categories')}
-          </label>
-
-          <select
-            id="balance-category"
-            className={controlClass}
-            value={filters.category_id ?? ''}
-            onChange={(e) =>
-              onChange({
-                category_id: e.target.value ? Number(e.target.value) : null,
-              })
-            }
-          >
-            <option value="">{msg.get('report.title_all_categories')}</option>
-
-            {categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {category.name}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <label htmlFor="balance-search" className={labelClass}>
-            {msg.get('report.title_search_material')}
-          </label>
-
-          <div className="relative">
-            <Search
-              className="absolute left-3 top-1/2
-                         -translate-y-1/2 w-4 h-4
-                         text-slate-400 pointer-events-none"
-            />
-
+          <div>
+            <label htmlFor="balance-search" className={labelClass}>
+              {msg.get('report.title_search_material')}
+            </label>
+            <div className="relative">
+              <Search
+                className="absolute left-3 top-1/2
+                           -translate-y-1/2 w-4 h-4
+                           text-slate-400 pointer-events-none"
+              />
+              <input
+                id="balance-search"
+                type="search"
+                maxLength={255}
+                className={`${controlClass} pl-9`}
+                placeholder="Назва матеріалу..."
+                value={filters.search}
+                onChange={(e) => onChange({ search: e.target.value })}
+              />
+            </div>
+          </div>
+          <div>
+            <label htmlFor="balance-as-of" className={labelClass}>
+              Станом на дату
+            </label>
             <input
-              id="balance-search"
-              type="search"
-              maxLength={255}
-              className={`${controlClass} pl-9`}
-              placeholder="Назва матеріалу..."
-              value={filters.search}
-              onChange={(e) => onChange({ search: e.target.value })}
+              id="balance-as-of"
+              type="date"
+              className={controlClass}
+              max={today}
+              value={filters.as_of ?? ''}
+              onChange={(e) => onChange({ as_of: e.target.value || null })}
             />
           </div>
         </div>
-        <div>
-          <label htmlFor="balance-as-of" className={labelClass}>Станом на дату</label>
-          <input id="balance-as-of" type="date" className={controlClass}
-            max={today} value={filters.as_of ?? ''}
-            onChange={(e) => onChange({ as_of: e.target.value || null })} />
+
+        <div
+          className="flex flex-wrap items-center
+                        justify-between gap-4
+                        pt-4 border-t border-slate-100"
+        >
+          <div className="tab-view-green">
+            {materialTypes.map((type) => {
+              const active = filters.is_instrument === type.value;
+              return (
+                <button
+                  key={type.label}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ is_instrument: type.value })}
+                  className={`
+                    tab
+                    ${active ? 'active' : ''}
+                  `}
+                >
+                  {type.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-4">
+            <label
+              className="inline-flex items-center
+                              gap-2 cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={filters.hide_zero}
+                onChange={(e) => onChange({ hide_zero: e.target.checked })}
+                className="w-4 h-4 rounded
+                           border-slate-300 text-teal-600
+                           focus:ring-teal-500"
+              />
+              <span className="text-sm text-slate-600">{msg.get('report.hide_empty_balance')}</span>
+            </label>
+            <button
+              type="button"
+              onClick={onReset}
+              className="inline-flex items-center gap-2
+                         text-sm text-slate-500
+                         hover:text-teal-700 transition-colors"
+            >
+              <RotateCcw className="w-4 h-4" />
+              {msg.get('report.title_clear')}
+            </button>
+            <button
+              type="submit"
+              disabled={loading || filters.store_id === null}
+              className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 h-10 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
+            >
+              <FileBarChart className="w-4 h-4" />
+              {loading ? 'Формування…' : 'Сформувати звіт'}
+            </button>
+          </div>
         </div>
-      </div>
-
-      <div
-        className="flex flex-wrap items-center
-                      justify-between gap-4
-                      pt-4 border-t border-slate-100"
-      >
-        <div className="tab-view-green">
-          {materialTypes.map((type) => {
-            const active = filters.is_instrument === type.value;
-
-            return (
-              <button
-                key={type.label}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onChange({ is_instrument: type.value })}
-                className={`
-                  tab
-                  ${active ? 'active' : ''}
-                `}
-              >
-                {type.label}
-              </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-4">
-          <label
-            className="inline-flex items-center
-                            gap-2 cursor-pointer"
-          >
-            <input
-              type="checkbox"
-              checked={filters.hide_zero}
-              onChange={(e) => onChange({ hide_zero: e.target.checked })}
-              className="w-4 h-4 rounded
-                         border-slate-300 text-teal-600
-                         focus:ring-teal-500"
-            />
-
-            <span className="text-sm text-slate-600">{msg.get('report.hide_empty_balance')}</span>
-          </label>
-
-          <button
-            type="button"
-            onClick={onReset}
-            className="inline-flex items-center gap-2
-                       text-sm text-slate-500
-                       hover:text-teal-700 transition-colors"
-          >
-            <RotateCcw className="w-4 h-4" />
-            {msg.get('report.title_clear')}
-          </button>
-          <button type="submit" disabled={loading || filters.store_id === null}
-            className="inline-flex items-center gap-2 rounded-lg bg-teal-700 px-4 h-10 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50">
-            <FileBarChart className="w-4 h-4" />
-            {loading ? 'Формування…' : 'Сформувати звіт'}
-          </button>
-        </div>
-      </div>
       </fieldset>
-      {dirty && <p className="text-xs text-slate-500" role="status">Параметри змінено. Сформуйте звіт для оновлення даних.</p>}
+      {dirty && (
+        <p className="text-xs text-slate-500" role="status">
+          Параметри змінено. Сформуйте звіт для оновлення даних.
+        </p>
+      )}
     </form>
   );
 }

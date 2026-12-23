@@ -340,14 +340,14 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         );
     }
 
-    public function test_depleted_filter_returns_exhausted_instrument(): void
+    public function test_fully_depreciated_filter_returns_exhausted_instrument(): void
     {
         $this->prepareContext();
 
         $this->postActWithInstrumentUses(20);
 
         $report = $this->report(null, [
-            'resource_status' => 'depleted',
+            'resource_status' => 'fully_depreciated',
             'hide_zero' => false,
         ]);
 
@@ -357,7 +357,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
 
         $this->assertEquals(
             1,
-            $material['depleted_batches_count']
+            $material['fully_depreciated_batches_count']
         );
 
         $this->assertEquals(
@@ -366,7 +366,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         );
 
         $this->assertDecimal(
-            '0',
+            '1',
             $material['qty_left']
         );
 
@@ -401,6 +401,11 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
             $material['min_active_resource_percent']
         );
 
+        $this->assertDecimal('1', $material['fact_qty_left']);
+        $this->assertEquals(0, $material['depleted_batches_count']);
+        $this->assertNull($this->findReportedMaterial($this->report(null, [
+            'resource_status' => 'depleted',
+        ])));
         $this->assertResourceInvariants($material);
 
         $this->assertResourceInvariants(
@@ -408,11 +413,11 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         );
     }
 
-    public function test_hide_zero_excludes_fully_exhausted_material(): void
+    public function test_hide_zero_excludes_physically_written_off_material(): void
     {
         $this->prepareContext();
 
-        $this->postActWithInstrumentUses(20);
+        $this->postActWithInstrumentUses(20, true);
 
         $all = $this->report(null, [
             'hide_zero' => false,
@@ -442,6 +447,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
 
         foreach ([
                      'qty_left',
+                     'fact_qty_left',
                      'uses_left',
                      'cost_left',
                  ] as $field) {
@@ -454,6 +460,23 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         $this->assertResourceInvariants(
             $visible['summary']
         );
+    }
+
+    public function test_hide_zero_preserves_fully_depreciated_material(): void
+    {
+        $this->prepareContext();
+        $this->postActWithInstrumentUses(20);
+
+        $all = $this->report(null, ['hide_zero' => false]);
+        $visible = $this->report(null, ['hide_zero' => true]);
+        $material = $this->findReportedMaterial($visible);
+        $this->assertNotNull($material);
+        $this->assertSame($this->findReportedMaterial($all), $material);
+        $this->assertDecimal('1', $material['fact_qty_left']);
+        $this->assertDecimal('0', $material['uses_left']);
+        $this->assertDecimal('0', $material['cost_left'], 2);
+        $this->assertEquals(1, $material['fully_depreciated_batches_count']);
+        $this->assertResourceInvariants($visible['summary']);
     }
 
     public function test_resource_status_filter_respects_report_date(): void
@@ -681,6 +704,15 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
     private function assertResourceInvariants(
         array $row
     ): void {
+        if (array_key_exists('batches_count', $row)) {
+            $this->assertEquals($row['batches_count'],
+                $row['new_batches_count'] + $row['working_batches_count']
+                + $row['low_resource_batches_count'] + $row['fully_depreciated_batches_count']
+                + $row['depleted_batches_count'] + $row['unknown_batches_count']);
+            $this->assertEquals($row['active_batches_count'],
+                $row['new_batches_count'] + $row['working_batches_count'] + $row['low_resource_batches_count']);
+        }
+
         $resource = bcadd(
             bcadd(
                 (string) $row['uses_consumed'],
@@ -724,6 +756,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         $this->assertTrue($batch['is_active']);
 
         $this->assertDecimal('1', $batch['qty_left']);
+        $this->assertDecimal('1', $batch['fact_qty_left']);
 
         $this->assertDecimal('20', $batch['uses_total']);
 
@@ -807,6 +840,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         $this->assertTrue($after['is_active']);
 
         $this->assertDecimal('1', $after['qty_left']);
+        $this->assertDecimal('1', $after['fact_qty_left']);
 
         $this->assertDecimal('20', $after['uses_total']);
 
@@ -855,6 +889,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         $this->assertFalse($after['is_active']);
 
         $this->assertDecimal('0', $after['qty_left']);
+        $this->assertDecimal('0', $after['fact_qty_left']);
 
         $this->assertDecimal('20', $after['uses_total']);
 
@@ -984,8 +1019,10 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
                 DB::transactionLevel()
             );
 
+            $expectedMovements = $broken ? 7 : 6;
+
             $this->assertSame(
-                6,
+                $expectedMovements,
                 $this->actMovements()->count()
             );
 
@@ -994,7 +1031,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
                     self::POSTING_DATE . ' 12:00:00',
             ]);
 
-            $this->assertSame(6, $updated);
+            $this->assertSame($expectedMovements, $updated);
         } finally {
             DB::selectOne(
                 "SELECT set_config('search_path', ?, false)",
@@ -1028,6 +1065,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         $remainingUses = 20 - $uses;
 
         $isExhausted = $remainingUses === 0;
+        $this->assertTrue(!$broken || $isExhausted, 'This helper covers breakage only at full exhaustion.');
 
         $consumedCost = bcmul(
             '15.70',
@@ -1058,9 +1096,10 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         );
 
         $this->assertDecimal(
-            $isExhausted ? '0' : '1',
+            $broken ? '0' : '1',
             $after['qty_left']
         );
+        $this->assertDecimal($broken ? '0' : '1', $after['fact_qty_left']);
 
         $this->assertDecimal(
             '20',
@@ -1114,9 +1153,11 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
 
         // Перевіряємо фактичний складський рух.
 
-        $movement = $this->actMovements()
+        $movements = $this->actMovements()
             ->where('batch_id', self::BATCH_ID)
-            ->sole();
+            ->orderBy('id')->get();
+        $this->assertCount($broken ? 2 : 1, $movements);
+        $movement = $movements[0];
 
         $this->assertSame(
             -1,
@@ -1124,12 +1165,12 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
         );
 
         $this->assertDecimal(
-            $isExhausted ? '1' : '0',
+            '0',
             $movement->qty
         );
 
         $this->assertDecimal(
-            $isExhausted ? '1' : '0',
+            '0',
             $movement->fact_qty
         );
 
@@ -1168,6 +1209,28 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
             2
         );
 
+        $this->assertEquals(self::STORE_ID, $financial->store_id);
+        $this->assertDecimal('0', $financial->quantity);
+
+        if ($broken) {
+            $writeOff = $movements[1];
+            $this->assertSame(-1, (int) $writeOff->direction);
+            $this->assertEquals(self::MATERIAL_ID, $writeOff->material_id);
+            $this->assertDecimal('1', $writeOff->qty);
+            $this->assertDecimal('1', $writeOff->fact_qty);
+            $this->assertDecimal('0', $writeOff->uses_qty);
+            $this->assertDecimal('0', $writeOff->cost_amount, 2);
+
+            $loss = DB::table($this->clinicTable('act_material_financials'))
+                ->where('movement_id', $writeOff->id)->sole();
+            $this->assertSame('write_off', $loss->operation);
+            $this->assertEquals(self::STORE_ID, $loss->store_id);
+            $this->assertEquals(self::BATCH_ID, $loss->batch_id);
+            foreach (['quantity', 'uses_quantity', 'cost_amount', 'gross_revenue', 'discount_amount'] as $field) {
+                $this->assertDecimal('0', $loss->{$field});
+            }
+        }
+
         // Перевіряємо фізичні залишки партії.
 
         $stockBatch = DB::table(
@@ -1177,12 +1240,12 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
             ->sole();
 
         $this->assertDecimal(
-            $isExhausted ? '0' : '1',
+            $broken ? '0' : '1',
             $stockBatch->qty_left
         );
 
         $this->assertDecimal(
-            $isExhausted ? '0' : '1',
+            $broken ? '0' : '1',
             $stockBatch->fact_qty_left
         );
 
@@ -1238,7 +1301,7 @@ class StoreInstrumentResourceActTest extends ClinicTestCase
     {
         $this->assertInstrumentConsumption(
             20,
-            'depleted'
+            'fully_depreciated'
         );
     }
 

@@ -109,6 +109,7 @@ class ActPostingService
             $calculation['rows'] = $this->saveFinancials(
                 $act,
                 $calculation['rows'],
+                $storeId,
             );
 
             $this->finalizeAct(
@@ -154,9 +155,11 @@ class ActPostingService
     private function saveFinancials(
         object $act,
         array $rows,
+        int $storeId,
     ): array {
         $context = [
             'act_id' => (int) $act->id,
+            'store_id' => $storeId,
             'filial_id' => (int) $act->filial_id,
             'patient_id' => (int) $act->patient_id,
 

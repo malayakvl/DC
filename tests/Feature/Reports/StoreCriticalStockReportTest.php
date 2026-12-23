@@ -77,11 +77,34 @@ class StoreCriticalStockReportTest extends StoreReportTestCase
         return $payload;
     }
 
-    public function test_unmonitored_material_is_excluded(): void
+    public function test_received_material_is_monitored_automatically(): void
     {
         $this->prepareContext();
+
         $payload = $this->createPostedInvoice();
-        $this->assertSame([], $this->report($payload));
+
+        $row = $this->row($payload);
+
+        $this->decimal('2', $row->qty);
+        $this->decimal('20', $row->fact_qty);
+        $this->decimal('20', $row->available_fact_qty);
+
+        $this->assertEquals(30, $row->analysis_days);
+        $this->assertEquals(7, $row->lead_time_days);
+        $this->assertEquals(3, $row->safety_days);
+
+        $this->assertNull($row->min_qty);
+        $this->assertNull($row->min_fact_qty);
+        $this->assertNull($row->min_uses_left);
+
+        $this->assertSame('insufficient_data', $row->status);
+
+        $this->assertFalse(
+            DB::table($this->clinicTable('store_material_settings'))
+                ->where('store_id', $payload['store_id'])
+                ->where('material_id', $payload['rows'][0]['product_id'])
+                ->exists()
+        );
     }
 
     public function test_disabled_monitoring_is_excluded(): void
@@ -92,19 +115,100 @@ class StoreCriticalStockReportTest extends StoreReportTestCase
         $this->assertSame([], $this->report($payload));
     }
 
-    public function test_material_without_stock_history_is_out_of_stock(): void
+    public function test_material_without_stock_history_is_excluded(): void
     {
         $this->prepareContext();
+
         $payload = $this->createInvoicePayload();
+
+        $this->assertSame([], $this->report($payload));
+
         $this->monitor($payload);
+
+        $this->assertSame([], $this->report($payload));
+    }
+
+    public function test_draft_invoice_does_not_activate_monitoring(): void
+    {
+        $this->prepareContext();
+
+        $payload = $this->createInvoicePayload();
+
+        $payload['status'] = 'draft';
+
+        $invoice = $this->saveInvoice($payload);
+
+        $this->assertSame('draft', $invoice->status);
+
+        $this->assertSame([], $this->report($payload));
+    }
+
+    public function test_individual_settings_override_defaults(): void
+    {
+        $this->prepareContext();
+
+        $payload = $this->createPostedInvoice();
+
+        $this->monitor($payload, [
+            'min_qty' => 1,
+            'min_fact_qty' => 25,
+            'analysis_days' => 90,
+            'lead_time_days' => 21,
+            'safety_days' => 10,
+        ]);
+
         $row = $this->row($payload);
-        foreach (['qty', 'fact_qty', 'uses_left', 'available_qty', 'available_fact_qty', 'available_uses_left', 'forecast_stock', 'period_consumption', 'period_losses', 'avg_daily_consumption', 'avg_daily_losses', 'days_remaining'] as $field) {
-            $this->decimal('0', $row->$field);
-        }
-        $this->assertNull($row->reorder_point);
-        $this->assertSame('out_of_stock', $row->status);
-        $this->assertSame($this->today(), $row->estimated_stockout_date);
-        $this->assertSame($this->today(), $row->recommended_order_date);
+
+        $this->decimal('1', $row->min_qty);
+        $this->decimal('25', $row->min_fact_qty);
+
+        $this->assertEquals(90, $row->analysis_days);
+        $this->assertEquals(21, $row->lead_time_days);
+        $this->assertEquals(10, $row->safety_days);
+
+        $this->assertSame('critical', $row->status);
+        $this->assertSame(
+            $this->today(),
+            $row->recommended_order_date
+        );
+    }
+
+    public function test_removing_settings_restores_automatic_monitoring(): void
+    {
+        $this->prepareContext();
+
+        $payload = $this->createPostedInvoice();
+
+        $this->monitor($payload, [
+            'is_monitored' => false,
+            'min_fact_qty' => 100,
+            'analysis_days' => 90,
+            'lead_time_days' => 21,
+            'safety_days' => 10,
+        ]);
+
+        $this->assertSame([], $this->report($payload));
+
+        $deleted = DB::table(
+            $this->clinicTable('store_material_settings')
+        )
+            ->where('store_id', $payload['store_id'])
+            ->where('material_id', $payload['rows'][0]['product_id'])
+            ->delete();
+
+        $this->assertSame(1, $deleted);
+
+        $row = $this->row($payload);
+
+        $this->assertEquals(30, $row->analysis_days);
+        $this->assertEquals(7, $row->lead_time_days);
+        $this->assertEquals(3, $row->safety_days);
+
+        $this->assertNull($row->min_qty);
+        $this->assertNull($row->min_fact_qty);
+        $this->assertNull($row->min_uses_left);
+
+        $this->assertSame('insufficient_data', $row->status);
     }
 
     public function test_stock_without_consumption_has_no_forecast(): void
@@ -225,5 +329,98 @@ class StoreCriticalStockReportTest extends StoreReportTestCase
         $this->assertEquals($first, $this->row($payload));
         $this->assertSame($before, $snapshot());
         $this->assertSame(1, DB::transactionLevel());
+    }
+
+    public function test_repeated_receipts_do_not_duplicate_monitored_material(): void
+    {
+        $this->prepareContext();
+
+        $payload = $this->createPostedInvoice();
+
+        $before = $this->row($payload);
+
+        $this->decimal('2', $before->qty);
+        $this->decimal('20', $before->fact_qty);
+
+        // Повторное поступление того же материала
+        // на тот же склад.
+        $payload['invoice_number'] = 'TEST-' .
+            \Illuminate\Support\Str::uuid()->toString();
+
+        $invoice = $this->saveInvoice($payload);
+
+        $this->assertSame('posted', $invoice->status);
+
+        // Должна остаться ровно одна строка материала.
+        $row = $this->row($payload);
+
+        $this->decimal('4', $row->qty);
+        $this->decimal('40', $row->fact_qty);
+        $this->decimal('40', $row->available_fact_qty);
+
+        $this->assertSame('insufficient_data', $row->status);
+
+        $this->assertFalse(
+            DB::table($this->clinicTable('store_material_settings'))
+                ->where('store_id', $payload['store_id'])
+                ->where('material_id', $payload['rows'][0]['product_id'])
+                ->exists()
+        );
+    }
+
+    public function test_automatic_monitoring_is_isolated_by_store(): void
+    {
+        $this->prepareContext();
+
+        // Поступление материала на первый склад.
+        $first = $this->createPostedInvoice();
+
+        // Создаём второй склад без поступлений.
+        $second = $this->createInvoicePayload();
+
+        $this->assertNotEquals(
+            $first['store_id'],
+            $second['store_id']
+        );
+
+        // На первом складе материал контролируется.
+        $row = $this->row($first);
+
+        $this->decimal('20', $row->fact_qty);
+
+        // На втором складе мониторинг отсутствует.
+        $this->assertSame([], $this->report($second));
+
+        // Поступление того же материала на второй склад.
+        $second['rows'][0] = $first['rows'][0];
+        $second['status'] = 'posted';
+
+        $invoice = $this->saveInvoice($second);
+
+        $this->assertSame('posted', $invoice->status);
+
+        // Теперь материал контролируется на обоих складах.
+        $firstRow = $this->row($first);
+        $secondRow = $this->row($second);
+
+        $this->assertEquals(
+            $firstRow->material_id,
+            $secondRow->material_id
+        );
+
+        $this->decimal('20', $firstRow->fact_qty);
+        $this->decimal('20', $secondRow->fact_qty);
+
+        // Отключаем мониторинг только на втором складе.
+        $this->monitor($second, [
+            'is_monitored' => false,
+        ]);
+
+        $this->assertSame([], $this->report($second));
+
+        // Первый склад продолжает контролировать материал.
+        $row = $this->row($first);
+
+        $this->decimal('20', $row->fact_qty);
     }
 }
