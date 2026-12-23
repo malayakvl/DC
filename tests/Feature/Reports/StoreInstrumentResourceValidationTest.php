@@ -26,9 +26,24 @@ class StoreInstrumentResourceValidationTest extends StoreReportTestCase
             if ($route === self::REPORT) {
                 $fields += [
                     'category_id' => $ids,
-                    'search' => [str_repeat('a', 256), ['abc']],
-                    'resource_status' => ['invalid', 'NEW', ['new']],
-                    'hide_zero' => ['yes', '2', ['1'], ''],
+                    'search' => [
+                        str_repeat('a', 256),
+                        ['abc'],
+                    ],
+                    'resource_status' => [
+                        'invalid',
+                        'NEW',
+                        ['new'],
+                        'FULLY_DEPRECIATED',
+                        'fully-depreciated',
+                        ['fully_depreciated'],
+                    ],
+                    'hide_zero' => [
+                        'yes',
+                        '2',
+                        ['1'],
+                        '',
+                    ],
                 ];
             } else {
                 $fields['material_id'] = [...$ids, ''];
@@ -98,7 +113,14 @@ class StoreInstrumentResourceValidationTest extends StoreReportTestCase
 
     public static function validStatuses(): iterable
     {
-        foreach (['new', 'working', 'low_resource', 'depleted', 'unknown'] as $status) {
+        foreach ([
+                     'new',
+                     'working',
+                     'low_resource',
+                     'fully_depreciated',
+                     'depleted',
+                     'unknown',
+                 ] as $status) {
             yield $status => [$status];
         }
     }

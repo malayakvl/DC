@@ -44,7 +44,7 @@ function ResourceIndicator({ value }: { value: number | null }) {
         <div
           className="h-1.5 rounded-full bg-slate-100 overflow-hidden"
           role="progressbar"
-          aria-label="Залишок ресурсу активних інструментів"
+          aria-label="Залишок ресурсу партій із невичерпаним ресурсом"
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={value}
@@ -95,9 +95,9 @@ export default function InstrumentResourceTable({
                   color: 'text-emerald-700 bg-emerald-50',
                 },
                 {
-                  label: 'У роботі',
+                  label: 'Частковий ресурс',
                   count: row.working_batches_count,
-                  color: 'text-blue-700 bg-blue-50',
+                  color: 'text-teal-700 bg-teal-50',
                 },
                 {
                   label: 'Низький ресурс',
@@ -105,12 +105,17 @@ export default function InstrumentResourceTable({
                   color: 'text-amber-700 bg-amber-50',
                 },
                 {
-                  label: 'Вичерпані',
+                  label: 'Повністю амортизовані',
+                  count: row.fully_depreciated_batches_count,
+                  color: 'text-blue-700 bg-blue-50',
+                },
+                {
+                  label: 'Фізично списані',
                   count: row.depleted_batches_count,
                   color: 'text-slate-600 bg-slate-100',
                 },
                 {
-                  label: 'Невідомий стан',
+                  label: 'Невизначений стан',
                   count: row.unknown_batches_count,
                   color: 'text-rose-700 bg-rose-50',
                 },
@@ -145,8 +150,11 @@ export default function InstrumentResourceTable({
                             {row.material_name}
                           </div>
                           <div className="text-xs text-slate-400">{row.category_name ?? '—'}</div>
+                          <div className="text-xs font-medium text-slate-700">
+                            Фізичний залишок: {formatQty(row.fact_qty_left)} / {formatQty(row.fact_qty)} шт.
+                          </div>
                           <div className="text-xs text-slate-500">
-                            Активних: {formatQty(row.active_batches_count)} /{' '}
+                            Партій із залишком ресурсу: {formatQty(row.active_batches_count)} /{' '}
                             {formatQty(row.batches_count)}
                           </div>
                         </div>
@@ -185,7 +193,7 @@ export default function InstrumentResourceTable({
                     <td className={`${tdClass} whitespace-nowrap`}>
                       <ResourceIndicator value={row.active_resource_left_percent} />
                       <div className="mt-1 text-xs text-slate-500">
-                        Мін. активний: {formatPercent(row.min_active_resource_percent)}
+                        Мін. із залишком: {formatPercent(row.min_active_resource_percent)}
                       </div>
                       <div className="text-xs text-slate-400">
                         Загальний: {formatPercent(row.resource_left_percent)}
@@ -245,8 +253,10 @@ export default function InstrumentResourceTable({
       </div>
       {rows.length > 0 && (
         <div className="border-t border-slate-100 px-4 py-3 text-xs text-slate-500">
-          Індикатор показує залишок ресурсу активних партій. Мінімальний та загальний відсотки
-          наведено окремо. Статуси відображають усі партії вибраної номенклатури.
+          Індикатор показує залишок нормативного ресурсу партій із невичерпаним ресурсом.
+          Мінімальний відсоток наведено для цих партій, загальний — для всіх партій.
+          Статуси відображають усі партії вибраної номенклатури.
+          Нульовий ресурс не означає відсутність інструмента на складі.
         </div>
       )}
     </div>

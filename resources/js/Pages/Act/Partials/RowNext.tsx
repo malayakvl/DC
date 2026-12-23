@@ -168,7 +168,7 @@ function Materials({
               </div>
               {calc?.is_instrument && (
                 <div className="mt-2 space-y-1">
-                  {(calc.batches ?? []).map((batch, i) => {
+                  {(calc.write_off_batches ?? []).map((batch, i) => {
                     if (typeof batch !== 'object' || batch === null || !('batch_id' in batch))
                       return null;
                     const batchId = Number(batch.batch_id);
@@ -202,7 +202,7 @@ function Materials({
                   (id) =>
                     !(
                       calc?.is_instrument &&
-                      calc.batches?.some(
+                      calc.write_off_batches?.some(
                         (batch) =>
                           typeof batch === 'object' &&
                           batch !== null &&

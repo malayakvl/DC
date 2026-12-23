@@ -38,9 +38,10 @@ const labelClass = `
 const resourceOptions: { label: string; value: InstrumentResourceStatus | '' }[] = [
   { label: 'Усі статуси', value: '' },
   { label: 'Нові', value: 'new' },
-  { label: 'У використанні', value: 'working' },
+  { label: 'Частково використаний ресурс', value: 'working' },
   { label: 'Низький ресурс', value: 'low_resource' },
-  { label: 'Вичерпані', value: 'depleted' },
+  { label: 'Повністю амортизовані', value: 'fully_depreciated' },
+  { label: 'Фізично списані', value: 'depleted' },
   { label: 'Невизначений стан', value: 'unknown' },
 ];
 
@@ -190,10 +191,10 @@ export default function InstrumentResourceFilters({
             </div>
           </div>
 
-          {/* Стан ресурсу */}
+          {/* Стан партій */}
           <div>
             <label htmlFor="instrument-resource-status" className={labelClass}>
-              Стан ресурсу
+              Стан партій
             </label>
 
             <select
@@ -240,7 +241,7 @@ export default function InstrumentResourceFilters({
                            focus:ring-teal-500"
               />
 
-              <span className="text-sm text-slate-600">Приховати нульові залишки</span>
+              <span className="text-sm text-slate-600">Приховати позиції без залишків</span>
             </label>
 
             <button
@@ -279,7 +280,8 @@ export default function InstrumentResourceFilters({
 
       {filters.resource_status === 'depleted' && filters.hide_zero && (
         <p className="text-xs text-amber-600">
-          Щоб побачити також повністю вичерпані позиції, вимкніть приховування нульових залишків.
+          Щоб побачити всі позиції з фізично списаними партіями, вимкніть приховування позицій без
+          залишків.
         </p>
       )}
 

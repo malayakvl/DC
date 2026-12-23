@@ -326,7 +326,13 @@ export interface TurnoverDetailsReport {
 // Instrument resource
 // --------------------------------------------------
 
-export type InstrumentResourceStatus = 'new' | 'working' | 'low_resource' | 'depleted' | 'unknown';
+export type InstrumentResourceStatus =
+  | 'new'
+  | 'working'
+  | 'low_resource'
+  | 'fully_depreciated'
+  | 'depleted'
+  | 'unknown';
 
 export interface InstrumentResourceFilters {
   store_id: number | null;
@@ -341,6 +347,7 @@ export interface InstrumentResourceFilters {
 
 export interface InstrumentResourceMetrics {
   qty_left: number;
+  fact_qty_left: number;
   uses_total: number;
   uses_consumed: number;
   uses_written_off: number;
@@ -357,6 +364,7 @@ export interface InstrumentResourceBatchCounts {
   new_batches_count: number;
   working_batches_count: number;
   low_resource_batches_count: number;
+  fully_depreciated_batches_count: number;
   depleted_batches_count: number;
   unknown_batches_count: number;
 }
@@ -369,6 +377,7 @@ export interface InstrumentResourceRow
   category_id: number | null;
   category_name: string | null;
   qty: number;
+  fact_qty: number;
   resource_left_percent: number | null;
   active_resource_left_percent: number | null;
   min_active_resource_percent: number | null;
@@ -414,6 +423,7 @@ export interface InstrumentResourceBatchRow extends InstrumentResourceMetrics {
   batch_id: number;
   arrived_at: string;
   qty: number;
+  fact_qty: number;
   resource_left_percent: number | null;
   resource_status: InstrumentResourceStatus;
   is_active: boolean;
@@ -422,6 +432,7 @@ export interface InstrumentResourceBatchRow extends InstrumentResourceMetrics {
 export interface InstrumentResourceDetailsSummary
   extends InstrumentResourceMetrics, InstrumentResourceBatchCounts {
   qty: number;
+  fact_qty: number;
 }
 
 export interface InstrumentResourceDetailsReport {

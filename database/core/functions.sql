@@ -1420,36 +1420,38 @@ CREATE OR REPLACE FUNCTION core.get_instrument_resource_status(p_qty_left numeri
  IMMUTABLE PARALLEL SAFE
 AS $function$
 
-        SELECT CASE
+    SELECT CASE
 
-            WHEN p_qty_left IS NULL
-                OR p_uses_total IS NULL
-                OR p_uses_left IS NULL
-                OR p_qty_left < 0
-                OR p_uses_total <= 0
-                OR p_uses_left < 0
-                OR p_uses_left > p_uses_total
-            THEN 'unknown'
+        WHEN p_qty_left IS NULL
+            OR p_uses_total IS NULL
+            OR p_uses_left IS NULL
+            OR p_qty_left < 0
+            OR p_uses_total <= 0
+            OR p_uses_left < 0
+            OR p_uses_left > p_uses_total
+        THEN 'unknown'
 
-            WHEN p_uses_left = 0
-                AND p_qty_left = 0
-            THEN 'depleted'
+        WHEN p_uses_left = 0
+            AND p_qty_left = 0
+        THEN 'depleted'
 
-            WHEN p_qty_left = 0
-                OR p_uses_left = 0
-            THEN 'unknown'
+        WHEN p_qty_left = 0
+        THEN 'unknown'
 
-            WHEN p_uses_left = p_uses_total
-            THEN 'new'
+        WHEN p_uses_left = 0
+        THEN 'fully_depreciated'
 
-            WHEN p_uses_left * 100 <= p_uses_total * 20
-            THEN 'low_resource'
+        WHEN p_uses_left = p_uses_total
+        THEN 'new'
 
-            ELSE 'working'
+        WHEN p_uses_left * 100 <= p_uses_total * 20
+        THEN 'low_resource'
 
-        END;
+        ELSE 'working'
 
-    $function$
+    END;
+
+$function$
 ;
 CREATE OR REPLACE FUNCTION core.get_money_in_by_clinic(p_schema_name text, p_payment_method_id bigint DEFAULT NULL::bigint, p_date_from date DEFAULT NULL::date, p_date_to date DEFAULT NULL::date, p_limit integer DEFAULT 50, p_offset integer DEFAULT 0)
  RETURNS TABLE(id bigint, document_number character varying, document_date date, payment_method_id bigint, payment_method_name character varying, amount numeric, currency_id bigint, currency_name character varying, created_by character varying, comment text, status character varying, created_by_id integer)
@@ -2420,7 +2422,7 @@ END;
 $function$
 ;
 CREATE OR REPLACE FUNCTION core.get_store_instrument_resource_details(p_schema text, p_store_id bigint, p_as_of date DEFAULT NULL::date)
- RETURNS TABLE(store_id bigint, material_id bigint, material_name text, category_id bigint, category_name text, batch_id bigint, arrived_at date, qty numeric, qty_left numeric, uses_total numeric, uses_consumed numeric, uses_written_off numeric, uses_left numeric, resource_left_percent numeric, cost_total numeric, consumed_cost numeric, written_off_cost numeric, cost_left numeric)
+ RETURNS TABLE(store_id bigint, material_id bigint, material_name text, category_id bigint, category_name text, batch_id bigint, arrived_at date, qty numeric, qty_left numeric, fact_qty numeric, fact_qty_left numeric, uses_total numeric, uses_consumed numeric, uses_written_off numeric, uses_left numeric, resource_left_percent numeric, cost_total numeric, consumed_cost numeric, written_off_cost numeric, cost_left numeric)
  LANGUAGE sql
  STABLE
 AS $function$
@@ -2436,7 +2438,7 @@ AS $function$
     $function$
 ;
 CREATE OR REPLACE FUNCTION core.get_store_instrument_resource_details(p_schema text, p_store_id bigint, p_as_of date, p_material_id bigint)
- RETURNS TABLE(store_id bigint, material_id bigint, material_name text, category_id bigint, category_name text, batch_id bigint, arrived_at date, qty numeric, qty_left numeric, uses_total numeric, uses_consumed numeric, uses_written_off numeric, uses_left numeric, resource_left_percent numeric, cost_total numeric, consumed_cost numeric, written_off_cost numeric, cost_left numeric)
+ RETURNS TABLE(store_id bigint, material_id bigint, material_name text, category_id bigint, category_name text, batch_id bigint, arrived_at date, qty numeric, qty_left numeric, fact_qty numeric, fact_qty_left numeric, uses_total numeric, uses_consumed numeric, uses_written_off numeric, uses_left numeric, resource_left_percent numeric, cost_total numeric, consumed_cost numeric, written_off_cost numeric, cost_left numeric)
  LANGUAGE plpgsql
  STABLE
 AS $function$
@@ -2573,7 +2575,7 @@ AS $function$
                 b.arrived_at,
 
                 b.qty,
-                b.qty_left,
+                b.qty_left, b.fact_qty, b.fact_qty_left,
 
                 b.uses_total,
                 COALESCE(o.uses_consumed, 0),
@@ -2656,7 +2658,7 @@ AS $function$
                 r.*,
 
                 core.get_instrument_resource_status(
-                    r.qty_left,
+                    r.fact_qty_left,
                     r.uses_total,
                     r.uses_left
                 ) AS resource_status
@@ -2708,7 +2710,7 @@ AS $function$
 
                 COUNT(*) FILTER (
                     WHERE resource_status = 'low_resource'
-                ) AS low_resource_batches_count,
+                ) AS low_resource_batches_count, COUNT(*) FILTER (WHERE resource_status = 'fully_depreciated') AS fully_depreciated_batches_count,
 
                 COUNT(*) FILTER (
                     WHERE resource_status = 'depleted'
@@ -2719,7 +2721,7 @@ AS $function$
                 ) AS unknown_batches_count,
 
                 COALESCE(SUM(qty), 0) AS qty,
-                COALESCE(SUM(qty_left), 0) AS qty_left,
+                COALESCE(SUM(qty_left), 0) AS qty_left, COALESCE(SUM(fact_qty), 0) AS fact_qty, COALESCE(SUM(fact_qty_left), 0) AS fact_qty_left,
 
                 COALESCE(SUM(uses_total), 0) AS uses_total,
                 COALESCE(SUM(uses_consumed), 0) AS uses_consumed,
@@ -2813,7 +2815,7 @@ AS $function$
     $function$
 ;
 CREATE OR REPLACE FUNCTION core.get_store_instrument_resources(p_schema text, p_store_id bigint, p_as_of date DEFAULT NULL::date)
- RETURNS TABLE(store_id bigint, material_id bigint, material_name text, category_id bigint, category_name text, qty numeric, qty_left numeric, batches_count bigint, active_batches_count bigint, new_batches_count bigint, working_batches_count bigint, low_resource_batches_count bigint, depleted_batches_count bigint, unknown_batches_count bigint, uses_total numeric, uses_consumed numeric, uses_written_off numeric, uses_left numeric, resource_left_percent numeric, active_resource_left_percent numeric, min_active_resource_percent numeric, cost_total numeric, consumed_cost numeric, written_off_cost numeric, cost_left numeric)
+ RETURNS TABLE(store_id bigint, material_id bigint, material_name text, category_id bigint, category_name text, qty numeric, qty_left numeric, fact_qty numeric, fact_qty_left numeric, batches_count bigint, active_batches_count bigint, new_batches_count bigint, working_batches_count bigint, low_resource_batches_count bigint, fully_depreciated_batches_count bigint, depleted_batches_count bigint, unknown_batches_count bigint, uses_total numeric, uses_consumed numeric, uses_written_off numeric, uses_left numeric, resource_left_percent numeric, active_resource_left_percent numeric, min_active_resource_percent numeric, cost_total numeric, consumed_cost numeric, written_off_cost numeric, cost_left numeric)
  LANGUAGE sql
  STABLE
 AS $function$
@@ -2824,7 +2826,7 @@ AS $function$
                 r.*,
 
                 core.get_instrument_resource_status(
-                    r.qty_left,
+                    r.fact_qty_left,
                     r.uses_total,
                     r.uses_left
                 ) AS resource_status
@@ -2860,7 +2862,7 @@ AS $function$
             r.category_name,
 
             SUM(r.qty),
-            SUM(r.qty_left),
+            SUM(r.qty_left), SUM(r.fact_qty), SUM(r.fact_qty_left),
 
             COUNT(*) AS batches_count,
 
@@ -2878,7 +2880,7 @@ AS $function$
 
             COUNT(*) FILTER (
                 WHERE r.resource_status = 'low_resource'
-            ) AS low_resource_batches_count,
+            ) AS low_resource_batches_count, COUNT(*) FILTER (WHERE r.resource_status = 'fully_depreciated') AS fully_depreciated_batches_count,
 
             COUNT(*) FILTER (
                 WHERE r.resource_status = 'depleted'
@@ -2961,7 +2963,7 @@ AS $function$
             AND p_resource_status NOT IN (
                 'new',
                 'working',
-                'low_resource',
+                'low_resource', 'fully_depreciated',
                 'depleted',
                 'unknown'
             )
@@ -3023,7 +3025,7 @@ AS $function$
 
             AND (
                 NOT COALESCE(p_hide_zero, true)
-                OR r.qty_left <> 0
+                OR r.qty_left <> 0 OR r.fact_qty_left <> 0
                 OR r.uses_left <> 0
                 OR r.cost_left <> 0
                 OR r.unknown_batches_count > 0
@@ -3048,7 +3050,7 @@ AS $function$
                 )
 
                 OR (
-                    p_resource_status = 'depleted'
+                    p_resource_status = 'fully_depreciated' AND r.fully_depreciated_batches_count > 0) OR (p_resource_status = 'depleted'
                     AND r.depleted_batches_count > 0
                 )
 
@@ -3086,7 +3088,7 @@ AS $function$
 
                 COALESCE(
                     SUM(low_resource_batches_count), 0
-                ) AS low_resource_batches_count,
+                ) AS low_resource_batches_count, COALESCE(SUM(fully_depreciated_batches_count), 0) AS fully_depreciated_batches_count,
 
                 COALESCE(
                     SUM(depleted_batches_count), 0
@@ -3098,7 +3100,7 @@ AS $function$
 
                 COALESCE(
                     SUM(qty_left), 0
-                ) AS qty_left,
+                ) AS qty_left, COALESCE(SUM(fact_qty_left), 0) AS fact_qty_left,
 
                 COALESCE(
                     SUM(uses_total), 0

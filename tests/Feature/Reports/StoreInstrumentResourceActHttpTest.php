@@ -124,7 +124,7 @@ class StoreInstrumentResourceActHttpTest extends ClinicTestCase
         );
     }
 
-    private function postAct(bool $broken = false): void
+    private function postAct(bool $broken = false, int $uses = 1): void
     {
         $path = DB::selectOne(
             'SHOW search_path'
@@ -136,11 +136,14 @@ class StoreInstrumentResourceActHttpTest extends ClinicTestCase
                 [$this->clinicSchema() . ', public, core']
             );
 
+            $rows = $this->rows($broken);
+            $rows[0]['components'][2]['quantity'] = bcadd((string) $uses, '0', 4);
+
             $result = app(ActPostingService::class)->post(
                 self::CLINIC_ID,
                 self::ACT_ID,
                 self::STORE_ID,
-                $this->rows($broken)
+                $rows
             );
 
             $this->assertTrue($result['posted']);
@@ -153,10 +156,9 @@ class StoreInstrumentResourceActHttpTest extends ClinicTestCase
 
             $this->assertSame('posted', $act->status);
 
-            $this->assertDecimal(
-                '432.92',
-                $act->total_amount
-            );
+            if ($uses === 1) {
+                $this->assertDecimal('432.92', $act->total_amount);
+            }
 
             $this->assertSame(
                 1,
@@ -222,12 +224,12 @@ class StoreInstrumentResourceActHttpTest extends ClinicTestCase
         return $result;
     }
 
-    private function report(?string $date): array
+    private function report(?string $date, array $filters = []): array
     {
-        $response = $this->get(route('reports.store.instrument-resource', [
+        $response = $this->get(route('reports.store.instrument-resource', array_replace([
             'store_id' => self::STORE_ID, 'as_of' => $date,
             'hide_zero' => 0, 'per_page' => 100,
-        ]));
+        ], $filters)));
         $response->assertOk()->assertInertia(fn (Assert $page) => $page
             ->component('Report/Store/InstrumentResource', false)
             ->where('filters.store_id', self::STORE_ID)
@@ -259,6 +261,7 @@ class StoreInstrumentResourceActHttpTest extends ClinicTestCase
         $this->assertSame($broken !== true, $batch['is_active']);
         $expected = [
             'qty' => '1', 'qty_left' => $broken ? '0' : '1',
+            'fact_qty' => '1', 'fact_qty_left' => $broken ? '0' : '1',
             'uses_total' => '20', 'uses_consumed' => $broken === null ? '0' : '1',
             'uses_written_off' => $broken ? '19' : '0',
             'uses_left' => $broken === null ? '20' : ($broken ? '0' : '19'),
@@ -292,8 +295,9 @@ class StoreInstrumentResourceActHttpTest extends ClinicTestCase
         $expected = ['materials_count'=>'30', 'batches_count'=>'33',
             'active_batches_count'=>$broken ? '32' : '33',
             'new_batches_count'=>'31', 'working_batches_count'=>$broken ? '1' : '2',
-            'low_resource_batches_count'=>'0', 'depleted_batches_count'=>$broken ? '1' : '0',
+            'low_resource_batches_count'=>'0', 'fully_depreciated_batches_count'=>'0', 'depleted_batches_count'=>$broken ? '1' : '0',
             'unknown_batches_count'=>'0', 'qty_left'=>$broken ? '32' : '33',
+            'fact_qty_left'=>$broken ? '32' : '33',
             'uses_total'=>'1545', 'uses_consumed'=>'2', 'uses_written_off'=>$broken ? '19' : '0',
             'uses_left'=>$broken ? '1524' : '1543', 'cost_total'=>'51439'];
         foreach ($expected as $key=>$value) {
@@ -326,7 +330,7 @@ class StoreInstrumentResourceActHttpTest extends ClinicTestCase
             }
             foreach ($detail['data'] as $batch) {
                 $physical = DB::table($this->clinicTable('store_batches'))->where('id', $batch['batch_id'])->sole();
-                foreach (['qty_left', 'uses_total', 'uses_left', 'cost_total', 'cost_left'] as $key) {
+                foreach (['qty_left', 'fact_qty', 'fact_qty_left', 'uses_total', 'uses_left', 'cost_total', 'cost_left'] as $key) {
                     $this->assertDecimal((string) $physical->$key, $batch[$key], 4);
                 }
                 $this->assertDecimal((string) $batch['uses_total'], bcadd(bcadd((string) $batch['uses_consumed'],
@@ -346,5 +350,110 @@ class StoreInstrumentResourceActHttpTest extends ClinicTestCase
     public function test_http_resource_after_act_with_breakage(): void
     {
         $this->verifyActReport(true);
+    }
+
+    private function verifyFullExhaustion(bool $broken): void
+    {
+        $this->prepareContext();
+        $previous = $this->report(self::DATE_BEFORE);
+        $previousDetails = $this->details(16, self::DATE_BEFORE);
+        $this->assertBatchResource($previousDetails, null);
+        $this->postAct($broken, 20);
+        $snapshot = $this->snapshot();
+
+        $status = $broken ? 'depleted' : 'fully_depreciated';
+        $physical = $broken ? '0' : '1';
+        $details = $this->details(16, self::POSTING_DATE);
+        $batch = collect($details['data'])->firstWhere('batch_id', self::BROKEN_BATCH_ID);
+        $this->assertNotNull($batch);
+        $this->assertSame($status, $batch['resource_status']);
+        $this->assertFalse($batch['is_active']);
+        foreach ([
+            'qty' => '1', 'fact_qty' => '1',
+            'qty_left' => $physical, 'fact_qty_left' => $physical,
+            'uses_total' => '20', 'uses_consumed' => '20',
+            'uses_written_off' => '0', 'uses_left' => '0',
+            'resource_left_percent' => '0', 'cost_total' => '314',
+            'consumed_cost' => '314', 'written_off_cost' => '0', 'cost_left' => '0',
+        ] as $key => $value) {
+            $this->assertDecimal($value, $batch[$key], 4);
+        }
+
+        $report = $this->report(self::POSTING_DATE);
+        $row = collect($report['data'])->firstWhere('material_id', 16);
+        $this->assertNotNull($row);
+        foreach ($details['summary'] as $key => $value) {
+            $this->assertArrayHasKey($key, $row);
+            $this->assertDecimal((string) $value, $row[$key], 4);
+        }
+        foreach ([
+            'active_batches_count' => '0',
+            'fully_depreciated_batches_count' => $broken ? '0' : '1',
+            'depleted_batches_count' => $broken ? '1' : '0',
+            'fact_qty_left' => $physical,
+        ] as $key => $value) {
+            $this->assertDecimal($value, $row[$key], 4);
+        }
+        $this->assertDecimal('0', $report['summary']['written_off_cost']);
+        $this->assertDecimal('21', $report['summary']['uses_consumed'], 4);
+        $this->assertDecimal('0', $report['summary']['uses_written_off'], 4);
+        $this->assertDecimal('1524', $report['summary']['uses_left'], 4);
+        $this->assertDecimal('32', $report['summary']['active_batches_count'], 4);
+        $this->assertDecimal($broken ? '32' : '33', $report['summary']['fact_qty_left'], 4);
+        $this->assertDecimal($broken ? '0' : '1', $report['summary']['fully_depreciated_batches_count'], 4);
+        $this->assertDecimal($broken ? '1' : '0', $report['summary']['depleted_batches_count'], 4);
+
+        $matching = $this->report(self::POSTING_DATE, ['resource_status' => $status]);
+        $this->assertSame($row, collect($matching['data'])->firstWhere('material_id', 16));
+        $opposite = $this->report(self::POSTING_DATE, [
+            'resource_status' => $broken ? 'fully_depreciated' : 'depleted',
+        ]);
+        $this->assertNull(collect($opposite['data'])->firstWhere('material_id', 16));
+        $visible = $this->report(self::POSTING_DATE, ['hide_zero' => 1]);
+        $this->assertSame($broken ? null : $row, collect($visible['data'])->firstWhere('material_id', 16));
+        $filteredVisible = $this->report(self::POSTING_DATE, [
+            'resource_status' => $status, 'hide_zero' => 1,
+        ]);
+        $this->assertSame($broken ? null : $row, collect($filteredVisible['data'])->firstWhere('material_id', 16));
+
+        $movements = $this->actMovements()->where('batch_id', self::BROKEN_BATCH_ID)->get();
+        $this->assertCount($broken ? 2 : 1, $movements);
+        $operations = [];
+        foreach ($movements as $movement) {
+            $financial = DB::table($this->clinicTable('act_material_financials'))
+                ->where('movement_id', $movement->id)->sole();
+            $this->assertSame(self::STORE_ID, (int) $financial->store_id);
+            $this->assertSame(-1, (int) $movement->direction);
+            $this->assertArrayNotHasKey($financial->operation, $operations);
+            $operations[$financial->operation] = true;
+            $consume = $financial->operation === 'consume';
+            $this->assertContains($financial->operation, ['consume', 'write_off']);
+            foreach (['qty' => $consume ? '0' : '1', 'fact_qty' => $consume ? '0' : '1',
+                'uses_qty' => $consume ? '20' : '0', 'cost_amount' => $consume ? '314' : '0'] as $key => $value) {
+                $this->assertDecimal($value, $movement->$key, 4);
+            }
+            $this->assertDecimal($consume ? '20' : '0', $financial->uses_quantity, 4);
+            $this->assertDecimal($consume ? '314' : '0', $financial->cost_amount);
+        }
+        $this->assertArrayHasKey('consume', $operations);
+        $this->assertSame($broken, isset($operations['write_off']));
+
+        $this->assertSame($previous, $this->report(self::DATE_BEFORE));
+        $this->assertSame($previousDetails, $this->details(16, self::DATE_BEFORE));
+        $current = $this->report(null);
+        $this->assertSame($report['data'], $current['data']);
+        $this->assertSame($report['summary'], $current['summary']);
+        $this->assertSame($details['data'], $this->details(16, null)['data']);
+        $this->assertSame($snapshot, $this->snapshot());
+    }
+
+    public function test_http_resource_after_full_amortization(): void
+    {
+        $this->verifyFullExhaustion(false);
+    }
+
+    public function test_http_resource_after_breakage_at_full_amortization(): void
+    {
+        $this->verifyFullExhaustion(true);
     }
 }

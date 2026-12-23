@@ -132,6 +132,7 @@ class BatchAllocationService
         $totalCost = '0.00';
         $allocations = [];
         $zeroCostUses = [];
+        $usedInstrumentBatchIds = [];
 
         if (isset($availableBatches[$materialId])) {
             foreach ($availableBatches[$materialId] as &$batch) {
@@ -170,6 +171,9 @@ class BatchAllocationService
                     : $this->allocateMaterial($batch, $usedQty);
 
                 $allocations[] = $allocation;
+                if ($isInstrument) {
+                    $usedInstrumentBatchIds[$batch['id']] = true;
+                }
 
                 $remainingQty = bcsub(
                     $remainingQty,
@@ -186,7 +190,8 @@ class BatchAllocationService
 
             unset($batch);
 
-            // Понад обліковий ресурс: без прив'язки до конкретного екземпляра.
+            // Понад обліковий ресурс: фізичний екземпляр визначено,
+            // але фінансовий запис не прив’язуємо до партії.
             if ($isInstrument && bccomp($remainingQty, '0', self::QTY_SCALE) > 0) {
                 foreach ($availableBatches[$materialId] as $candidate) {
                     if ($candidate['uses_total'] === null
@@ -196,6 +201,7 @@ class BatchAllocationService
                         continue;
                     }
 
+                    $usedInstrumentBatchIds[$candidate['id']] = true;
                     $zeroCostUses[] = [
                         'operation' => 'zero_cost_use',
                         'material_id' => $materialId,
@@ -253,6 +259,7 @@ class BatchAllocationService
 
             'batches' => $allocations,
             'zero_cost_uses' => $zeroCostUses,
+            'used_instrument_batch_ids' => array_keys($usedInstrumentBatchIds),
         ];
     }
 

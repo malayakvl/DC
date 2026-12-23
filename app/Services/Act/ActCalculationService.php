@@ -345,6 +345,29 @@ class ActCalculationService
             'id'
         );
 
+        // Лише інструменти, використані в цьому компоненті.
+        $usedInstrumentIds = array_fill_keys($allocation['used_instrument_batch_ids'], true);
+        $writeOffBatches = [];
+
+        if ($isInstrument) {
+            foreach ($physicalBatches as $batch) {
+                if (!isset($usedInstrumentIds[$batch['id']])
+                    || $batch['uses_total'] === null
+                    || bccomp($batch['fact_qty_left'], '1', 4) !== 0) {
+                    continue;
+                }
+
+                $writeOffBatches[] = [
+                    'batch_id' => $batch['id'],
+                    'arrived_at' => $batch['arrived_at'],
+                    'uses_total' => $batch['uses_total'],
+                    'uses_left' => $batch['uses_left'],
+                    'fact_qty_left' => $batch['fact_qty_left'],
+                    'cost_left' => $batch['cost_left'],
+                ];
+            }
+        }
+
         if (!is_array($brokenIds) || !array_is_list($brokenIds)
             || (!$isInstrument && $brokenIds !== [])) {
             throw ValidationException::withMessages([
@@ -356,11 +379,12 @@ class ActCalculationService
             $batchId = filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
             if ((!is_int($id) && !is_string($id)) || $batchId === false
                 || isset($selectedIds[$batchId])
+                || !isset($usedInstrumentIds[$batchId])
                 || !isset($physicalBatches[$batchId])
                 || $physicalBatches[$batchId]['uses_total'] === null
                 || bccomp($physicalBatches[$batchId]['fact_qty_left'], '1', 4) !== 0) {
                 throw ValidationException::withMessages([
-                    "{$errorKey}.broken_batch_ids" => 'Пошкоджений інструмент відсутній серед доступних залишків матеріалу або вибраний повторно.',
+                    "{$errorKey}.broken_batch_ids" => 'Пошкоджений інструмент не використано в цьому рядку, він недоступний або вибраний повторно.',
                 ]);
             }
             $selectedIds[$batchId] = true;
@@ -401,6 +425,7 @@ class ActCalculationService
         return [
             ...$allocation,
 
+            'write_off_batches' => $writeOffBatches,
             'broken_batch_ids' => array_keys($selectedIds),
             'write_offs' => $writeOffs,
             'loss_amount' => $lossAmount,

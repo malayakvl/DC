@@ -186,15 +186,50 @@ class ActCalculationServiceTest extends ClinicTestCase
         $this->totals($r, '0.00', '0.00', '0.00', '150.00', '150.00');
     }
 
-    public function test_breakage_outside_resource_allocation(): void
+//    public function test_breakage_outside_resource_allocation(): void
+//    {
+//        $first = $this->batch(50, null, '2026-02-01');
+//        $second = $this->batch(0);
+//        $r = $this->calculate([$this->row('1', [$second])]);
+//        $c = $this->makeComponent($r);
+//        $this->assertSame($first, $c['batches'][0]['batch_id']);
+//        $this->assertSame($second, $c['write_offs'][0]['batch_id']);
+//        $this->totals($r, '20.00', '24.00', '0.00', '174.00', '154.00');
+//    }
+    public function test_amortized_breakage_outside_allocation_is_rejected(): void
+    {
+        $this->batch(50, null, '2026-02-01');
+        $second = $this->batch(0);
+
+        $this->assertRejected(
+            [$this->row('1', [$second])],
+            'rows.0.components.0.broken_batch_ids'
+        );
+    }
+
+    public function test_unused_instrument_cannot_be_written_off(): void
+    {
+        $this->batch(50, null, '2026-02-01');
+        $second = $this->batch(50);
+
+        $this->assertRejected(
+            [$this->row('1', [$second])],
+            'rows.0.components.0.broken_batch_ids'
+        );
+    }
+
+    public function test_write_off_candidates_include_only_used_instruments(): void
     {
         $first = $this->batch(50, null, '2026-02-01');
-        $second = $this->batch(0);
-        $r = $this->calculate([$this->row('1', [$second])]);
+        $this->batch(50);
+
+        $r = $this->calculate([$this->row('1')]);
         $c = $this->makeComponent($r);
-        $this->assertSame($first, $c['batches'][0]['batch_id']);
-        $this->assertSame($second, $c['write_offs'][0]['batch_id']);
-        $this->totals($r, '20.00', '24.00', '0.00', '174.00', '154.00');
+
+        $this->assertSame(
+            [$first],
+            array_column($c['write_off_batches'], 'batch_id')
+        );
     }
 
     private function assertRejected(array $rows, string $key): void

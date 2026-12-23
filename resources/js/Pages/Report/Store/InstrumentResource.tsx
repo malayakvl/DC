@@ -209,7 +209,7 @@ export default function InstrumentResource({
   return (
     <StoreReportLayout
       title="Ресурс інструментів"
-      description="Стан ресурсу інструментів, використання, списання та залишкова собівартість"
+      description="Фізична наявність інструментів, нормативний ресурс, списання та залишкова собівартість"
       activeTab="resources"
     >
       <InstrumentResourceFilters

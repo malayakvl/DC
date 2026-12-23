@@ -16,11 +16,12 @@ interface Props {
 }
 
 const statuses: Record<InstrumentResourceStatus, { label: string; color: string }> = {
-  new: { label: 'Новий', color: 'bg-emerald-50 text-emerald-700' },
-  working: { label: 'У роботі', color: 'bg-blue-50 text-blue-700' },
+  new: { label: 'Нова', color: 'bg-emerald-50 text-emerald-700' },
+  working: { label: 'Частковий ресурс', color: 'bg-teal-50 text-teal-700' },
   low_resource: { label: 'Низький ресурс', color: 'bg-amber-50 text-amber-700' },
-  depleted: { label: 'Вичерпаний', color: 'bg-slate-100 text-slate-600' },
-  unknown: { label: 'Невідомий стан', color: 'bg-rose-50 text-rose-700' },
+  fully_depreciated: { label: 'Повністю амортизована', color: 'bg-blue-50 text-blue-700' },
+  depleted: { label: 'Фізично списана', color: 'bg-slate-100 text-slate-600' },
+  unknown: { label: 'Невизначений стан', color: 'bg-rose-50 text-rose-700' },
 };
 const qty = (value: number) =>
   new Intl.NumberFormat('uk-UA', { maximumFractionDigits: 6 }).format(value);
@@ -153,11 +154,11 @@ export default function InstrumentResourceDetails({
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
             {[
               [
-                'Партій / активних',
-                `${qty(report.summary.batches_count)} / ${qty(report.summary.active_batches_count)}`,
+                'Фізичний залишок',
+                `${qty(report.summary.fact_qty_left)} / ${qty(report.summary.fact_qty)} шт.`,
               ],
               [
-                'Залишок ресурсу',
+                'Залишок нормативного ресурсу',
                 `${qty(report.summary.uses_left)} / ${qty(report.summary.uses_total)}`,
               ],
               ['Втрати від списання', money(report.summary.written_off_cost)],
@@ -166,6 +167,13 @@ export default function InstrumentResourceDetails({
               <div key={label} className="rounded-lg border border-slate-200 bg-white p-3">
                 <div className="text-xs text-slate-500">{label}</div>
                 <div className="mt-1 font-semibold text-slate-800 tabular-nums">{value}</div>
+                {label === 'Фізичний залишок' && (
+                  <div className="mt-2 space-y-1 text-xs text-slate-500 tabular-nums">
+                    <div>Партій: {qty(report.summary.batches_count)}</div>
+                    <div>Із залишком ресурсу: {qty(report.summary.active_batches_count)}</div>
+                    <div>Повністю амортизовані: {qty(report.summary.fully_depreciated_batches_count)}</div>
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -197,6 +205,9 @@ export default function InstrumentResourceDetails({
                       <td className={td}>
                         <div className="font-semibold">#{row.batch_id}</div>
                         <div className="text-slate-500 mt-1">{dateLabel(row.arrived_at)}</div>
+                        <div className="mt-1 font-medium">
+                          Фізичний залишок: {qty(row.fact_qty_left)} / {qty(row.fact_qty)} шт.
+                        </div>
                       </td>
                       <td className={td}>
                         <span className={`rounded-md px-2 py-1 font-medium ${status.color}`}>
@@ -222,7 +233,7 @@ export default function InstrumentResourceDetails({
                           <div
                             className="mt-2 h-1.5 min-w-[80px] rounded-full bg-slate-100 overflow-hidden"
                             role="progressbar"
-                            aria-label="Залишок ресурсу партії"
+                            aria-label="Залишок нормативного ресурсу партії"
                             aria-valuemin={0}
                             aria-valuemax={100}
                             aria-valuenow={percent}

@@ -53,10 +53,12 @@ class StoreInstrumentResourceController extends Controller
                 'new_batches_count' => 0,
                 'working_batches_count' => 0,
                 'low_resource_batches_count' => 0,
+                'fully_depreciated_batches_count' => 0,
                 'depleted_batches_count' => 0,
                 'unknown_batches_count' => 0,
 
                 'qty_left' => 0,
+                'fact_qty_left' => 0,
 
                 'uses_total' => 0,
                 'uses_consumed' => 0,

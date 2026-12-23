@@ -148,7 +148,7 @@ class StoreLossesActTest extends ClinicTestCase
                 DB::transactionLevel()
             );
 
-            $expectedMovements = $broken && $uses < 20 ? 7 : 6;
+            $expectedMovements = $broken ? 7 : 6;
 
             $this->assertSame(
                 $expectedMovements,
@@ -225,12 +225,72 @@ class StoreLossesActTest extends ClinicTestCase
     {
         $this->prepareContext();
         $this->postAct($broken, $uses);
-        $movement = $this->actMovements()->where('batch_id', self::BATCH_ID)->sole();
+        $movements = $this->actMovements()->where('batch_id', self::BATCH_ID)->get();
+        $this->assertCount($broken ? 2 : 1, $movements);
+        $movement = $movements->sole(fn ($item) => bccomp((string) $item->fact_qty, '0', 4) === 0);
+        $this->assertDecimal('0', $movement->qty);
+        $this->assertSame(-1, (int) $movement->direction);
+
+        if ($broken) {
+            $writeOff = $movements->sole(fn ($item) => bccomp((string) $item->fact_qty, '1', 4) === 0);
+            $this->assertSame(-1, (int) $writeOff->direction);
+            $this->assertDecimal('1', $writeOff->qty);
+            $this->assertDecimal('0', $writeOff->uses_qty);
+            $this->assertDecimal('0', $writeOff->cost_amount, 2);
+            $writeOffFinancial = DB::table($this->clinicTable('act_material_financials'))
+                ->where('movement_id', $writeOff->id)->sole();
+            $this->assertSame('write_off', $writeOffFinancial->operation);
+            foreach (['cost_amount', 'revenue_amount', 'margin_amount'] as $field) {
+                $this->assertDecimal('0', $writeOffFinancial->$field, 2);
+            }
+        }
+
+        $batch = DB::table($this->clinicTable('store_batches'))->where('id', self::BATCH_ID)->sole();
+        $this->assertDecimal($broken ? '0' : '1', $batch->qty_left);
+        $this->assertDecimal($broken ? '0' : '1', $batch->fact_qty_left);
+        $this->assertDecimal((string) (20 - $uses), $batch->uses_left);
+        $this->assertDecimal(bcmul('15.70', (string) (20 - $uses), 2), $batch->cost_left, 2);
         $financial = DB::table($this->clinicTable('act_material_financials'))->where('movement_id', $movement->id)->sole();
         $this->assertSame('consume', $financial->operation);
         $this->assertDecimal((string) $uses, $movement->uses_qty);
         $this->assertDecimal(bcmul('15.70', (string) $uses, 2), $movement->cost_amount, 2);
-        $this->assertNoLosses();
+        if (!$broken) {
+            $this->assertNoLosses();
+            return;
+        }
+
+        [$core, $report, $details] = $this->reports();
+        $this->assertCount(1, $core);
+        $this->assertCount(1, $report['data']);
+        $this->assertCount(1, $details['data']);
+        $loss = $core[0];
+        $this->assertSame('instrument_breakage', $loss->loss_type);
+        $this->assertTrue($loss->is_instrument);
+        $this->assertSame((int) $writeOff->id, (int) $loss->movement_id);
+        foreach (['store_id' => self::STORE_ID, 'material_id' => self::MATERIAL_ID, 'batch_id' => self::BATCH_ID, 'document_id' => self::ACT_ID] as $key => $expected) {
+            $this->assertSame($expected, (int) $loss->$key);
+        }
+        $this->assertSame('act', $loss->document_type);
+        foreach (['qty' => '1', 'fact_qty' => '1', 'uses_qty' => '0', 'cost_amount' => '0'] as $key => $expected) {
+            $scale = $key === 'cost_amount' ? 2 : 4;
+            $this->assertDecimal($expected, $loss->$key, $scale);
+            $this->assertDecimal($expected, $details['data'][0][$key], $scale);
+        }
+        foreach ([$report['summary'], $report['data'][0], $details['summary']] as $summary) {
+            foreach (['operations_count', 'documents_count', 'batches_count'] as $key) {
+                $this->assertSame(1, $summary[$key]);
+            }
+            $this->assertDecimal('0', $summary['loss_amount'], 2);
+            $this->assertDecimal('0', $summary['uses_qty']);
+        }
+        $this->assertDecimal('1', $report['summary']['instruments_qty']);
+        $this->assertDecimal('0', $report['summary']['instrument_loss_amount'], 2);
+        $this->assertDecimal('0', $report['summary']['material_loss_amount'], 2);
+        $resource = DB::selectOne('SELECT core.get_store_instrument_resource_details_report(?::text, ?::bigint, ?::bigint, ?::date, 1, 100) AS report', [$this->clinicSchema(), self::STORE_ID, self::MATERIAL_ID, self::POSTING_DATE]);
+        $resource = json_decode($resource->report, true, 512, JSON_THROW_ON_ERROR);
+        $this->assertDecimal('0', $resource['summary']['written_off_cost'], 2);
+        $this->assertDecimal('0', $resource['summary']['uses_written_off']);
+        $this->assertDecimal('314.00', $resource['summary']['consumed_cost'], 2);
     }
 
     public function test_normal_consumption_is_not_loss(): void
