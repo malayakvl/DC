@@ -527,6 +527,34 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('inventory.destroy');
 
+        Route::post('/inventory/{id}/materials', [InventoryController::class, 'addMaterials'])
+            ->whereNumber('id')
+            ->name('inventory.materials.add');
+
+        Route::delete('/inventory/{id}/materials', [InventoryController::class, 'removeMaterials'])
+            ->whereNumber('id')
+            ->name('inventory.materials.remove');
+
+        Route::post('/inventory/{id}/counts', [InventoryController::class, 'saveCounts'])
+            ->whereNumber('id')
+            ->name('inventory.counts.save');
+
+        Route::post('/inventory/{id}/surplus', [InventoryController::class, 'saveSurplus'])
+            ->whereNumber('id')
+            ->name('inventory.surplus.save');
+
+        Route::delete('/inventory/{id}/surplus/{itemId}', [InventoryController::class, 'deleteSurplus'])
+            ->whereNumber(['id', 'itemId'])
+            ->name('inventory.surplus.destroy');
+
+        Route::post('/inventory/{id}/recount', [InventoryController::class, 'recount'])
+            ->whereNumber('id')
+            ->name('inventory.recount');
+
+        Route::post('/inventory/{id}/confirm-empty', [InventoryController::class, 'confirmEmpty'])
+            ->whereNumber('id')
+            ->name('inventory.confirm-empty');
+
         Route::get('/money-in', [MoneyInController::class, 'index'])->name('money-in.index');
         Route::get('/money-in/view/{id}', [MoneyInController::class, 'show'])->name('money-in.view');
         Route::post('/money-in/update', [MoneyInController::class, 'update'])->name('money-in.updated');
