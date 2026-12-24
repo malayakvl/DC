@@ -598,4 +598,114 @@ class InventoryDraftService
             return count($newIds);
         });
     }
+
+    /** Збереження фактичного перерахунку існуючих партій. */
+    public function saveCounts(
+        int $clinicId,
+        int $filialId,
+        int $inventoryId,
+        array $items
+    ): int {
+        return DB::transaction(function () use (
+            $clinicId, $filialId, $inventoryId, $items
+        ): int {
+            $schema = $this->ensureClinicContext($clinicId);
+            $inventory = $this->lockDraftInventory($inventoryId, $filialId);
+            $storeId = (int) $inventory->store_id;
+            $this->ensureStoreContext($clinicId, $filialId, $storeId);
+            $this->lockStore($schema, $storeId);
+            $this->ensureSnapshotIsCurrent($inventory);
+
+            if (empty($items) || !array_is_list($items)) {
+                throw ValidationException::withMessages([
+                    'items' => 'Не передано рядки перерахунку.',
+                ]);
+            }
+
+            $counts = [];
+            foreach ($items as $item) {
+                if (!is_array($item)
+                    || !array_key_exists('id', $item)
+                    || !array_key_exists('actual_fact_qty', $item)
+                    || array_diff(array_keys($item), ['id', 'actual_fact_qty'])) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Некоректний рядок перерахунку.',
+                    ]);
+                }
+                $id = $item['id'];
+                if ((!is_int($id) && !is_string($id))
+                    || (is_string($id) && !preg_match('/^[1-9][0-9]*$/D', $id))
+                    || filter_var($id, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Некоректний ідентифікатор рядка.',
+                    ]);
+                }
+                $id = (int) $id;
+                if (array_key_exists($id, $counts)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Рядок перерахунку передано повторно.',
+                    ]);
+                }
+                $qty = $item['actual_fact_qty'];
+                if ($qty !== null && ((!is_string($qty) && !is_int($qty))
+                    || !preg_match('/^\d{1,8}(?:\.\d{1,4})?$/D', (string) $qty))) {
+                    throw ValidationException::withMessages([
+                        'actual_fact_qty' => 'Некоректна фактична кількість.',
+                    ]);
+                }
+                $counts[$id] = $qty === null ? null : bcadd((string) $qty, '0', 4);
+            }
+
+            $allocator = app(BatchAllocationService::class);
+            $timestamp = DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value;
+            foreach (array_chunk(array_keys($counts), 500) as $ids) {
+                $rows = DB::table('inventory_items as i')
+                    ->join('store_batches as b', 'b.id', '=', 'i.batch_id')
+                    ->where('i.inventory_id', $inventoryId)
+                    ->where('b.store_id', $storeId)
+                    ->whereColumn('i.material_id', 'b.material_id')
+                    ->whereIn('i.id', $ids)
+                    ->select('b.*', 'i.id as inventory_item_id')
+                    ->get();
+
+                if ($rows->count() !== count($ids)) {
+                    throw ValidationException::withMessages([
+                        'items' => 'Рядок не належить інвентаризації або не має облікової партії.',
+                    ]);
+                }
+
+                foreach ($rows as $row) {
+                    $actual = $counts[(int) $row->inventory_item_id];
+                    $actualQty = null;
+                    $cost = '0.00';
+                    if ($actual !== null) {
+                        $batch = (array) $row;
+                        foreach (['id', 'store_id', 'material_id'] as $key) {
+                            $batch[$key] = (int) $batch[$key];
+                        }
+                        foreach (['qty', 'qty_left', 'fact_qty', 'fact_qty_left', 'cost_total', 'cost_left', 'price_per_unit', 'uses_total', 'uses_left'] as $key) {
+                            $batch[$key] = $batch[$key] === null ? null : (string) $batch[$key];
+                        }
+                        $allocation = $allocator->allocateBatchShortage($batch, $actual);
+                        $actualQty = $allocation['qty_left'] ?? $batch['qty_left'];
+                        $cost = $allocation['cost_amount'] ?? '0.00';
+                    }
+                    DB::table('inventory_items')
+                        ->where('inventory_id', $inventoryId)
+                        ->where('id', $row->inventory_item_id)
+                        ->update([
+                            'actual_qty' => $actualQty,
+                            'actual_fact_qty' => $actual,
+                            'cost_amount' => $cost,
+                            'updated_at' => $timestamp,
+                        ]);
+                }
+            }
+
+            DB::table('inventories')->where('id', $inventoryId)
+                ->update(['updated_at' => $timestamp]);
+
+            return count($counts);
+        });
+    }
 }

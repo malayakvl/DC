@@ -2204,4 +2204,255 @@ final class InventoryDraftServiceTest
         $this->assertAddMaterialsRejected($id, [$material], 'snapshot',
             'Історія рухів складу змінилася або контрольна точка відсутня. Необхідно повторити перерахунок.');
     }
+
+    private function saveInventoryCounts(int $id, array $items): int
+    {
+        return app(InventoryDraftService::class)->saveCounts(
+            $this->clinicId, $this->filialId, $id, $items
+        );
+    }
+
+    private function countRow(int $id, mixed $qty): array
+    {
+        return ['id' => $id, 'actual_fact_qty' => $qty];
+    }
+
+    private function countItem(int $inventoryId, ?int $batchId = null): object
+    {
+        $query = DB::table('inventory_items')->where('inventory_id', $inventoryId);
+        if ($batchId !== null) {
+            $query->where('batch_id', $batchId);
+        }
+        return $query->sole();
+    }
+
+    private function assertCountValues(object $item, ?string $qty, ?string $fact, string $cost): void
+    {
+        $this->assertSame($qty, $item->actual_qty);
+        $this->assertSame($fact, $item->actual_fact_qty);
+        $this->assertSame($cost, $item->cost_amount);
+    }
+
+    private function assertCountsRejected(int $id, array $rows, string $field, ?int $filial = null, ?int $target = null): void
+    {
+        $before = $this->inventoryDocumentSnapshot($id);
+        $stock = $this->stockSnapshot();
+        try {
+            app(InventoryDraftService::class)->saveCounts($this->clinicId, $filial ?? $this->filialId, $target ?? $id, $rows);
+            $this->fail('Invalid count accepted.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey($field, $e->errors());
+        }
+        $this->assertEquals($before, $this->inventoryDocumentSnapshot($id));
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_partial_shortage(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $item = $this->countItem($id);
+        $stock = $this->stockSnapshot();
+        $this->assertSame(1, $this->saveInventoryCounts($id, [$this->countRow((int) $item->id, '12')]));
+        $after = $this->countItem($id);
+        $this->assertCountValues($after, '1.2000', '12.0000', '80.00');
+        foreach (['accounting_qty', 'accounting_fact_qty', 'accounting_cost_left', 'accounting_uses_left', 'uses_total', 'uses_left', 'price_per_unit', 'batch_id'] as $field) {
+            $this->assertSame($item->$field, $after->$field);
+        }
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_full_shortage(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $item = $this->countItem($id);
+        $stock = $this->stockSnapshot();
+        $this->assertSame(1, $this->saveInventoryCounts($id, [$this->countRow((int) $item->id, '0')]));
+        $after = $this->countItem($id);
+        $this->assertCountValues($after, '0.0000', '0.0000', '200.00');
+        foreach (['accounting_qty', 'accounting_fact_qty', 'accounting_cost_left', 'accounting_uses_left', 'uses_total', 'uses_left', 'price_per_unit', 'batch_id'] as $field) {
+            $this->assertSame($item->$field, $after->$field);
+        }
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_matching_count(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $item = $this->countItem($id);
+        $stock = $this->stockSnapshot();
+        $this->assertSame(1, $this->saveInventoryCounts($id, [$this->countRow((int) $item->id, '20')]));
+        $after = $this->countItem($id);
+        $this->assertCountValues($after, '2.0000', '20.0000', '0.00');
+        foreach (['accounting_qty', 'accounting_fact_qty', 'accounting_cost_left', 'accounting_uses_left', 'uses_total', 'uses_left', 'price_per_unit', 'batch_id'] as $field) {
+            $this->assertSame($item->$field, $after->$field);
+        }
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_fractional_count(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $item = $this->countItem($id);
+        $stock = $this->stockSnapshot();
+        $this->assertSame(1, $this->saveInventoryCounts($id, [$this->countRow((int) $item->id, '12.3456')]));
+        $after = $this->countItem($id);
+        $this->assertCountValues($after, '1.2346', '12.3456', '76.54');
+        foreach (['accounting_qty', 'accounting_fact_qty', 'accounting_cost_left', 'accounting_uses_left', 'uses_total', 'uses_left', 'price_per_unit', 'batch_id'] as $field) {
+            $this->assertSame($item->$field, $after->$field);
+        }
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_instrument_present(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $instrument = $this->postInventoryInstrumentIncome($payload);
+        $batchId = $instrument['batch_id'];
+        $this->postInventoryAct($store, $instrument['material_id'], '1');
+        $id = $this->createInventory($store);
+        $item = $this->countItem($id, $batchId);
+        $stock = $this->stockSnapshot();
+        $this->saveInventoryCounts($id, [$this->countRow((int) $item->id, '1')]);
+        $after = $this->countItem($id, $batchId);
+        $this->assertCountValues($after, '1.0000', '1.0000', '0.00');
+        foreach (['uses_total', 'uses_left', 'accounting_uses_left', 'accounting_cost_left'] as $field) {
+            $this->assertSame($item->$field, $after->$field);
+        }
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_instrument_missing(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $instrument = $this->postInventoryInstrumentIncome($payload);
+        $batchId = $instrument['batch_id'];
+        $this->postInventoryAct($store, $instrument['material_id'], '1');
+        $id = $this->createInventory($store);
+        $item = $this->countItem($id, $batchId);
+        $stock = $this->stockSnapshot();
+        $this->saveInventoryCounts($id, [$this->countRow((int) $item->id, '0')]);
+        $after = $this->countItem($id, $batchId);
+        $this->assertCountValues($after, '0.0000', '0.0000', '980.00');
+        foreach (['uses_total', 'uses_left', 'accounting_uses_left', 'accounting_cost_left'] as $field) {
+            $this->assertSame($item->$field, $after->$field);
+        }
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_instrument_amortized_missing(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $batchId = $this->createInventoryInstrumentBatch($store, true);
+        $id = $this->createInventory($store);
+        $item = $this->countItem($id, $batchId);
+        $stock = $this->stockSnapshot();
+        $this->saveInventoryCounts($id, [$this->countRow((int) $item->id, '0')]);
+        $after = $this->countItem($id, $batchId);
+        $this->assertCountValues($after, '0.0000', '0.0000', '0.00');
+        foreach (['uses_total', 'uses_left', 'accounting_uses_left', 'accounting_cost_left'] as $field) {
+            $this->assertSame($item->$field, $after->$field);
+        }
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_repeat_reset_and_omitted_rows(): void
+    {
+        $payload = $this->createContext();
+        $this->postAdditionalIncome($payload, (int) $payload['rows'][0]['product_id']);
+        $id = $this->createInventory((int) $payload['store_id']);
+        [$a, $b] = DB::table('inventory_items')->where('inventory_id', $id)->orderBy('id')->get()->all();
+        $stock = $this->stockSnapshot();
+        $this->assertSame(2, $this->saveInventoryCounts($id, [$this->countRow((int) $a->id, '12'), $this->countRow((int) $b->id, '15')]));
+        $second = $this->countItem($id, (int) $b->batch_id);
+        $this->saveInventoryCounts($id, [$this->countRow((int) $a->id, '18')]);
+        $this->assertCountValues($this->countItem($id, (int) $a->batch_id), '1.8000', '18.0000', '20.00');
+        $this->saveInventoryCounts($id, [$this->countRow((int) $a->id, null)]);
+        $this->assertCountValues($this->countItem($id, (int) $a->batch_id), null, null, '0.00');
+        $this->assertEquals($second, $this->countItem($id, (int) $b->batch_id));
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_rejects_invalid_quantities(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $item = $this->countItem($id);
+        foreach (['21', '-1', '1.00001', '1e1', '', ' 1', true, false, [], 1.5, '100000000'] as $qty) {
+            $this->assertCountsRejected($id, [$this->countRow((int) $item->id, $qty)], 'actual_fact_qty');
+        }
+    }
+
+    public function test_save_counts_rejects_invalid_rows(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $item = $this->countItem($id);
+        $row = $this->countRow((int) $item->id, '12');
+        foreach ([[], [$row, $row], [['id' => $item->id]], [array_merge($row, ['cost_amount' => 0])], [$this->countRow(0, '1')], [$this->countRow((int) DB::table('inventory_items')->max('id') + 1, '1')]] as $rows) {
+            $this->assertCountsRejected($id, $rows, 'items');
+        }
+    }
+
+    public function test_save_counts_rejects_foreign_row_and_filial(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $other = $this->createInventory((int) $payload['store_id']);
+        $foreign = $this->countItem($other);
+        $before = $this->inventoryDocumentSnapshot($other);
+        $this->assertCountsRejected($id, [$this->countRow((int) $foreign->id, '1')], 'items');
+        $this->assertEquals($before, $this->inventoryDocumentSnapshot($other));
+        $this->assertCountsRejected($id, [$this->countRow((int) $this->countItem($id)->id, '1')], 'inventory', $this->filialId + 1000000);
+    }
+
+    public function test_save_counts_rejects_wrong_clinic(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $before = $this->inventoryDocumentSnapshot($id);
+        $stock = $this->stockSnapshot();
+        try {
+            app(InventoryDraftService::class)->saveCounts($this->clinicId + 1000000, $this->filialId, $id, [$this->countRow((int) $this->countItem($id)->id, '1')]);
+            $this->fail('Wrong clinic accepted.');
+        } catch (LogicException $e) {
+            $this->assertSame('Контекст клініки не відповідає інвентаризації.', $e->getMessage());
+        }
+        $this->assertEquals($before, $this->inventoryDocumentSnapshot($id));
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_save_counts_rejects_posted_document(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $timestamp = DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value;
+        DB::table('inventories')->where('id', $id)->update(['status' => Inventory::STATUS_POSTED, 'posted_by' => $this->clinicUser->id, 'posted_at' => $timestamp, 'document_date' => $timestamp, 'updated_at' => $timestamp]);
+        $this->assertCountsRejected($id, [$this->countRow((int) $this->countItem($id)->id, '1')], 'inventory');
+    }
+
+    public function test_save_counts_rejects_stale_snapshot(): void
+    {
+        $payload = $this->createContext();
+        $id = $this->createInventory((int) $payload['store_id']);
+        $item = $this->countItem($id);
+        $this->postAdditionalIncome($payload, (int) $payload['rows'][0]['product_id']);
+        $this->assertCountsRejected($id, [$this->countRow((int) $item->id, '1')], 'snapshot');
+    }
+
+    public function test_save_counts_rolls_back_when_one_row_has_excess(): void
+    {
+        $payload = $this->createContext();
+        $this->postAdditionalIncome($payload, (int) $payload['rows'][0]['product_id']);
+        $id = $this->createInventory((int) $payload['store_id']);
+        [$a, $b] = DB::table('inventory_items')->where('inventory_id', $id)->orderBy('id')->get()->all();
+        $this->saveInventoryCounts($id, [$this->countRow((int) $a->id, '15'), $this->countRow((int) $b->id, '15')]);
+        $this->assertCountsRejected($id, [$this->countRow((int) $a->id, '12'), $this->countRow((int) $b->id, '21')], 'actual_fact_qty');
+    }
 }
