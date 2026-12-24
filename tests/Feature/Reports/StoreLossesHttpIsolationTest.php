@@ -466,6 +466,7 @@ class StoreLossesHttpIsolationTest extends StoreReportTestCase
             'created_at' => '2026-01-15 12:00:00',
         ]);
         DB::table("{$schema}.act_material_financials")->insert([
+            'store_id' => $storeId,
             'id' => $movementId, 'act_service_financial_id' => 1,
             'material_id' => $materialId, 'batch_id' => $batch->id,
             'movement_id' => $movementId, 'is_instrument' => true,

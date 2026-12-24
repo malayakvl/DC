@@ -53,6 +53,8 @@ const getCategoryIcon = (colName: any) => {
       return { icon: 'settings', bg: 'bg-teal-500/15', text: 'text-teal-700' };
     case 'act':
       return { icon: 'description', bg: 'bg-teal-500/15', text: 'text-teal-700' };
+    case 'inventory':
+      return { icon: 'description', bg: 'bg-teal-500/15', text: 'text-teal-700' };
     case 'role':
       return { icon: 'admin_panel_settings', bg: 'bg-teal-500/15', text: 'text-teal-700' };
     default:

@@ -78,6 +78,7 @@ class StoreCriticalStockIsolationTest extends StoreReportTestCase
             'document_type' => 'act', 'document_id' => 999999, 'created_at' => DB::raw('CURRENT_TIMESTAMP'),
         ]);
         DB::table("{$schema}.act_material_financials")->insert([
+            'store_id' => $store,
             'id' => $id, 'act_service_financial_id' => 1, 'material_id' => $material,
             'batch_id' => $batch->id, 'movement_id' => $id, 'is_instrument' => true,
             'quantity' => 0, 'uses_quantity' => $uses, 'unit_cost' => bcdiv($cost, (string) $uses, 8),

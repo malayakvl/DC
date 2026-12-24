@@ -17,9 +17,6 @@ export default function Index({ roleData }: { roleData: any }) {
     locale: appLang,
   });
 
-  // const sendRequest = useCallback(() => {
-  //   // return dispatch(fetchItemsAction());
-  // }, [dispatch]);
 
   return (
     <AuthenticatedLayout header={<Head title="Roles" />}>

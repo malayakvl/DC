@@ -147,7 +147,8 @@ class StoreCriticalStockIntegrationTest extends ClinicTestCase
                 DB::transactionLevel()
             );
 
-            $expectedMovements = $broken && $uses < 20 ? 7 : 6;
+            $expectedMovements = $broken ? 7 : 6;
+
 
             $this->assertSame(
                 $expectedMovements,

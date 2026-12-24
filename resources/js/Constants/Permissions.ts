@@ -7,7 +7,7 @@ export const PERMISSION_CATEGORIES = [
   'invoice-incoming',
   'invoice-outgoing',
   'invoice-change',
-  'opening-balance',
+  // 'opening-balance',
   'money-in',
   'money-out',
   'material',
@@ -19,6 +19,7 @@ export const PERMISSION_CATEGORIES = [
   'patient',
   'settings',
   'act',
+  'inventory',
   'role',
 ];
 
@@ -50,6 +51,7 @@ export const DEFAULT_PERMISSIONS = [
   'invoice-incoming-edit',
   'invoice-incoming-delete',
   'invoice-incoming-all',
+
   'invoice-outgoing-create',
   'invoice-outgoing-view',
   'invoice-outgoing-edit',
@@ -105,11 +107,11 @@ export const DEFAULT_PERMISSIONS = [
   'act-edit',
   'act-delete',
   'act-all',
-  'opening-balance-create',
-  'opening-balance-view',
-  'opening-balance-edit',
-  'opening-balance-delete',
-  'opening-balance-all',
+  'inventory-create',
+  'inventory-view',
+  'inventory-edit',
+  'inventory-delete',
+  'inventory-all',
   // новые для RoleController
   'role-list',
   'role-create',
