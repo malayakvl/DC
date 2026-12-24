@@ -264,6 +264,66 @@ class BatchAllocationService
     }
 
     /**
+     * План списання недостачі конкретної історичної партії.
+     * Не змінює вихідну партію та не виконує складських рухів.
+     */
+    public function allocateBatchShortage(
+        array $batch,
+        string $actualFactQty
+    ): ?array {
+        if (!preg_match('/^\d{1,8}(?:\.\d{1,4})?$/D', $actualFactQty)) {
+            throw ValidationException::withMessages([
+                'actual_fact_qty' => 'Некоректна фактична кількість.',
+            ]);
+        }
+
+        $actualFactQty = bcadd($actualFactQty, '0', self::QTY_SCALE);
+        $isInstrument = $batch['uses_total'] !== null;
+
+        if (bccomp($batch['fact_qty_left'], '0', self::QTY_SCALE) <= 0) {
+            throw ValidationException::withMessages([
+                'batch_id' => 'Партія не має фізичного залишку.',
+            ]);
+        }
+
+        if ($isInstrument && (
+            bccomp($batch['fact_qty_left'], '1', self::QTY_SCALE) !== 0
+            || (bccomp($actualFactQty, '0', self::QTY_SCALE) !== 0
+                && bccomp($actualFactQty, '1', self::QTY_SCALE) !== 0)
+        )) {
+            throw ValidationException::withMessages([
+                'actual_fact_qty' => 'Фактична кількість інструмента має бути 0 або 1.',
+            ]);
+        }
+
+        $comparison = bccomp(
+            $actualFactQty, $batch['fact_qty_left'], self::QTY_SCALE
+        );
+
+        if ($comparison > 0) {
+            throw ValidationException::withMessages([
+                'actual_fact_qty' => 'Надлишок необхідно оформити окремою партією.',
+            ]);
+        }
+
+        if ($comparison === 0) {
+            return null;
+        }
+
+        if ($isInstrument) {
+            $batches = [$batch['material_id'] => [$batch]];
+
+            return $this->writeOffInstrument($batches, (int) $batch['id']);
+        }
+
+        $shortage = bcsub(
+            $batch['fact_qty_left'], $actualFactQty, self::QTY_SCALE
+        );
+
+        return $this->allocateMaterial($batch, $shortage);
+    }
+
+    /**
      * Списання звичайного матеріалу.
      */
     private function allocateMaterial(

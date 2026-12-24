@@ -597,4 +597,1611 @@ final class InventoryDraftServiceTest
             $this->inventoryStockSnapshot($storeId)
         );
     }
+
+
+    private function addInventoryMaterials(
+        int $inventoryId,
+        array $materialIds
+    ): int {
+        return app(InventoryDraftService::class)
+            ->addMaterials(
+                $this->clinicId,
+                $this->filialId,
+                $inventoryId,
+                $materialIds
+            );
+    }
+
+    private function restoreInventorySchema(): void
+    {
+        $schema = 'clinic_' . (int) $this->clinicId;
+
+        DB::statement(
+            "SET LOCAL search_path TO {$schema}, public, core"
+        );
+
+        $this->assertSame(
+            $schema,
+            DB::selectOne(
+                'SELECT current_schema() AS schema'
+            )->schema
+        );
+    }
+
+    private function createAdditionalMaterial(
+        int $templateId
+    ): int {
+        $template = DB::table('materials')
+            ->where('id', $templateId)
+            ->sole();
+
+        return (int) DB::table('materials')->insertGetId([
+            'name' => 'Inventory Material '
+                . \Illuminate\Support\Str::uuid(),
+
+            'category_id' => $template->category_id,
+            'producer_id' => $template->producer_id,
+            'unit_id' => $template->unit_id,
+            'weightunit_id' => $template->weightunit_id,
+            'weight' => $template->weight,
+
+            'price' => 0,
+            'retail_price' => 0,
+            'price_per_unit' => 0,
+            'percent' => 0,
+
+            'is_instrument' => false,
+            'is_kit' => false,
+        ]);
+    }
+
+    private function postAdditionalIncome(
+        array $payload,
+        int $materialId
+    ): void {
+        unset($payload['id']);
+
+        $payload['invoice_number'] =
+            'TEST-' . \Illuminate\Support\Str::uuid();
+
+        $payload['status'] = 'posted';
+
+        $payload['rows'][0]['product_id'] = $materialId;
+
+        $invoice = $this->saveInvoice($payload);
+
+        $this->assertSame('posted', $invoice->status);
+
+        $this->restoreInventorySchema();
+    }
+
+    public function test_can_add_material_to_partial_inventory(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $before = $this->stockSnapshot();
+
+        $added = $this->addInventoryMaterials(
+            $inventoryId,
+            [$materialId]
+        );
+
+        $this->assertSame(1, $added);
+
+        $inventory = Inventory::query()
+            ->findOrFail($inventoryId);
+
+        $this->assertNotNull($inventory->snapshot_at);
+
+        $scope = DB::table('inventory_materials')
+            ->where('inventory_id', $inventoryId)
+            ->sole();
+
+        $this->assertSame(
+            $materialId,
+            (int) $scope->material_id
+        );
+
+        $this->assertNotNull($scope->snapshot_at);
+
+        $batch = DB::table('store_batches')
+            ->where('store_id', $storeId)
+            ->where('material_id', $materialId)
+            ->sole();
+
+        $item = $inventory->items()->sole();
+
+        $this->assertSame(
+            (int) $batch->id,
+            (int) $item->batch_id
+        );
+
+        $this->assertSame(
+            $materialId,
+            (int) $item->material_id
+        );
+
+        $this->assertSame(
+            '2.0000',
+            $item->accounting_qty
+        );
+
+        $this->assertSame(
+            '20.0000',
+            $item->accounting_fact_qty
+        );
+
+        $this->assertSame(
+            '200.00',
+            $item->accounting_cost_left
+        );
+
+        $this->assertFalse($item->isCounted());
+
+        $this->assertStockUnchanged($before);
+    }
+
+    public function test_partial_snapshot_includes_all_material_batches(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+
+        $this->postAdditionalIncome(
+            $payload,
+            $materialId
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $before = $this->stockSnapshot();
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$materialId]
+            )
+        );
+
+        $expectedIds = DB::table('store_batches')
+            ->where('store_id', $storeId)
+            ->where('material_id', $materialId)
+            ->where('fact_qty_left', '>', 0)
+            ->orderBy('id')
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $actualIds = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->orderBy('batch_id')
+            ->pluck('batch_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $this->assertCount(2, $expectedIds);
+
+        $this->assertSame(
+            $expectedIds,
+            $actualIds
+        );
+
+        $this->assertSame(
+            1,
+            DB::table('inventory_materials')
+                ->where('inventory_id', $inventoryId)
+                ->count()
+        );
+
+        $this->assertStockUnchanged($before);
+    }
+
+    public function test_adding_same_material_is_idempotent(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $before = $this->stockSnapshot();
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$materialId, $materialId]
+            )
+        );
+
+        $itemsBefore = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->orderBy('id')
+            ->get()
+            ->toArray();
+
+        $scopeBefore = DB::table('inventory_materials')
+            ->where('inventory_id', $inventoryId)
+            ->get()
+            ->toArray();
+
+        $headerBefore = DB::table('inventories')
+            ->where('id', $inventoryId)
+            ->sole();
+
+        $this->assertSame(
+            0,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$materialId]
+            )
+        );
+
+        $this->assertEquals(
+            $itemsBefore,
+            DB::table('inventory_items')
+                ->where('inventory_id', $inventoryId)
+                ->orderBy('id')
+                ->get()
+                ->toArray()
+        );
+
+        $this->assertEquals(
+            $scopeBefore,
+            DB::table('inventory_materials')
+                ->where('inventory_id', $inventoryId)
+                ->get()
+                ->toArray()
+        );
+
+        $this->assertEquals(
+            $headerBefore,
+            DB::table('inventories')
+                ->where('id', $inventoryId)
+                ->sole()
+        );
+
+        $this->assertStockUnchanged($before);
+    }
+
+    public function test_can_select_material_without_stock(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+
+        $materialId = $this->createAdditionalMaterial(
+            (int) $payload['rows'][0]['product_id']
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $before = $this->stockSnapshot();
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$materialId]
+            )
+        );
+
+        $scope = DB::table('inventory_materials')
+            ->where('inventory_id', $inventoryId)
+            ->sole();
+
+        $this->assertSame(
+            $materialId,
+            (int) $scope->material_id
+        );
+
+        $this->assertNotNull($scope->snapshot_at);
+
+        $inventory = Inventory::query()
+            ->findOrFail($inventoryId);
+
+        $this->assertNotNull($inventory->snapshot_at);
+
+        $this->assertSame(
+            0,
+            $inventory->items()->count()
+        );
+
+        $this->assertStockUnchanged($before);
+    }
+
+    public function test_can_add_multiple_materials_to_partial_inventory(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $firstId = (int) $payload['rows'][0]['product_id'];
+
+        $secondId = $this->createAdditionalMaterial($firstId);
+        $thirdId = $this->createAdditionalMaterial($firstId);
+
+        $this->postAdditionalIncome(
+            $payload,
+            $secondId
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $before = $this->stockSnapshot();
+
+        $this->assertSame(
+            3,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$firstId, $secondId, $thirdId]
+            )
+        );
+
+        $selectedIds = DB::table('inventory_materials')
+            ->where('inventory_id', $inventoryId)
+            ->pluck('material_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $this->assertEqualsCanonicalizing(
+            [$firstId, $secondId, $thirdId],
+            $selectedIds
+        );
+
+        $itemMaterialIds = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->pluck('material_id')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $this->assertEqualsCanonicalizing(
+            [$firstId, $secondId],
+            $itemMaterialIds
+        );
+
+        $this->assertStockUnchanged($before);
+    }
+
+    public function test_adding_material_preserves_existing_counts(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $firstId = (int) $payload['rows'][0]['product_id'];
+
+        $secondId = $this->createAdditionalMaterial($firstId);
+
+        $this->postAdditionalIncome(
+            $payload,
+            $secondId
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->addInventoryMaterials(
+            $inventoryId,
+            [$firstId]
+        );
+
+        $snapshotAt = DB::table('inventories')
+            ->where('id', $inventoryId)
+            ->value('snapshot_at');
+
+        // Імітуємо вже збережений фактичний перерахунок.
+
+        DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $firstId)
+            ->update([
+                'actual_qty' => '1.5000',
+                'actual_fact_qty' => '15.0000',
+            ]);
+
+        $firstItemBefore = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $firstId)
+            ->sole();
+
+        $firstScopeBefore = DB::table('inventory_materials')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $firstId)
+            ->sole();
+
+        $before = $this->stockSnapshot();
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$firstId, $secondId]
+            )
+        );
+
+        $firstItemAfter = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $firstId)
+            ->sole();
+
+        $this->assertEquals(
+            $firstItemBefore,
+            $firstItemAfter
+        );
+
+        $this->assertEquals(
+            $firstScopeBefore,
+            DB::table('inventory_materials')
+                ->where('inventory_id', $inventoryId)
+                ->where('material_id', $firstId)
+                ->sole()
+        );
+
+        $this->assertSame(
+            $snapshotAt,
+            DB::table('inventories')
+                ->where('id', $inventoryId)
+                ->value('snapshot_at')
+        );
+
+        $secondItem = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $secondId)
+            ->sole();
+
+        $this->assertNull($secondItem->actual_qty);
+        $this->assertNull($secondItem->actual_fact_qty);
+
+        $this->assertStockUnchanged($before);
+    }
+
+    private function inventoryDocumentSnapshot(
+        int $inventoryId
+    ): array {
+        return [
+            'header' => DB::table('inventories')
+                ->where('id', $inventoryId)
+                ->sole(),
+
+            'materials' => DB::table('inventory_materials')
+                ->where('inventory_id', $inventoryId)
+                ->orderBy('material_id')
+                ->get()
+                ->toArray(),
+
+            'items' => DB::table('inventory_items')
+                ->where('inventory_id', $inventoryId)
+                ->orderBy('id')
+                ->get()
+                ->toArray(),
+        ];
+    }
+
+    private function assertStaleSnapshotRejected(
+        int $inventoryId,
+        array $materialIds
+    ): void {
+        $documentBefore = $this->inventoryDocumentSnapshot(
+            $inventoryId
+        );
+
+        $stockBefore = $this->stockSnapshot();
+
+        try {
+            $this->addInventoryMaterials(
+                $inventoryId,
+                $materialIds
+            );
+
+            $this->fail(
+                'Stale inventory snapshot was accepted.'
+            );
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'snapshot',
+                $exception->errors()
+            );
+        }
+
+        $this->assertEquals(
+            $documentBefore,
+            $this->inventoryDocumentSnapshot($inventoryId)
+        );
+
+        $this->assertStockUnchanged($stockBefore);
+    }
+
+    public function test_rejects_stale_snapshot_after_new_batch(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $firstId = (int) $payload['rows'][0]['product_id'];
+
+        $secondId = $this->createAdditionalMaterial(
+            $firstId
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$firstId]
+            )
+        );
+
+        // Реальний прихід після створення знімка.
+
+        $this->postAdditionalIncome(
+            $payload,
+            $firstId
+        );
+
+        $this->assertSame(
+            2,
+            DB::table('store_batches')
+                ->where('store_id', $storeId)
+                ->where('material_id', $firstId)
+                ->count()
+        );
+
+        $this->assertStaleSnapshotRejected(
+            $inventoryId,
+            [$secondId]
+        );
+    }
+
+    public function test_rejects_snapshot_when_empty_material_receives_stock(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $firstId = (int) $payload['rows'][0]['product_id'];
+
+        $emptyId = $this->createAdditionalMaterial(
+            $firstId
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$emptyId]
+            )
+        );
+
+        $this->assertSame(
+            0,
+            DB::table('inventory_items')
+                ->where('inventory_id', $inventoryId)
+                ->count()
+        );
+
+        // Матеріал був відсутній на складі,
+        // але після перерахунку надійшов.
+
+        $this->postAdditionalIncome(
+            $payload,
+            $emptyId
+        );
+
+        $this->assertSame(
+            1,
+            DB::table('store_batches')
+                ->where('store_id', $storeId)
+                ->where('material_id', $emptyId)
+                ->count()
+        );
+
+        $this->assertStaleSnapshotRejected(
+            $inventoryId,
+            [$firstId]
+        );
+    }
+
+    public function test_unselected_material_income_does_not_invalidate_snapshot(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $firstId = (int) $payload['rows'][0]['product_id'];
+
+        $secondId = $this->createAdditionalMaterial(
+            $firstId
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$firstId]
+            )
+        );
+
+        $firstItemBefore = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $firstId)
+            ->sole();
+
+        $firstScopeBefore = DB::table('inventory_materials')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $firstId)
+            ->sole();
+
+        // Прихід матеріалу, який ще не обрано.
+
+        $this->postAdditionalIncome(
+            $payload,
+            $secondId
+        );
+
+        $before = $this->stockSnapshot();
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$secondId]
+            )
+        );
+
+        $this->assertEquals(
+            $firstItemBefore,
+            DB::table('inventory_items')
+                ->where('inventory_id', $inventoryId)
+                ->where('material_id', $firstId)
+                ->sole()
+        );
+
+        $this->assertEquals(
+            $firstScopeBefore,
+            DB::table('inventory_materials')
+                ->where('inventory_id', $inventoryId)
+                ->where('material_id', $firstId)
+                ->sole()
+        );
+
+        $secondItem = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $secondId)
+            ->sole();
+
+        $this->assertSame(
+            '20.0000',
+            $secondItem->accounting_fact_qty
+        );
+
+        $this->assertNull(
+            $secondItem->actual_fact_qty
+        );
+
+        $this->assertSame(
+            2,
+            DB::table('inventory_materials')
+                ->where('inventory_id', $inventoryId)
+                ->count()
+        );
+
+        $this->assertStockUnchanged($before);
+    }
+
+
+    public function test_duplicate_selection_does_not_bypass_stale_check(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$materialId]
+            )
+        );
+
+        $this->postAdditionalIncome(
+            $payload,
+            $materialId
+        );
+
+        $this->assertStaleSnapshotRejected(
+            $inventoryId,
+            [$materialId]
+        );
+    }
+
+    private function postInventoryAct(
+        int $storeId,
+        int $materialId,
+        string $quantity,
+        array $brokenBatchIds = []
+    ): int {
+        $token = \Illuminate\Support\Str::uuid()->toString();
+
+        $material = DB::table('materials')
+            ->where('id', $materialId)
+            ->sole();
+
+        $patientId = DB::table('patients')
+            ->where('user_id', $this->clinicUser->id)
+            ->value('id');
+
+        if ($patientId === null) {
+            $patientId = DB::table('patients')->insertGetId([
+                'user_id' => $this->clinicUser->id,
+                'registered_at' => now()->toDateString(),
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        }
+
+        $pricingId = DB::table('pricings')->insertGetId([
+            'name' => "Inventory Service {$token}",
+            'price' => 150,
+            'total_price' => 160,
+            'duration' => 30,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        DB::table('pricing_items')->insert([
+            'pricing_id' => $pricingId,
+            'material_id' => $materialId,
+            'quantity' => 1,
+            'unit_id' => $material->weightunit_id,
+            'price' => 10,
+            'base_price' => 10,
+            'total' => 10,
+            'mark_up' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $actId = DB::table('acts')->insertGetId([
+            'filial_id' => $this->filialId,
+            'act_number' => 'INV-' .
+                \Illuminate\Support\Str::random(12),
+
+            'act_date' => now(),
+            'patient_id' => $patientId,
+            'doctor_id' => $this->clinicUser->id,
+            'visit_id' => null,
+
+            'total_amount' => 0,
+            'status' => 'draft',
+
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+
+        $rows = [
+            [
+                'row_id' => $token,
+                'pricing_id' => $pricingId,
+                'quantity' => '1',
+
+                'components' => [
+                    [
+                        'material_id' => $materialId,
+                        'quantity' => $quantity,
+                        'mark_up' => '0.0000',
+                        'broken_batch_ids' => $brokenBatchIds,
+                    ],
+                ],
+            ],
+        ];
+
+        $result = app(
+            \App\Services\Act\ActPostingService::class
+        )->post(
+            $this->clinicId,
+            (int) $actId,
+            $storeId,
+            $rows
+        );
+
+        $this->assertTrue($result['posted']);
+
+        $this->assertSame(
+            'posted',
+            DB::table('acts')
+                ->where('id', $actId)
+                ->value('status')
+        );
+
+        return (int) $actId;
+    }
+
+
+    private function postInventoryInstrumentIncome(
+        array $payload
+    ): array {
+        $template = DB::table('materials')
+            ->where('is_instrument', true)
+            ->first();
+
+        $this->assertNotNull($template);
+
+        $materialId = DB::table('materials')->insertGetId([
+            'name' => 'Inventory Act Instrument '
+                . \Illuminate\Support\Str::uuid(),
+
+            'category_id' => $template->category_id,
+            'producer_id' => $template->producer_id,
+
+            'unit_id' => $template->unit_id,
+            'weightunit_id' => $template->unit_id,
+            'weight' => 1,
+
+            'price' => 0,
+            'retail_price' => 0,
+            'price_per_unit' => 0,
+            'percent' => 0,
+
+            'is_instrument' => true,
+            'is_kit' => false,
+            'expected_uses' => 50,
+        ]);
+
+        unset($payload['id']);
+
+        $payload['invoice_number'] =
+            'TEST-INSTRUMENT-' .
+            \Illuminate\Support\Str::uuid();
+
+        $payload['status'] = 'posted';
+        $payload['total_amount'] = 1000;
+
+        $payload['rows'] = [
+            [
+                'product_id' => $materialId,
+
+                'unit_id' => $template->unit_id,
+                'fact_unit_id' => $template->unit_id,
+
+                'quantity' => 1,
+                'fact_qty' => 1,
+                'pack_qty' => 1,
+
+                'price' => 1000,
+                'total' => 1000,
+
+                'is_kit' => false,
+                'expiry_date' => null,
+            ],
+        ];
+
+        $invoice = $this->saveInvoice($payload);
+
+        $this->assertSame('posted', $invoice->status);
+
+        $this->restoreInventorySchema();
+
+        $batch = DB::table('store_batches')
+            ->where('invoice_id', $invoice->id)
+            ->where('material_id', $materialId)
+            ->sole();
+
+        $this->assertSame(
+            '1.0000',
+            (string) $batch->fact_qty_left
+        );
+
+        $this->assertSame(
+            '50.0000',
+            (string) $batch->uses_left
+        );
+
+        $this->assertSame(
+            '1000.00',
+            (string) $batch->cost_left
+        );
+
+        return [
+            'material_id' => (int) $materialId,
+            'batch_id' => (int) $batch->id,
+        ];
+    }
+
+
+    public function test_rejects_snapshot_after_material_consumption(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+
+        $additionalId = $this->createAdditionalMaterial(
+            $materialId
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$materialId]
+            )
+        );
+
+        $this->postInventoryAct(
+            $storeId,
+            $materialId,
+            '1.0000'
+        );
+
+        $batch = DB::table('store_batches')
+            ->where('store_id', $storeId)
+            ->where('material_id', $materialId)
+            ->sole();
+
+        $this->assertSame(
+            '19.0000',
+            (string) $batch->fact_qty_left
+        );
+
+        $this->assertSame(
+            '190.00',
+            (string) $batch->cost_left
+        );
+
+        $this->assertStaleSnapshotRejected(
+            $inventoryId,
+            [$additionalId]
+        );
+    }
+
+    public function test_rejects_snapshot_after_instrument_resource_consumption(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+
+        $additionalId =
+            (int) $payload['rows'][0]['product_id'];
+
+        $instrument = $this->postInventoryInstrumentIncome(
+            $payload
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$instrument['material_id']]
+            )
+        );
+
+        $this->postInventoryAct(
+            $storeId,
+            $instrument['material_id'],
+            '1.0000'
+        );
+
+        $batch = DB::table('store_batches')
+            ->where('id', $instrument['batch_id'])
+            ->sole();
+
+        // Фізична кількість не змінилася.
+
+        $this->assertSame(
+            '1.0000',
+            (string) $batch->fact_qty_left
+        );
+
+        $this->assertSame(
+            '1.0000',
+            (string) $batch->qty_left
+        );
+
+        // Але ресурс і залишкова вартість змінилися.
+
+        $this->assertSame(
+            '49.0000',
+            (string) $batch->uses_left
+        );
+
+        $this->assertSame(
+            '980.00',
+            (string) $batch->cost_left
+        );
+
+        $this->assertStaleSnapshotRejected(
+            $inventoryId,
+            [$additionalId]
+        );
+    }
+
+    public function test_rejects_snapshot_after_instrument_write_off(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+
+        $additionalId =
+            (int) $payload['rows'][0]['product_id'];
+
+        $instrument = $this->postInventoryInstrumentIncome(
+            $payload
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$instrument['material_id']]
+            )
+        );
+
+        $actId = $this->postInventoryAct(
+            $storeId,
+            $instrument['material_id'],
+            '1.0000',
+            [$instrument['batch_id']]
+        );
+
+        $batch = DB::table('store_batches')
+            ->where('id', $instrument['batch_id'])
+            ->sole();
+
+        $this->assertSame(
+            '0.0000',
+            (string) $batch->fact_qty_left
+        );
+
+        $this->assertSame(
+            '0.0000',
+            (string) $batch->qty_left
+        );
+
+        $this->assertSame(
+            '0.0000',
+            (string) $batch->uses_left
+        );
+
+        $this->assertSame(
+            '0.00',
+            (string) $batch->cost_left
+        );
+
+        $writeOff = DB::table('store_movements')
+            ->where('document_type', 'act')
+            ->where('document_id', $actId)
+            ->where('batch_id', $instrument['batch_id'])
+            ->where('direction', -1)
+            ->where('fact_qty', '>', 0)
+            ->sole();
+
+        $this->assertSame(
+            '1.0000',
+            (string) $writeOff->fact_qty
+        );
+
+        $this->assertSame(
+            '49.0000',
+            (string) $writeOff->uses_qty
+        );
+
+        $this->assertSame(
+            '980.00',
+            (string) $writeOff->cost_amount
+        );
+
+        $this->assertStaleSnapshotRejected(
+            $inventoryId,
+            [$additionalId]
+        );
+    }
+
+    public function test_unselected_material_consumption_does_not_invalidate_snapshot(): void
+    {
+        $payload = $this->createContext();
+
+        $storeId = (int) $payload['store_id'];
+        $firstId = (int) $payload['rows'][0]['product_id'];
+
+        $secondId = $this->createAdditionalMaterial(
+            $firstId
+        );
+
+        $this->postAdditionalIncome(
+            $payload,
+            $secondId
+        );
+
+        $inventoryId = $this->createInventory(
+            $storeId,
+            Inventory::TYPE_PARTIAL
+        );
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$firstId]
+            )
+        );
+
+        $firstItemBefore = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $firstId)
+            ->sole();
+
+        $firstScopeBefore = DB::table('inventory_materials')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $firstId)
+            ->sole();
+
+        $this->postInventoryAct(
+            $storeId,
+            $secondId,
+            '1.0000'
+        );
+
+        $before = $this->stockSnapshot();
+
+        $this->assertSame(
+            1,
+            $this->addInventoryMaterials(
+                $inventoryId,
+                [$secondId]
+            )
+        );
+
+        $this->assertEquals(
+            $firstItemBefore,
+            DB::table('inventory_items')
+                ->where('inventory_id', $inventoryId)
+                ->where('material_id', $firstId)
+                ->sole()
+        );
+
+        $this->assertEquals(
+            $firstScopeBefore,
+            DB::table('inventory_materials')
+                ->where('inventory_id', $inventoryId)
+                ->where('material_id', $firstId)
+                ->sole()
+        );
+
+        $secondItem = DB::table('inventory_items')
+            ->where('inventory_id', $inventoryId)
+            ->where('material_id', $secondId)
+            ->sole();
+
+        $this->assertSame(
+            '19.0000',
+            (string) $secondItem->accounting_fact_qty
+        );
+
+        $this->assertSame(
+            '190.00',
+            (string) $secondItem->accounting_cost_left
+        );
+
+        $this->assertNull($secondItem->actual_fact_qty);
+
+        $this->assertStockUnchanged($before);
+    }
+
+    private function assertAddMaterialsRejected(
+        int $inventoryId,
+        array $materialIds,
+        string $field,
+        string $message,
+        ?int $filialId = null,
+        ?int $targetId = null
+    ): void {
+        $documentBefore = $this->inventoryDocumentSnapshot($inventoryId);
+        $stockBefore = $this->stockSnapshot();
+        $countBefore = DB::table('inventories')->count();
+
+        try {
+            app(InventoryDraftService::class)->addMaterials(
+                $this->clinicId,
+                $filialId ?? $this->filialId,
+                $targetId ?? $inventoryId,
+                $materialIds
+            );
+            $this->fail('Invalid addMaterials request was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey($field, $exception->errors());
+            $this->assertContains($message, $exception->errors()[$field]);
+        }
+
+        $this->assertEquals($documentBefore, $this->inventoryDocumentSnapshot($inventoryId));
+        $this->assertSame($countBefore, DB::table('inventories')->count());
+        $this->assertStockUnchanged($stockBefore);
+    }
+
+    public function test_cannot_add_materials_to_posted_inventory(): void
+    {
+        $payload = $this->createContext();
+        $materialId = (int) $payload['rows'][0]['product_id'];
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $this->addInventoryMaterials($inventoryId, [$materialId]);
+        $additionalId = $this->createAdditionalMaterial($materialId);
+
+        // Імітуємо проведений документ: сервіс проведення ще не реалізовано.
+        $timestamp = DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value;
+        DB::table('inventories')->where('id', $inventoryId)->update([
+            'status' => Inventory::STATUS_POSTED,
+            'posted_by' => $this->clinicUser->id,
+            'posted_at' => $timestamp,
+            'document_date' => $timestamp,
+            'updated_at' => $timestamp,
+        ]);
+
+        $this->assertAddMaterialsRejected($inventoryId, [$additionalId], 'inventory',
+            'Інвентаризацію проведено, оновлення заборонено.');
+    }
+
+    public function test_cannot_add_materials_from_another_filial(): void
+    {
+        $payload = $this->createContext();
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $this->assertAddMaterialsRejected($inventoryId, [(int) $payload['rows'][0]['product_id']],
+            'inventory', 'Інвентаризацію не знайдено.', $this->filialId + 1000000);
+    }
+
+    public function test_cannot_add_materials_in_wrong_schema(): void
+    {
+        $payload = $this->createContext();
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $documentBefore = $this->inventoryDocumentSnapshot($inventoryId);
+        $stockBefore = $this->stockSnapshot();
+        $countBefore = DB::table('inventories')->count();
+
+        try {
+            app(InventoryDraftService::class)->addMaterials(
+                $this->clinicId + 1000000, $this->filialId, $inventoryId,
+                [(int) $payload['rows'][0]['product_id']]
+            );
+            $this->fail('Invalid clinic context was accepted.');
+        } catch (LogicException $exception) {
+            $this->assertSame('Контекст клініки не відповідає інвентаризації.', $exception->getMessage());
+        }
+
+        $this->assertEquals($documentBefore, $this->inventoryDocumentSnapshot($inventoryId));
+        $this->assertSame($countBefore, DB::table('inventories')->count());
+        $this->assertStockUnchanged($stockBefore);
+    }
+
+    public function test_cannot_add_materials_to_nonexistent_inventory(): void
+    {
+        $payload = $this->createContext();
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $missingId = (int) DB::table('inventories')->max('id') + 1;
+        $this->assertAddMaterialsRejected($inventoryId, [(int) $payload['rows'][0]['product_id']],
+            'inventory', 'Інвентаризацію не знайдено.', null, $missingId);
+        $this->assertFalse(DB::table('inventories')->where('id', $missingId)->exists());
+    }
+
+    public function test_cannot_add_materials_to_full_inventory(): void
+    {
+        $payload = $this->createContext();
+        $inventoryId = $this->createInventory((int) $payload['store_id']);
+        $this->assertAddMaterialsRejected($inventoryId, [(int) $payload['rows'][0]['product_id']],
+            'inventory_type', 'Вибір матеріалів доступний лише для часткової інвентаризації.');
+    }
+
+    public function test_cannot_add_empty_material_list(): void
+    {
+        $payload = $this->createContext();
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $this->assertAddMaterialsRejected($inventoryId, [], 'materials', 'Не обрано жодного матеріалу.');
+    }
+
+    public function test_cannot_add_invalid_material_ids(): void
+    {
+        $payload = $this->createContext();
+        $materialId = (int) $payload['rows'][0]['product_id'];
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+
+        foreach ([0, -1, true, false, null, [], 1.5, (float) $materialId,
+            '', 'abc', '1.0', '1e2', ' 1', '+1', '01', str_repeat('9', 30)] as $invalidId) {
+            $this->assertAddMaterialsRejected($inventoryId, [$materialId, $invalidId],
+                'materials', 'Некоректний ідентифікатор матеріалу.');
+        }
+    }
+
+    public function test_cannot_add_nonexistent_material(): void
+    {
+        $payload = $this->createContext();
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $missingId = (int) DB::table('materials')->max('id') + 1;
+        $this->assertAddMaterialsRejected($inventoryId, [(int) $payload['rows'][0]['product_id'], $missingId],
+            'materials', 'Один або декілька матеріалів не знайдено.');
+    }
+
+    public function test_cannot_add_virtual_kit(): void
+    {
+        $payload = $this->createContext();
+        $kitPayload = $this->createKitInvoicePayload();
+        $kitId = (int) $kitPayload['rows'][0]['product_id'];
+        $this->assertTrue((bool) DB::table('materials')->where('id', $kitId)->value('is_kit'));
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $this->assertAddMaterialsRejected($inventoryId, [$kitId], 'materials',
+            'Комплекти не підлягають інвентаризації. Оберіть їх фізичні компоненти.');
+    }
+
+    public function test_mixed_material_and_kit_selection_is_rejected_atomically(): void
+    {
+        $payload = $this->createContext();
+        $kitPayload = $this->createKitInvoicePayload();
+        $kitId = (int) $kitPayload['rows'][0]['product_id'];
+        $materialId = (int) $payload['rows'][0]['product_id'];
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $existingId = $this->createAdditionalMaterial($materialId);
+        $this->assertSame(1, $this->addInventoryMaterials($inventoryId, [$existingId]));
+        $this->assertAddMaterialsRejected($inventoryId, [$materialId, $kitId], 'materials',
+            'Комплекти не підлягають інвентаризації. Оберіть їх фізичні компоненти.');
+    }
+
+    public function test_can_add_material_using_string_id(): void
+    {
+        $payload = $this->createContext();
+        $materialId = (int) $payload['rows'][0]['product_id'];
+        $inventoryId = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $stockBefore = $this->stockSnapshot();
+        $this->assertSame(1, $this->addInventoryMaterials($inventoryId, [(string) $materialId, $materialId]));
+        $this->assertSame($materialId, (int) DB::table('inventory_materials')
+            ->where('inventory_id', $inventoryId)->sole()->material_id);
+        $item = DB::table('inventory_items')->where('inventory_id', $inventoryId)->sole();
+        $this->assertSame($materialId, (int) $item->material_id);
+        $this->assertSame('20.0000', (string) $item->accounting_fact_qty);
+        $this->assertNull($item->actual_fact_qty);
+        $this->assertStockUnchanged($stockBefore);
+    }
+
+    private function movementCheckpoint(int $storeId, ?int $materialId = null): int
+    {
+        $query = DB::table('store_movements')->where('store_id', $storeId);
+        if ($materialId !== null) {
+            $query->where('material_id', $materialId);
+        }
+        return (int) $query->max('id');
+    }
+
+    private function materialCheckpoint(int $inventoryId, int $materialId): int
+    {
+        $scope = DB::table('inventory_materials')->where('inventory_id', $inventoryId)
+            ->where('material_id', $materialId)->sole();
+        $this->assertNotNull($scope->snapshot_movement_id);
+        return (int) $scope->snapshot_movement_id;
+    }
+
+    public function test_full_inventory_captures_latest_store_movement(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $this->postAdditionalIncome($payload, (int) $payload['rows'][0]['product_id']);
+        $expected = $this->movementCheckpoint($store);
+        $this->assertGreaterThan(0, $expected);
+        $before = $this->stockSnapshot();
+        $id = $this->createInventory($store);
+        $header = DB::table('inventories')->where('id', $id)->sole();
+        $this->assertNotNull($header->snapshot_movement_id);
+        $this->assertSame($expected, (int) $header->snapshot_movement_id);
+        $this->assertStockUnchanged($before);
+    }
+
+    public function test_empty_store_has_zero_movement_checkpoint(): void
+    {
+        $this->createReportContext(['inventory-create']);
+        $payload = $this->createInvoicePayload();
+        $this->restoreInventorySchema();
+        $store = (int) $payload['store_id'];
+        $this->assertSame(0, $this->movementCheckpoint($store));
+        $id = $this->createInventory($store);
+        $header = DB::table('inventories')->where('id', $id)->sole();
+        $this->assertNotNull($header->snapshot_movement_id);
+        $this->assertSame(0, (int) $header->snapshot_movement_id);
+    }
+
+    public function test_partial_inventory_captures_separate_material_checkpoints(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $first = (int) $payload['rows'][0]['product_id'];
+        $second = $this->createAdditionalMaterial($first);
+        $this->postAdditionalIncome($payload, $second);
+        $id = $this->createInventory($store, Inventory::TYPE_PARTIAL);
+        $this->assertSame(2, $this->addInventoryMaterials($id, [$first, $second]));
+        $a = $this->materialCheckpoint($id, $first);
+        $b = $this->materialCheckpoint($id, $second);
+        $this->assertSame($this->movementCheckpoint($store, $first), $a);
+        $this->assertSame($this->movementCheckpoint($store, $second), $b);
+        $this->assertGreaterThan($a, $b);
+        $this->assertNull(DB::table('inventories')->where('id', $id)->value('snapshot_movement_id'));
+    }
+
+    public function test_material_without_movements_has_zero_checkpoint(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $material = $this->createAdditionalMaterial((int) $payload['rows'][0]['product_id']);
+        $id = $this->createInventory($store, Inventory::TYPE_PARTIAL);
+        $this->assertSame(1, $this->addInventoryMaterials($id, [$material]));
+        $this->assertSame(0, $this->materialCheckpoint($id, $material));
+    }
+
+    public function test_duplicate_selection_preserves_movement_checkpoint(): void
+    {
+        $payload = $this->createContext();
+        $material = (int) $payload['rows'][0]['product_id'];
+        $id = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $this->assertSame(1, $this->addInventoryMaterials($id, [$material]));
+        $before = $this->inventoryDocumentSnapshot($id);
+        $checkpoint = $this->materialCheckpoint($id, $material);
+        $this->assertSame(0, $this->addInventoryMaterials($id, [$material]));
+        $this->assertSame($checkpoint, $this->materialCheckpoint($id, $material));
+        $this->assertEquals($before, $this->inventoryDocumentSnapshot($id));
+    }
+
+    public function test_new_material_captures_current_checkpoint(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $first = (int) $payload['rows'][0]['product_id'];
+        $second = $this->createAdditionalMaterial($first);
+        $id = $this->createInventory($store, Inventory::TYPE_PARTIAL);
+        $this->addInventoryMaterials($id, [$first]);
+        $checkpoint = $this->materialCheckpoint($id, $first);
+        $this->postAdditionalIncome($payload, $second);
+        $this->assertSame(1, $this->addInventoryMaterials($id, [$second]));
+        $this->assertSame($checkpoint, $this->materialCheckpoint($id, $first));
+        $this->assertSame($this->movementCheckpoint($store, $second), $this->materialCheckpoint($id, $second));
+        $this->assertGreaterThan($checkpoint, $this->materialCheckpoint($id, $second));
+    }
+
+    public function test_unselected_movement_does_not_change_existing_checkpoint(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $first = (int) $payload['rows'][0]['product_id'];
+        $second = $this->createAdditionalMaterial($first);
+        $id = $this->createInventory($store, Inventory::TYPE_PARTIAL);
+        $this->addInventoryMaterials($id, [$first]);
+        $before = $this->inventoryDocumentSnapshot($id);
+        $checkpoint = $this->materialCheckpoint($id, $first);
+        $this->postAdditionalIncome($payload, $second);
+        $this->assertGreaterThan($checkpoint, $this->movementCheckpoint($store));
+        $this->assertSame(0, $this->addInventoryMaterials($id, [$first]));
+        $this->assertEquals($before, $this->inventoryDocumentSnapshot($id));
+    }
+
+    public function test_other_store_movement_does_not_invalidate_checkpoint(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $material = (int) $payload['rows'][0]['product_id'];
+        $id = $this->createInventory($store, Inventory::TYPE_PARTIAL);
+        $this->addInventoryMaterials($id, [$material]);
+        $before = $this->inventoryDocumentSnapshot($id);
+        $checkpoint = $this->materialCheckpoint($id, $material);
+        $other = $this->createInvoicePayload();
+        $this->restoreInventorySchema();
+        $this->assertNotSame($store, (int) $other['store_id']);
+        $payload['store_id'] = $other['store_id'];
+        $this->postAdditionalIncome($payload, $material);
+        $this->assertGreaterThan($checkpoint, $this->movementCheckpoint((int) $other['store_id'], $material));
+        $stock = $this->stockSnapshot();
+        $this->assertSame(0, $this->addInventoryMaterials($id, [$material]));
+        $this->assertEquals($before, $this->inventoryDocumentSnapshot($id));
+        $this->assertStockUnchanged($stock);
+    }
+
+    public function test_changed_movement_history_rejects_identical_batch_balances(): void
+    {
+        $payload = $this->createContext();
+        $store = (int) $payload['store_id'];
+        $material = (int) $payload['rows'][0]['product_id'];
+        $id = $this->createInventory($store, Inventory::TYPE_PARTIAL);
+        $this->addInventoryMaterials($id, [$material]);
+        $checkpoint = $this->materialCheckpoint($id, $material);
+        $before = $this->inventoryStockSnapshot($store);
+        $batch = DB::table('store_batches')->where('store_id', $store)->where('material_id', $material)->sole();
+        $source = DB::table('store_movements')->where('id', $checkpoint)->sole();
+        $schema = 'clinic_' . $this->clinicId;
+        // Лише тестова імітація двох протилежних рухів, не скасування документа.
+        DB::transaction(function () use ($schema, $store, $material, $batch, $source): void {
+            DB::selectOne('SELECT core.lock_store(CAST(? AS text), CAST(? AS bigint))', [$schema, $store]);
+            foreach ([-1, 1] as $direction) {
+                DB::selectOne('SELECT core.apply_store_movement(CAST(? AS text), CAST(? AS bigint), CAST(? AS bigint), CAST(? AS bigint), CAST(? AS integer), CAST(? AS numeric), CAST(? AS numeric), CAST(? AS numeric), CAST(? AS numeric), CAST(? AS text), CAST(? AS bigint), CAST(? AS bigint), CAST(? AS date)) AS id', [
+                    $schema, $store, $material, $batch->id, $direction,
+                    '0.1000', '1.0000', '0.0000', '10.00',
+                    $source->document_type, $source->document_id, $source->act_item_id, $batch->expiry_date,
+                ]);
+            }
+        });
+        $after = $this->inventoryStockSnapshot($store);
+        // updated_at може змінитися; усі облікові поля мають збігатися.
+        foreach (['batches', 'balances'] as $key) {
+            $normalize = static function (array $rows): array {
+                return array_map(static function ($row): array {
+                    $values = (array) $row;
+                    unset($values['updated_at']);
+                    return $values;
+                }, $rows);
+            };
+            $this->assertEquals($normalize($before[$key]), $normalize($after[$key]));
+        }
+        $this->assertCount(count($before['movements']) + 2, $after['movements']);
+        $this->assertGreaterThan($checkpoint, $this->movementCheckpoint($store, $material));
+        $this->assertAddMaterialsRejected($id, [$material], 'snapshot',
+            'Історія рухів складу змінилася або контрольна точка відсутня. Необхідно повторити перерахунок.');
+    }
+
+    public function test_legacy_material_snapshot_without_checkpoint_is_rejected(): void
+    {
+        $payload = $this->createContext();
+        $material = (int) $payload['rows'][0]['product_id'];
+        $id = $this->createInventory((int) $payload['store_id'], Inventory::TYPE_PARTIAL);
+        $this->addInventoryMaterials($id, [$material]);
+        DB::table('inventory_materials')->where('inventory_id', $id)->where('material_id', $material)
+            ->update(['snapshot_movement_id' => null]);
+        $this->assertAddMaterialsRejected($id, [$material], 'snapshot',
+            'Історія рухів складу змінилася або контрольна точка відсутня. Необхідно повторити перерахунок.');
+    }
 }

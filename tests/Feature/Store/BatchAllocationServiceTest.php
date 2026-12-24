@@ -246,4 +246,173 @@ class BatchAllocationServiceTest extends ClinicTestCase
         $this->assertSame([], $service->loadBatches($store, [], '2026-01-10'));
         $this->assertSame([], $service->loadBatches($store, [$material], '2025-12-31'));
     }
+
+    private function shortageMaterial(array $overrides = []): array
+    {
+        return $this->instrument(7, array_replace([
+            'uses_total' => null, 'uses_left' => null,
+            'qty' => '2.0000', 'qty_left' => '1.5000',
+            'fact_qty' => '20.0000', 'fact_qty_left' => '15.0000',
+            'cost_total' => '200.00', 'cost_left' => '150.00',
+            'price_per_unit' => '10.00000000',
+        ], $overrides));
+    }
+
+    public function test_batch_shortage_partial_material(): void
+    {
+        $batch = $this->shortageMaterial();
+        $before = $batch;
+        $r = $this->service()->allocateBatchShortage($batch, '12');
+        $this->assertSame(7, $r['batch_id']);
+        $this->assertFalse($r['is_instrument']);
+        $this->assertSame('3.0000', $r['fact_qty']);
+        $this->assertSame('0.3000', $r['qty']);
+        $this->assertSame('30.00', $r['cost_amount']);
+        $this->assertSame('1.2000', $r['qty_left']);
+        $this->assertSame('12.0000', $r['fact_qty_left']);
+        $this->assertSame('120.00', $r['cost_left']);
+        $this->assertSame('0.0000', $r['uses_qty']);
+        $this->assertFalse($r['is_exhausted']);
+        $this->assertSame($before, $batch);
+    }
+
+    public function test_batch_shortage_full_material_closes_exact_remainder(): void
+    {
+        $batch = $this->shortageMaterial(['qty_left' => '0.6667',
+            'fact_qty_left' => '6.6667', 'cost_left' => '66.67']);
+        $r = $this->service()->allocateBatchShortage($batch, '0');
+        $this->assertSame('0.6667', $r['qty']);
+        $this->assertSame('6.6667', $r['fact_qty']);
+        $this->assertSame('66.67', $r['cost_amount']);
+        $this->assertSame('0.0000', $r['qty_left']);
+        $this->assertSame('0.0000', $r['fact_qty_left']);
+        $this->assertSame('0.00', $r['cost_left']);
+        $this->assertTrue($r['is_exhausted']);
+    }
+
+    public function test_batch_shortage_cumulative_rounding_matches_act(): void
+    {
+        $batch = $this->shortageMaterial([
+            'qty' => '1.0000', 'qty_left' => '0.6667',
+            'fact_qty' => '3.0000', 'fact_qty_left' => '2.0000',
+            'cost_total' => '100.00', 'cost_left' => '66.67',
+        ]);
+        $service = $this->service();
+        $pool = [1 => [$batch]];
+        $r = $service->allocateBatchShortage($batch, '1');
+        $act = $service->allocate($pool, 1, '1', false);
+        $this->assertSame($act['batches'][0], $r);
+        $this->assertSame('0.3334', $r['qty']);
+        $this->assertSame('33.34', $r['cost_amount']);
+        $this->assertSame('0.3333', $r['qty_left']);
+        $this->assertSame('33.33', $r['cost_left']);
+        $last = $service->allocateBatchShortage($pool[1][0], '0');
+        $this->assertSame('0.3333', $last['qty']);
+        $this->assertSame('33.33', $last['cost_amount']);
+    }
+
+    public function test_batch_shortage_fractional_material(): void
+    {
+        $r = $this->service()->allocateBatchShortage($this->shortageMaterial(), '14.1250');
+        $this->assertSame('0.8750', $r['fact_qty']);
+        $this->assertSame('0.0875', $r['qty']);
+        $this->assertSame('8.75', $r['cost_amount']);
+    }
+
+    public function test_batch_shortage_equal_material_count_returns_null(): void
+    {
+        $this->assertNull($this->service()->allocateBatchShortage($this->shortageMaterial(), '15'));
+    }
+
+    public function test_batch_shortage_accepts_expired_batch(): void
+    {
+        $batch = $this->shortageMaterial(['expiry_date' => '2020-01-01']);
+        $r = $this->service()->allocateBatchShortage($batch, '12');
+        $this->assertSame('2020-01-01', $r['expiry_date']);
+        $this->assertSame('3.0000', $r['fact_qty']);
+    }
+
+    public function test_batch_shortage_present_instrument_preserves_resource(): void
+    {
+        foreach ([$this->instrument(), $this->instrument(1, [
+            'uses_left' => '0.0000', 'cost_left' => '0.00',
+        ])] as $batch) {
+            $before = $batch;
+            $this->assertNull($this->service()->allocateBatchShortage($batch, '1'));
+            $this->assertSame($before, $batch);
+        }
+    }
+
+    public function test_batch_shortage_missing_instrument_writes_off_remaining_resource(): void
+    {
+        $batch = $this->instrument(9, ['uses_left' => '20.0000', 'cost_left' => '400.00']);
+        $before = $batch;
+        $r = $this->service()->allocateBatchShortage($batch, '0');
+        $this->assertSame(9, $r['batch_id']);
+        $this->assertSame('write_off', $r['operation']);
+        $this->assertSame('1.0000', $r['qty']);
+        $this->assertSame('1.0000', $r['fact_qty']);
+        $this->assertSame('20.0000', $r['uses_qty']);
+        $this->assertSame('400.00', $r['cost_amount']);
+        $this->assertSame('400.00', $r['loss_amount']);
+        $this->assertEmptyBalances($r);
+        $this->assertSame($before, $batch);
+    }
+
+    public function test_batch_shortage_missing_amortized_instrument(): void
+    {
+        $batch = $this->instrument(1, ['uses_left' => '0.0000', 'cost_left' => '0.00']);
+        $r = $this->service()->allocateBatchShortage($batch, '0');
+        $this->assertSame('1.0000', $r['fact_qty']);
+        $this->assertSame('1.0000', $r['qty']);
+        $this->assertSame('0.0000', $r['uses_qty']);
+        $this->assertSame('0.00', $r['cost_amount']);
+        $this->assertSame('0.00', $r['loss_amount']);
+        $this->assertEmptyBalances($r);
+    }
+
+    private function assertBatchShortageRejected(array $batch, string $actual, string $field): void
+    {
+        $before = $batch;
+        try {
+            $this->service()->allocateBatchShortage($batch, $actual);
+            $this->fail('Invalid batch count was accepted.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey($field, $e->errors());
+        }
+        $this->assertSame($before, $batch);
+    }
+
+    public function test_batch_shortage_rejects_material_surplus(): void
+    {
+        $this->assertBatchShortageRejected($this->shortageMaterial(), '15.0001', 'actual_fact_qty');
+    }
+
+    public function test_batch_shortage_rejects_invalid_decimal_quantities(): void
+    {
+        foreach (['-1', '', 'abc', '1e0', ' 1', '+1', '1.00001', '100000000', '1.'] as $actual) {
+            $this->assertBatchShortageRejected($this->shortageMaterial(), $actual, 'actual_fact_qty');
+        }
+    }
+
+    public function test_batch_shortage_rejects_invalid_instrument_counts(): void
+    {
+        foreach (['0.5', '1.0001', '2'] as $actual) {
+            $this->assertBatchShortageRejected($this->instrument(), $actual, 'actual_fact_qty');
+        }
+    }
+
+    public function test_batch_shortage_rejects_empty_batch(): void
+    {
+        $this->assertBatchShortageRejected($this->shortageMaterial([
+            'qty_left' => '0.0000', 'fact_qty_left' => '0.0000', 'cost_left' => '0.00',
+        ]), '0', 'batch_id');
+    }
+
+    public function test_batch_shortage_rejects_invalid_instrument_batch_physical_quantity(): void
+    {
+        $this->assertBatchShortageRejected($this->instrument(1, [
+            'fact_qty_left' => '2.0000', 'fact_qty' => '2.0000',
+        ]), '1', 'actual_fact_qty');
+    }
 }
