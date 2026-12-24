@@ -84,6 +84,7 @@ class StoreLossesIsolationTest extends StoreReportTestCase
             'created_at' => self::DATE_AFTER . ' 12:00:00', 'updated_at' => self::DATE_AFTER . ' 12:00:00',
         ]);
         DB::table("{$s}.act_material_financials")->insert([
+            'store_id' => $batch->store_id,
             'id' => $id, 'act_service_financial_id' => 1, 'material_id' => $batch->material_id,
             'batch_id' => $batchId, 'movement_id' => $id, 'is_instrument' => true,
             'quantity' => 0, 'uses_quantity' => $batch->uses_left, 'unit_cost' => bcdiv((string) $batch->cost_left, (string) $batch->uses_left, 8),

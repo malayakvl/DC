@@ -50,6 +50,7 @@ use App\Http\Controllers\Reports\StoreLossesController;
 use App\Http\Controllers\StoreMaterialSettingController;
 use App\Http\Controllers\Reports\StoreCriticalStockReportController;
 use App\Http\Controllers\Reports\StoreCriticalStockController;
+use App\Http\Controllers\InventoryController;
 
 use Inertia\Inertia;
 
@@ -499,6 +500,60 @@ Route::middleware('auth')->group(function () {
         Route::get('/act/create', [ActController::class, 'create'])->name('act.create');
         Route::get('/act/edit/{id}', [ActController::class, 'edit'])->name('act.edit');
         Route::post('/act/update', [ActController::class, 'update'])->name('act.updated');
+
+        // Інвентаризація та введення початкових залишків
+        Route::get('/inventory', [InventoryController::class, 'index'])
+            ->name('inventory.index');
+
+        Route::get('/inventory/create', [InventoryController::class, 'create'])
+            ->name('inventory.create');
+
+        Route::get('/inventory/edit/{id}', [InventoryController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('inventory.edit');
+
+        Route::get('/inventory/view/{id}', [InventoryController::class, 'view'])
+            ->whereNumber('id')
+            ->name('inventory.view');
+
+        Route::post('/inventory/update', [InventoryController::class, 'update'])
+            ->name('inventory.updated');
+
+        Route::post('/inventory/post/{id}', [InventoryController::class, 'post'])
+            ->whereNumber('id')
+            ->name('inventory.post');
+
+        Route::delete('/inventory/{id}', [InventoryController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('inventory.destroy');
+
+        Route::post('/inventory/{id}/materials', [InventoryController::class, 'addMaterials'])
+            ->whereNumber('id')
+            ->name('inventory.materials.add');
+
+        Route::delete('/inventory/{id}/materials', [InventoryController::class, 'removeMaterials'])
+            ->whereNumber('id')
+            ->name('inventory.materials.remove');
+
+        Route::post('/inventory/{id}/counts', [InventoryController::class, 'saveCounts'])
+            ->whereNumber('id')
+            ->name('inventory.counts.save');
+
+        Route::post('/inventory/{id}/surplus', [InventoryController::class, 'saveSurplus'])
+            ->whereNumber('id')
+            ->name('inventory.surplus.save');
+
+        Route::delete('/inventory/{id}/surplus/{itemId}', [InventoryController::class, 'deleteSurplus'])
+            ->whereNumber(['id', 'itemId'])
+            ->name('inventory.surplus.destroy');
+
+        Route::post('/inventory/{id}/recount', [InventoryController::class, 'recount'])
+            ->whereNumber('id')
+            ->name('inventory.recount');
+
+        Route::post('/inventory/{id}/confirm-empty', [InventoryController::class, 'confirmEmpty'])
+            ->whereNumber('id')
+            ->name('inventory.confirm-empty');
 
         Route::get('/money-in', [MoneyInController::class, 'index'])->name('money-in.index');
         Route::get('/money-in/view/{id}', [MoneyInController::class, 'show'])->name('money-in.view');

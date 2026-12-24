@@ -13,8 +13,18 @@ class StoreInstrumentResourceIsolationTest extends StoreReportTestCase
     private const REPORT_DATE = '2026-01-15';
     private const DATE_AFTER = '2026-01-16';
     private const TABLES = [
-        'stores', 'materials', 'material_categories', 'units', 'suppliers',
-        'store_balances', 'store_batches', 'store_movements', 'act_material_financials',
+        'stores',
+        'materials',
+        'material_categories',
+        'units',
+        'suppliers',
+        'store_balances',
+        'store_batches',
+        'store_movements',
+        'act_material_financials',
+        'inventories',
+        'inventory_items',
+        'inventory_materials',
     ];
 
     private function fixture(): array
@@ -227,12 +237,31 @@ class StoreInstrumentResourceIsolationTest extends StoreReportTestCase
     private function snapshot(string $schema): array
     {
         $result = [];
+
         foreach (self::TABLES as $table) {
             $q = DB::table("{$schema}.{$table}");
-            if ($table === 'store_balances') { $q->orderBy('store_id')->orderBy('material_id'); }
-            else { $q->orderBy('id'); }
-            $result[$table] = $q->get()->map(fn ($row) => (array) $row)->all();
+
+            switch ($table) {
+                case 'store_balances':
+                    $q->orderBy('store_id')
+                        ->orderBy('material_id');
+                    break;
+
+                case 'inventory_materials':
+                    $q->orderBy('inventory_id')
+                        ->orderBy('material_id');
+                    break;
+
+                default:
+                    $q->orderBy('id');
+                    break;
+            }
+
+            $result[$table] = $q->get()
+                ->map(fn ($row) => (array) $row)
+                ->all();
         }
+
         return $result;
     }
 

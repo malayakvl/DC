@@ -105,11 +105,19 @@ class Permissions
         'settings-edit',
         'settings-delete',
         'settings-all',
+
+        // акти виполненних работ
         'act-create',
         'act-view',
         'act-edit',
         'act-delete',
         'act-all',
+
+        // Інвентаризація
+        'inventory-create',
+        'inventory-view',
+        'inventory-edit',
+        'inventory-post',
         // новые для RoleController
         'role-list',
         'role-create',
