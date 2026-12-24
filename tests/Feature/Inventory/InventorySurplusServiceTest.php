@@ -186,4 +186,74 @@ final class InventorySurplusServiceTest extends StoreReportTestCase
         $this->reject($id, fn () => $this->save($id,[$row]));
         $this->reject($id, fn () => $this->remove($id,$item));
     }
+
+    private function postIncomeForSurplus(array $payload): void
+    {
+        unset($payload['id']);
+        $payload['invoice_number'] = 'TEST-' . \Illuminate\Support\Str::uuid();
+        $payload['status'] = 'posted';
+        $invoice = $this->saveInvoice($payload);
+        $this->assertSame('posted', $invoice->status);
+        $schema = 'clinic_' . (int) $this->clinicId;
+        DB::statement("SET LOCAL search_path TO {$schema}, public, core");
+        $this->assertSame($schema, DB::selectOne('SELECT current_schema() AS schema')->schema);
+    }
+
+    public static function staleSurplusOperations(): array
+    {
+        return ['add' => ['add'], 'edit' => ['edit'], 'delete' => ['delete']];
+    }
+
+    #[DataProvider('staleSurplusOperations')]
+    public function test_stale_snapshot_rejects_surplus_operation(string $operation): void
+    {
+        [$id, $row, $payload] = $this->context();
+        [$item] = $this->save($id, [$row]);
+        $this->postIncomeForSurplus($payload);
+        $before = $this->snapshot($id);
+        try {
+            match ($operation) {
+                'add' => $this->save($id, [$row]),
+                'edit' => $this->save($id, [array_replace($row, ['id' => $item, 'cost_amount' => '200'])]),
+                'delete' => $this->remove($id, $item),
+            };
+            $this->fail('Expected stale snapshot validation error.');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('snapshot', $e->errors());
+        }
+        $this->assertSame($before, $this->snapshot($id));
+    }
+
+    public static function accountingRowOperations(): array
+    {
+        return ['edit' => ['edit'], 'delete' => ['delete']];
+    }
+
+    #[DataProvider('accountingRowOperations')]
+    public function test_accounting_row_cannot_be_changed_as_surplus(string $operation): void
+    {
+        [, $row, $payload] = $this->context();
+        $this->postIncomeForSurplus($payload);
+        $id = app(InventoryDraftService::class)->create(
+            $this->clinicId, $this->filialId, (int) $payload['store_id'],
+            (int) $this->clinicUser->id, 'full'
+        );
+        $item = (int) DB::table('inventory_items')->where('inventory_id', $id)
+            ->where('material_id', $row['material_id'])->whereNotNull('batch_id')->sole()->id;
+        $this->reject($id, function () use ($operation, $id, $row, $item): void {
+            if ($operation === 'edit') {
+                $this->save($id, [array_replace($row, ['id' => $item])]);
+            } else {
+                $this->remove($id, $item);
+            }
+        });
+    }
+
+    public function test_nonexistent_surplus_cannot_be_deleted(): void
+    {
+        [$id, $row] = $this->context();
+        [$item] = $this->save($id, [$row]);
+        $this->remove($id, $item);
+        $this->reject($id, fn () => $this->remove($id, $item));
+    }
 }
