@@ -78,6 +78,12 @@ class ActPostingService
                 ]);
             }
 
+            // Загальна транзакційна блокировка складу.
+            DB::selectOne(
+                'SELECT core.lock_store(CAST(? AS text), CAST(? AS bigint))',
+                [$schema, $storeId],
+            );
+
             $actDate = \Carbon\Carbon::parse(
                 $act->act_date
             )->toDateString();
