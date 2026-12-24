@@ -782,4 +782,62 @@ class InventoryDraftService
             DB::table('inventories')->where('id', $inventoryId)->update($header);
         });
     }
+    public function destroy(int $clinicId, int $filialId, int $inventoryId): void
+    {
+        DB::transaction(function () use ($clinicId, $filialId, $inventoryId): void {
+            $schema = $this->ensureClinicContext($clinicId);
+            $inventory = $this->lockDraftInventory($inventoryId, $filialId);
+            $storeId = (int) $inventory->store_id;
+            $this->ensureStoreContext($clinicId, $filialId, $storeId);
+            $this->lockStore($schema, $storeId);
+
+            DB::table('inventories')->where('id', $inventoryId)->delete();
+        });
+    }
+
+    public function removeMaterials(
+        int $clinicId,
+        int $filialId,
+        int $inventoryId,
+        array $materialIds
+    ): int {
+        return DB::transaction(function () use ($clinicId, $filialId, $inventoryId, $materialIds): int {
+            $schema = $this->ensureClinicContext($clinicId);
+            $inventory = $this->lockDraftInventory($inventoryId, $filialId);
+            if ($inventory->inventory_type !== Inventory::TYPE_PARTIAL) {
+                throw ValidationException::withMessages([
+                    'inventory_type' => 'Виключення матеріалів доступне лише для часткової інвентаризації.',
+                ]);
+            }
+            $storeId = (int) $inventory->store_id;
+            $this->ensureStoreContext($clinicId, $filialId, $storeId);
+            $this->lockStore($schema, $storeId);
+
+            $ids = [];
+            foreach ($materialIds as $materialId) {
+                $ids[] = $this->surplusId($materialId, 'materials');
+            }
+            $ids = array_values(array_unique($ids));
+            if ($ids === []) {
+                throw ValidationException::withMessages(['materials' => 'Не обрано жодного матеріалу.']);
+            }
+            $scope = DB::table('inventory_materials')->where('inventory_id', $inventoryId);
+            if ((clone $scope)->whereIn('material_id', $ids)->count() !== count($ids)) {
+                throw ValidationException::withMessages([
+                    'materials' => 'Один або декілька матеріалів не входять до інвентаризації.',
+                ]);
+            }
+            DB::table('inventory_items')->where('inventory_id', $inventoryId)
+                ->whereIn('material_id', $ids)->delete();
+            $removed = (clone $scope)->whereIn('material_id', $ids)->delete();
+            $timestamp = DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value;
+            DB::table('inventories')->where('id', $inventoryId)->update([
+                'snapshot_at' => $scope->min('snapshot_at'),
+                'snapshot_movement_id' => null,
+                'empty_confirmed_at' => null,
+                'updated_at' => $timestamp,
+            ]);
+            return $removed;
+        });
+    }
 }
