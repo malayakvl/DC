@@ -708,4 +708,184 @@ class InventoryDraftService
             return count($counts);
         });
     }
+
+    private function surplusError(string $field, string $message): never
+    {
+        throw ValidationException::withMessages([$field => $message]);
+    }
+
+    private function surplusId(mixed $value, string $field): int
+    {
+        if ((!is_int($value) && !is_string($value))
+            || !preg_match('/^[1-9][0-9]*$/D', (string) $value)
+            || filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            $this->surplusError($field, 'Некоректний ідентифікатор.');
+        }
+        return (int) $value;
+    }
+
+    private function surplusDecimal(mixed $value, string $field, int $digits, int $scale): string
+    {
+        if ((!is_string($value) && !is_int($value))
+            || !preg_match('/^\d{1,' . $digits . '}(?:\.\d{1,' . $scale . '})?$/D', (string) $value)) {
+            $this->surplusError($field, 'Некоректне числове значення.');
+        }
+        return bcadd((string) $value, '0', $scale);
+    }
+
+    /** Insert or replace surplus rows; omitted rows are unchanged. Returns row IDs in input order. */
+    public function saveSurplus(int $clinicId, int $filialId, int $inventoryId, array $items): array
+    {
+        return DB::transaction(function () use ($clinicId, $filialId, $inventoryId, $items): array {
+            $schema = $this->ensureClinicContext($clinicId);
+            $inventory = $this->lockDraftInventory($inventoryId, $filialId);
+            $storeId = (int) $inventory->store_id;
+            $this->ensureStoreContext($clinicId, $filialId, $storeId);
+            $this->lockStore($schema, $storeId);
+            $this->ensureSnapshotIsCurrent($inventory);
+            if (!$items || !array_is_list($items)) {
+                $this->surplusError('items', 'Не передано рядки надлишків.');
+            }
+            $timestamp = DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value;
+            $ids = [];
+            $seen = [];
+            foreach ($items as $item) {
+                if (!is_array($item) || array_diff(array_keys($item), [
+                    'id', 'material_id', 'actual_qty', 'actual_fact_qty', 'cost_amount',
+                    'producer_id', 'expiry_date', 'instrument_state', 'uses_left', 'comment',
+                ])) {
+                    $this->surplusError('items', 'Некоректний рядок надлишку.');
+                }
+                $id = isset($item['id']) ? $this->surplusId($item['id'], 'id') : null;
+                if ($id !== null) {
+                    if (isset($seen[$id])) {
+                        $this->surplusError('items', 'Рядок передано повторно.');
+                    }
+                    $seen[$id] = true;
+                    if (!DB::table('inventory_items')->where('inventory_id', $inventoryId)
+                        ->where('id', $id)->whereNull('batch_id')->exists()) {
+                        $this->surplusError('id', 'Рядок надлишку не знайдено.');
+                    }
+                }
+                $materialId = $this->surplusId($item['material_id'] ?? null, 'material_id');
+                $material = DB::table('materials')->where('id', $materialId)->sharedLock()->first();
+                if (!$material || $material->is_kit) {
+                    $this->surplusError('material_id', 'Оберіть фізичний матеріал.');
+                }
+                if ($inventory->inventory_type === Inventory::TYPE_PARTIAL
+                    && !DB::table('inventory_materials')->where('inventory_id', $inventoryId)
+                        ->where('material_id', $materialId)->exists()) {
+                    $this->surplusError('material_id', 'Матеріал не входить до області інвентаризації.');
+                }
+                $qty = $this->surplusDecimal($item['actual_qty'] ?? null, 'actual_qty', 8, 4);
+                $fact = $this->surplusDecimal($item['actual_fact_qty'] ?? null, 'actual_fact_qty', 8, 4);
+                $cost = $this->surplusDecimal($item['cost_amount'] ?? null, 'cost_amount', 14, 2);
+                if (bccomp($qty, '0', 4) <= 0 || bccomp($fact, '0', 4) <= 0) {
+                    $this->surplusError('actual_fact_qty', 'Кількість надлишку має бути додатною.');
+                }
+                $state = $item['instrument_state'] ?? null;
+                $requestedUses = $item['uses_left'] ?? null;
+                $total = $left = null;
+                $instrument = (bool) $material->is_instrument;
+                if ($instrument) {
+                    $norm = $this->surplusDecimal($material->expected_uses === null ? null : (string) $material->expected_uses, 'uses_left', 8, 4);
+                    if (bccomp($norm, '0', 4) <= 0 || bccomp($norm, bcadd($norm, '0', 0), 4) !== 0
+                        || bccomp($fact, bcadd($fact, '0', 0), 4) !== 0
+                        || !in_array($state, ['new', 'known', 'unknown'], true)) {
+                        $this->surplusError('instrument_state', 'Некоректний стан або ресурс інструмента.');
+                    }
+                    if (bccomp($fact, '10000', 4) > 0) {
+                        $this->surplusError('actual_fact_qty', 'Не більше 10000 інструментів у рядку.');
+                    }
+                    if ($state !== 'new' && bccomp($fact, '1', 4) !== 0) {
+                        $this->surplusError('actual_fact_qty', 'Вживаний інструмент вводиться окремим рядком.');
+                    }
+                    if ($state === 'known') {
+                        $left = $this->surplusDecimal($requestedUses, 'uses_left', 8, 4);
+                        if (bccomp($left, $norm, 4) > 0 || bccomp($left, bcadd($left, '0', 0), 4) !== 0) {
+                            $this->surplusError('uses_left', 'Некоректний залишковий ресурс.');
+                        }
+                        $total = bccomp($left, '0', 4) === 0 ? $norm : $left;
+                    } else {
+                        $total = $norm;
+                        $left = $state === 'new' ? $norm : '0.0000';
+                        if ($requestedUses !== null && bccomp($this->surplusDecimal($requestedUses, 'uses_left', 8, 4), $left, 4) !== 0) {
+                            $this->surplusError('uses_left', 'Ресурс не відповідає стану інструмента.');
+                        }
+                    }
+                    if (bccomp($left, '0', 4) === 0 && bccomp($cost, '0', 2) !== 0) {
+                        $this->surplusError('cost_amount', 'Інструмент без ресурсу має нульову вартість.');
+                    }
+                } elseif ($state !== null || $requestedUses !== null) {
+                    $this->surplusError('instrument_state', 'Матеріал не має ресурсу інструмента.');
+                }
+                $producer = $material->producer_id;
+                if (isset($item['producer_id']) && $this->surplusId($item['producer_id'], 'producer_id') !== (int) $producer) {
+                    $this->surplusError('producer_id', 'Виробник має відповідати картці матеріалу.');
+                }
+                $expiry = $item['expiry_date'] ?? null;
+                if ($expiry !== null && (!is_string($expiry) || !preg_match('/^(\d{4})-(\d{2})-(\d{2})$/D', $expiry, $date)
+                    || !checkdate((int) $date[2], (int) $date[3], (int) $date[1]))) {
+                    $this->surplusError('expiry_date', 'Некоректна дата придатності.');
+                }
+                $comment = $item['comment'] ?? null;
+                if ($comment !== null && (!is_string($comment) || str_contains($comment, "\0"))) {
+                    $this->surplusError('comment', 'Некоректний коментар.');
+                }
+                // Validate the exact future split with the same calculator as posting.
+                try {
+                    $calculated = DB::transaction(fn () => DB::selectOne(
+                        'SELECT ROUND(SUM(cost_total) / SUM(fact_qty), 8)::text AS price, COUNT(*) AS parts
+                         FROM core.calculate_batch_parts(CAST(? AS numeric), CAST(? AS numeric), CAST(? AS numeric), CAST(? AS boolean), CAST(? AS numeric), CAST(? AS numeric))',
+                        [$qty, $fact, $cost, $instrument ? 'true' : 'false', $total, $left]
+                    ));
+                } catch (\Illuminate\Database\QueryException $e) {
+                    if ((string) $e->getCode() !== 'P0001') {
+                        throw $e;
+                    }
+                    $this->surplusError('items', 'Некоректні параметри формування партій.');
+                }
+                $row = [
+                    'material_id' => $materialId, 'batch_id' => null,
+                    'producer_id' => $producer, 'expiry_date' => $expiry,
+                    'accounting_qty' => '0.0000', 'accounting_fact_qty' => '0.0000',
+                    'accounting_uses_left' => null, 'accounting_cost_left' => '0.00',
+                    'actual_qty' => $qty, 'actual_fact_qty' => $fact,
+                    'price_per_unit' => $calculated->price, 'cost_amount' => $cost,
+                    'instrument_state' => $state, 'uses_total' => $total, 'uses_left' => $left,
+                    'comment' => $comment, 'updated_at' => $timestamp,
+                ];
+                if ($id === null) {
+                    $id = DB::table('inventory_items')->insertGetId($row + [
+                        'inventory_id' => $inventoryId, 'created_at' => $timestamp,
+                    ]);
+                } else {
+                    DB::table('inventory_items')->where('inventory_id', $inventoryId)
+                        ->where('id', $id)->whereNull('batch_id')->update($row);
+                }
+                $ids[] = (int) $id;
+            }
+            DB::table('inventories')->where('id', $inventoryId)->update(['updated_at' => $timestamp]);
+            return $ids;
+        });
+    }
+
+    public function deleteSurplus(int $clinicId, int $filialId, int $inventoryId, int $itemId): void
+    {
+        DB::transaction(function () use ($clinicId, $filialId, $inventoryId, $itemId): void {
+            $schema = $this->ensureClinicContext($clinicId);
+            $inventory = $this->lockDraftInventory($inventoryId, $filialId);
+            $storeId = (int) $inventory->store_id;
+            $this->ensureStoreContext($clinicId, $filialId, $storeId);
+            $this->lockStore($schema, $storeId);
+            $this->ensureSnapshotIsCurrent($inventory);
+            if (DB::table('inventory_items')->where('inventory_id', $inventoryId)
+                ->where('id', $itemId)->whereNull('batch_id')->delete() !== 1) {
+                $this->surplusError('id', 'Рядок надлишку не знайдено.');
+            }
+            DB::table('inventories')->where('id', $inventoryId)->update([
+                'updated_at' => DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value,
+            ]);
+        });
+    }
 }
