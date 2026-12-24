@@ -17,6 +17,10 @@
             <directory>tests/Feature/Act</directory>
         </testsuite>
 
+        <testsuite name="Inventory">
+            <directory>tests/Feature/Inventory</directory>
+        </testsuite>
+
         <testsuite name="Reports">
             <directory>tests/Feature/Reports</directory>
         </testsuite>
