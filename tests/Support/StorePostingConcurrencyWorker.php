@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Models\User;
+use App\Services\Inventory\InventoryPostingService;
+use Illuminate\Validation\ValidationException;
 use App\Services\Act\ActPostingService;
 use Illuminate\Support\Facades\DB;
 
@@ -71,6 +73,8 @@ final class StorePostingConcurrencyWorker
                 $job,
                 $schema
             ),
+
+            'inventory' => $this->postInventory($job),
 
             default => throw new \LogicException(
                 'Unknown document kind.'
@@ -166,5 +170,17 @@ final class StorePostingConcurrencyWorker
             'http_status' => $response->getStatusCode(),
             'total_amount' => (string) $invoice->total_amount,
         ];
+    }
+    private function postInventory(array $job): array
+    {
+        try {
+            app(InventoryPostingService::class)->post(
+                (int) $job['clinic'], (int) $job['filial'],
+                (int) $job['document_id'], (int) $job['user']
+            );
+            return ['status' => 'posted'];
+        } catch (ValidationException $e) {
+            return ['status' => 'rejected', 'errors' => $e->errors()];
+        }
     }
 }
