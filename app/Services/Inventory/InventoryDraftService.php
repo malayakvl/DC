@@ -888,4 +888,55 @@ class InventoryDraftService
             ]);
         });
     }
+
+    /** Повторний перерахунок: повна заміна знімка чернетки. */
+    public function recount(int $clinicId, int $filialId, int $inventoryId): void
+    {
+        DB::transaction(function () use ($clinicId, $filialId, $inventoryId): void {
+            $schema = $this->ensureClinicContext($clinicId);
+            $inventory = $this->lockDraftInventory($inventoryId, $filialId);
+            $storeId = (int) $inventory->store_id;
+            $this->ensureStoreContext($clinicId, $filialId, $storeId);
+            $this->lockStore($schema, $storeId);
+
+            // Застарілий знімок тут допустимий: саме його замінюємо.
+            $timestamp = DB::selectOne(
+                'SELECT clock_timestamp()::timestamp AS value'
+            )->value;
+            $isFull = $inventory->inventory_type === Inventory::TYPE_FULL;
+            $materialIds = $isFull ? null : DB::table('inventory_materials')
+                ->where('inventory_id', $inventoryId)
+                ->orderBy('material_id')
+                ->pluck('material_id')
+                ->map(static fn ($id): int => (int) $id)
+                ->all();
+
+            // Видаляємо також надлишки та результати попереднього підрахунку.
+            DB::table('inventory_items')->where('inventory_id', $inventoryId)->delete();
+
+            if ($isFull) {
+                $this->createSnapshot($inventoryId, $storeId, $timestamp);
+            } else {
+                foreach (array_chunk($materialIds, 500) as $chunk) {
+                    $movementIds = $this->lastMovementIdsByMaterial($storeId, $chunk);
+                    foreach ($chunk as $materialId) {
+                        DB::table('inventory_materials')
+                            ->where('inventory_id', $inventoryId)
+                            ->where('material_id', $materialId)
+                            ->update([
+                                'snapshot_at' => $timestamp,
+                                'snapshot_movement_id' => (int) ($movementIds[$materialId] ?? 0),
+                            ]);
+                    }
+                    $this->createSnapshot($inventoryId, $storeId, $timestamp, $chunk);
+                }
+            }
+
+            DB::table('inventories')->where('id', $inventoryId)->update([
+                'snapshot_at' => ($isFull || $materialIds !== []) ? $timestamp : null,
+                'snapshot_movement_id' => $isFull ? $this->lastMovementId($storeId) : null,
+                'updated_at' => $timestamp,
+            ]);
+        });
+    }
 }
