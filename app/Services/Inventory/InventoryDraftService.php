@@ -864,8 +864,11 @@ class InventoryDraftService
                         ->where('id', $id)->whereNull('batch_id')->update($row);
                 }
                 $ids[] = (int) $id;
+                DB::table('inventory_materials')->where('inventory_id', $inventoryId)
+                    ->where('material_id', $materialId)->update(['empty_confirmed_at' => null]);
             }
             DB::table('inventories')->where('id', $inventoryId)->update(['updated_at' => $timestamp]);
+            DB::table('inventories')->where('id', $inventoryId)->update(['empty_confirmed_at' => null]);
             return $ids;
         });
     }
@@ -926,6 +929,7 @@ class InventoryDraftService
                             ->update([
                                 'snapshot_at' => $timestamp,
                                 'snapshot_movement_id' => (int) ($movementIds[$materialId] ?? 0),
+                                'empty_confirmed_at' => null,
                             ]);
                     }
                     $this->createSnapshot($inventoryId, $storeId, $timestamp, $chunk);
@@ -935,8 +939,52 @@ class InventoryDraftService
             DB::table('inventories')->where('id', $inventoryId)->update([
                 'snapshot_at' => ($isFull || $materialIds !== []) ? $timestamp : null,
                 'snapshot_movement_id' => $isFull ? $this->lastMovementId($storeId) : null,
+                'empty_confirmed_at' => null,
                 'updated_at' => $timestamp,
             ]);
+        });
+    }
+    /** Підтвердження фактичної відсутності залишків. */
+    public function confirmEmpty(
+        int $clinicId,
+        int $filialId,
+        int $inventoryId,
+        ?int $materialId = null
+    ): void {
+        DB::transaction(function () use ($clinicId, $filialId, $inventoryId, $materialId): void {
+            $schema = $this->ensureClinicContext($clinicId);
+            $inventory = $this->lockDraftInventory($inventoryId, $filialId);
+            $storeId = (int) $inventory->store_id;
+            $this->ensureStoreContext($clinicId, $filialId, $storeId);
+            $this->lockStore($schema, $storeId);
+            $this->ensureSnapshotIsCurrent($inventory);
+
+            $isFull = $inventory->inventory_type === Inventory::TYPE_FULL;
+            $items = DB::table('inventory_items')->where('inventory_id', $inventoryId);
+            if ($isFull) {
+                if ($materialId !== null || $inventory->snapshot_at === null) {
+                    $this->surplusError('material_id', 'Підтвердження має стосуватися всього складу.');
+                }
+            } else {
+                if ($materialId === null || !DB::table('inventory_materials')
+                    ->where('inventory_id', $inventoryId)->where('material_id', $materialId)->exists()) {
+                    $this->surplusError('material_id', 'Матеріал не входить до області інвентаризації.');
+                }
+                $items->where('material_id', $materialId);
+            }
+            if ($items->exists()) {
+                $this->surplusError('items', 'Є облікові залишки або надлишки. Підтвердження порожнього залишку неможливе.');
+            }
+            $timestamp = DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value;
+            if (!$isFull) {
+                DB::table('inventory_materials')->where('inventory_id', $inventoryId)
+                    ->where('material_id', $materialId)->update(['empty_confirmed_at' => $timestamp]);
+            }
+            $header = ['updated_at' => $timestamp];
+            if ($isFull) {
+                $header['empty_confirmed_at'] = $timestamp;
+            }
+            DB::table('inventories')->where('id', $inventoryId)->update($header);
         });
     }
 }
