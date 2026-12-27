@@ -112,6 +112,13 @@ export const DEFAULT_PERMISSIONS = [
   'inventory-edit',
   'inventory-delete',
   'inventory-all',
+
+  'stock-transfer-create',
+  'stock-transfer-view',
+  'stock-transfer-edit',
+  'stock-transfer-delete',
+  'stock-transfer-post',
+
   // новые для RoleController
   'role-list',
   'role-create',

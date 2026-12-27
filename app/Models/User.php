@@ -154,28 +154,79 @@ class User extends Authenticatable implements MustVerifyEmail, HasLocalePreferen
 
     public function canClinic(string $permission): bool
     {
-        $clinicId = session('clinic_id');
-        $filialId = session('filial_id');
+        $clinicId = filter_var(
+            session('clinic_id'),
+            FILTER_VALIDATE_INT
+        );
 
-        if (!$clinicId || !$filialId) {
+        $filialId = filter_var(
+            session('filial_id'),
+            FILTER_VALIDATE_INT
+        );
+
+        if ($clinicId <= 0 || $filialId <= 0) {
             return false;
         }
 
-        // Берём роль именно для этого филиала
-        $roleData = DB::table('clinic_'. $clinicId .'.clinic_filial_user')
+        return $this->canClinicFilial(
+            $permission,
+            (int) $clinicId,
+            (int) $filialId
+        );
+    }
+
+    public function canClinicFilial(
+        string $permission,
+        int $clinicId,
+        int $filialId
+    ): bool {
+        if (
+            $clinicId <= 0
+            || $filialId <= 0
+            || trim($permission) === ''
+        ) {
+            return false;
+        }
+
+        $schema = 'clinic_' . $clinicId;
+
+        $currentSchema = DB::selectOne(
+            'SELECT current_schema() AS schema'
+        )->schema;
+
+        if ($currentSchema !== $schema) {
+            return false;
+        }
+
+        $isMember = DB::table('core.clinic_user')
+            ->where('clinic_id', $clinicId)
             ->where('user_id', $this->id)
-            ->where('filial_id', $filialId)
-            ->first();
+            ->exists();
 
-        if (!$roleData) {
+        if (!$isMember) {
             return false;
         }
 
-        // Проверяем право именно для этой роли через БД
-        return DB::table('role_has_permissions')
-            ->join('permissions', 'permissions.id', '=', 'role_has_permissions.permission_id')
-            ->where('role_has_permissions.role_id', $roleData->role_id)
-            ->where('permissions.name', $permission)
+        return DB::table(
+            "{$schema}.clinic_filial_user as cfu"
+        )
+            ->join(
+                "{$schema}.role_has_permissions as rp",
+                'rp.role_id',
+                '=',
+                'cfu.role_id'
+            )
+            ->join(
+                "{$schema}.permissions as p",
+                'p.id',
+                '=',
+                'rp.permission_id'
+            )
+            ->where('cfu.clinic_id', $clinicId)
+            ->where('cfu.filial_id', $filialId)
+            ->where('cfu.user_id', $this->id)
+            ->where('p.name', $permission)
+            ->where('p.guard_name', 'web')
             ->exists();
     }
 

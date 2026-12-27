@@ -25,6 +25,8 @@
             <directory>tests/Feature/Store</directory>
         </testsuite>
 
+
+
         <testsuite name="Reports">
             <directory>tests/Feature/Reports</directory>
         </testsuite>
@@ -36,6 +38,11 @@
         <testsuite name="Materials">
             <directory>tests/Feature/Materials</directory>
         </testsuite>
+
+        <testsuite name="StockTransfer">
+            <directory>tests/Feature/StockTransfer</directory>
+        </testsuite>
+
     </testsuites>
 
     <source>
