@@ -1,5 +1,5 @@
 import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
-import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { Head, router, useForm } from '@inertiajs/react';
 import React, { useState } from 'react';
 import { useSelector } from 'react-redux';
 import { appLangSelector } from '@/Redux/Layout/selectors';
@@ -31,7 +31,7 @@ const getCategoryIcon = (colName: any) => {
       return { icon: 'post_add', bg: 'bg-teal-500/15', text: 'text-teal-700' };
     case 'invoice-outgoing':
       return { icon: 'receipt_long', bg: 'bg-teal-500/15', text: 'text-teal-700' };
-    case 'invoice-change':
+    case 'stock-transfer':
       return { icon: 'swap_horiz', bg: 'bg-teal-500/15', text: 'text-teal-700' };
     case 'opening-balance':
       return { icon: 'playlist_add', bg: 'bg-teal-500/15', text: 'text-teal-700' };

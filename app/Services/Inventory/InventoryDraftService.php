@@ -167,6 +167,86 @@ class InventoryDraftService
         });
     }
 
+    /**
+     * Редагування заголовка чернетки.
+     * Зміна складу або типу повністю замінює область та знімок.
+     */
+    public function updateHeader(
+        int $clinicId,
+        int $filialId,
+        int $inventoryId,
+        array $data
+    ): void {
+        DB::transaction(function () use ($clinicId, $filialId, $inventoryId, $data): void {
+            $schema = $this->ensureClinicContext($clinicId);
+            $inventory = $this->lockDraftInventory($inventoryId, $filialId);
+            $oldStoreId = (int) $inventory->store_id;
+            $storeId = (int) ($data['store_id'] ?? $oldStoreId);
+            $type = $data['inventory_type'] ?? $inventory->inventory_type;
+
+            if (!in_array($type, [Inventory::TYPE_FULL, Inventory::TYPE_PARTIAL], true)) {
+                throw ValidationException::withMessages([
+                    'inventory_type' => 'Некоректний тип інвентаризації.',
+                ]);
+            }
+
+            $this->ensureStoreContext($clinicId, $filialId, $oldStoreId);
+            if ($storeId !== $oldStoreId) {
+                $this->ensureStoreContext($clinicId, $filialId, $storeId);
+            }
+
+            $reset = $storeId !== $oldStoreId || $type !== $inventory->inventory_type;
+            if ($reset && !in_array($data['reset_snapshot'] ?? false, [true, 1, '1'], true)) {
+                throw ValidationException::withMessages([
+                    'reset_snapshot' => 'Підтвердьте скидання табличної частини при зміні складу або типу.',
+                ]);
+            }
+
+            $header = [];
+            if (array_key_exists('comment', $data)) {
+                $header['comment'] = $data['comment'];
+            }
+
+            if ($reset) {
+                // Документ вже заблоковано. Склади блокуємо в єдиному порядку.
+                $storeIds = array_values(array_unique([$oldStoreId, $storeId]));
+                sort($storeIds, SORT_NUMERIC);
+                foreach ($storeIds as $lockedStoreId) {
+                    $this->lockStore($schema, $lockedStoreId);
+                }
+
+                $timestamp = DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value;
+                $isFull = $type === Inventory::TYPE_FULL;
+
+                // Видаляємо виключно дані цього чернеткового документа.
+                DB::table('inventory_items')->where('inventory_id', $inventoryId)->delete();
+                DB::table('inventory_materials')->where('inventory_id', $inventoryId)->delete();
+
+                $header += [
+                    'store_id' => $storeId,
+                    'inventory_type' => $type,
+                    'snapshot_at' => $isFull ? $timestamp : null,
+                    'snapshot_movement_id' => $isFull ? $this->lastMovementId($storeId) : null,
+                    'empty_confirmed_at' => null,
+                    'updated_at' => $timestamp,
+                ];
+
+                DB::table('inventories')->where('id', $inventoryId)->update($header);
+                if ($isFull) {
+                    $this->createSnapshot($inventoryId, $storeId, $timestamp);
+                }
+
+                return;
+            }
+
+            // Без зміни складу/типу зберігаємо існуючі рядки та знімок.
+            if ($header !== []) {
+                $header['updated_at'] = DB::selectOne('SELECT clock_timestamp()::timestamp AS value')->value;
+                DB::table('inventories')->where('id', $inventoryId)->update($header);
+            }
+        });
+    }
+
     private function createSnapshot(
         int $inventoryId,
         int $storeId,

@@ -25,7 +25,6 @@ use App\Http\Controllers\PatientStatusController;
 use App\Http\Controllers\SupplierController;
 use App\Http\Controllers\ActController;
 use App\Http\Controllers\ReportController;
-use App\Http\Controllers\OpeningBalanceController;
 use App\Http\Controllers\PaymentMethodController;
 use App\Http\Controllers\VisitScheduleStatusController;
 use App\Http\Controllers\MoneyInController;
@@ -50,6 +49,7 @@ use App\Http\Controllers\Reports\StoreLossesController;
 use App\Http\Controllers\StoreMaterialSettingController;
 use App\Http\Controllers\Reports\StoreCriticalStockReportController;
 use App\Http\Controllers\Reports\StoreCriticalStockController;
+use App\Http\Controllers\StockTransferController;
 use App\Http\Controllers\InventoryController;
 
 use Inertia\Inertia;
@@ -332,6 +332,8 @@ Route::middleware('auth')->group(function () {
                     '/critical-stock',
                     [StoreCriticalStockReportController::class, 'index']
                 )->name('critical-stock');
+
+
             });
 
         Route::get('/roles', [RoleController::class, 'index'])->name('role.index');
@@ -555,6 +557,47 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('inventory.confirm-empty');
 
+        Route::post('/inventory/{id}/materials/search', [InventoryController::class, 'searchMaterials'])
+            ->whereNumber('id')
+            ->name('inventory.materials.search');
+
+        Route::get('/stock-transfer', [StockTransferController::class, 'index'])
+            ->name('stock-transfer.index');
+
+        Route::get('/stock-transfer/create', [StockTransferController::class, 'create'])
+            ->name('stock-transfer.create');
+
+        Route::get('/stock-transfer/edit/{id}', [StockTransferController::class, 'edit'])
+            ->whereNumber('id')
+            ->name('stock-transfer.edit');
+
+        Route::get('/stock-transfer/view/{id}', [StockTransferController::class, 'view'])
+            ->whereNumber('id')
+            ->name('stock-transfer.view');
+
+        Route::post('/stock-transfer/update', [StockTransferController::class, 'update'])
+            ->name('stock-transfer.update');
+
+        Route::post('/stock-transfer/preview/{id}', [StockTransferController::class, 'preview'])
+            ->whereNumber('id')
+            ->name('stock-transfer.preview');
+
+        Route::post('/stock-transfer/post/{id}', [StockTransferController::class, 'post'])
+            ->whereNumber('id')
+            ->name('stock-transfer.post');
+
+        Route::delete('/stock-transfer/{id}', [StockTransferController::class, 'destroy'])
+            ->whereNumber('id')
+            ->name('stock-transfer.destroy');
+
+        Route::post('/stock-transfer/{id}/materials/search', [StockTransferController::class, 'searchMaterials'])
+            ->whereNumber('id')
+            ->name('stock-transfer.materials.search');
+
+        Route::get('/stock-transfer/{id}/batches', [StockTransferController::class, 'batches'])
+            ->whereNumber('id')
+            ->name('stock-transfer.batches');
+
         Route::get('/money-in', [MoneyInController::class, 'index'])->name('money-in.index');
         Route::get('/money-in/view/{id}', [MoneyInController::class, 'show'])->name('money-in.view');
         Route::post('/money-in/update', [MoneyInController::class, 'update'])->name('money-in.updated');
@@ -577,10 +620,6 @@ Route::middleware('auth')->group(function () {
             ->whereNumber('id')
             ->name('invoice.incoming.destroy');
 
-        Route::get('/opening-balance', [OpeningBalanceController::class, 'index'])->name('opening-balance.index');
-        Route::get('/opening-balance/create', [OpeningBalanceController::class, 'create'])->name('opening-balance.create');
-        Route::get('/opening-balance/edit/{id}', [OpeningBalanceController::class, 'edit'])->name('opening-balance.edit');
-        Route::post('/opening-balance/update', [OpeningBalanceController::class, 'update'])->name('opening-balance.updated');
 
 
         Route::get('/invoice-outgoing', [OutgoingInvoiceController::class, 'index'])->name('invoice.index');

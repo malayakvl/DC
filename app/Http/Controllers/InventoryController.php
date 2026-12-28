@@ -104,6 +104,11 @@ class InventoryController extends Controller
                         'items' => [],
                     ],
 
+                    'permissions' => [
+                        'edit' => $request->user()->canClinic('inventory-edit'),
+                        'view' => $request->user()->canClinic('inventory-view'),
+                    ],
+
                     'typeData' => [
                         [
                             'id' => Inventory::TYPE_FULL,
@@ -166,6 +171,12 @@ class InventoryController extends Controller
                 'listData' => $query->orderByDesc('i.document_date')->orderByDesc('i.id')
                     ->offset($data['offset'] ?? 0)->limit($data['limit'] ?? 20)->get(),
                 'filters' => $data,
+                'permissions' => [
+                    'create' => $request->user()->canClinic('inventory-create'),
+                    'edit' => $request->user()->canClinic('inventory-edit'),
+                    'view' => $request->user()->canClinic('inventory-view'),
+                    'post' => $request->user()->canClinic('inventory-post'),
+                ],
             ]);
         });
     }
@@ -176,11 +187,18 @@ class InventoryController extends Controller
             function ($clinicId, $filialId) use ($request, $id, $edit) {
                 $document = $this->document($filialId, $id, $edit);
                 $rows = DB::table('inventory_items as i')->leftJoin('materials as m', 'm.id', '=', 'i.material_id')
-                    ->where('i.inventory_id', $id)->select('i.*', 'm.name as material_name',
-                        'm.articul', 'm.is_instrument', 'm.expected_uses', 'm.unit_id', 'm.weightunit_id')
+                    ->leftJoin('units as u', 'u.id', '=', 'm.weightunit_id')
+                    ->leftJoin('units as pu', 'pu.id', '=', 'm.unit_id')
+                    ->where('i.inventory_id', $id)->select('i.*', 'm.name as material_name', 'u.name as fact_unit_name',
+                        'm.articul', 'm.is_instrument', 'm.expected_uses', 'm.unit_id', 'm.weightunit_id',
+                        'm.weight', 'pu.name as unit_name')
                     ->orderBy('i.material_id')->orderBy('i.id')->get();
                 $scope = DB::table('inventory_materials as im')->leftJoin('materials as m', 'm.id', '=', 'im.material_id')
-                    ->where('im.inventory_id', $id)->select('im.*', 'm.name as material_name')
+                    ->leftJoin('units as u', 'u.id', '=', 'm.weightunit_id')
+                    ->leftJoin('units as pu', 'pu.id', '=', 'm.unit_id')
+                    ->where('im.inventory_id', $id)->select('im.*', 'm.name as material_name',
+                        'm.articul', 'm.is_instrument', 'm.expected_uses', 'm.weight',
+                        'u.name as fact_unit_name', 'pu.name as unit_name')
                     ->orderBy('im.material_id')->get();
                 return Inertia::render($edit ? 'Inventory/Edit' : 'Inventory/View', [
                     'clinicData' => $request->user()->clinicByFilial($clinicId),
@@ -188,6 +206,10 @@ class InventoryController extends Controller
                     'formData' => $document,
                     'formRowData' => $rows,
                     'materialScope' => $scope,
+                    'permissions' => [
+                        'post' => $edit && $request->user()->canClinic('inventory-post'),
+                        'view' => $request->user()->canClinic('inventory-view'),
+                    ],
                 ]);
             });
     }
@@ -209,8 +231,9 @@ class InventoryController extends Controller
             $id = $request->validate(['id' => ['nullable', 'integer', 'min:1']])['id'] ?? null;
             abort_unless($request->user()->canClinic($id === null ? 'inventory-create' : 'inventory-edit'), 403);
             $data = $request->validate([
-                'store_id' => [$id === null ? 'required' : 'prohibited', 'integer', 'min:1'],
-                'inventory_type' => [$id === null ? 'required' : 'prohibited', 'in:full,partial'],
+                'store_id' => array_merge($id === null ? [] : ['sometimes'], ['required', 'integer', 'min:1']),
+                'inventory_type' => array_merge($id === null ? [] : ['sometimes'], ['required', 'in:full,partial']),
+                'reset_snapshot' => [$id === null ? 'prohibited' : 'sometimes', 'boolean'],
                 'comment' => ['nullable', 'string', 'max:10000'],
                 'status' => ['prohibited'],
                 'document_date' => ['prohibited'],
@@ -221,13 +244,13 @@ class InventoryController extends Controller
                 $id = $service->create($clinicId, $filialId, (int) $data['store_id'],
                     (int) $request->user()->id, $data['inventory_type'], $data['comment'] ?? null);
             } else {
-                DB::transaction(function () use ($filialId, $id, $data) {
-                    $document = $this->document($filialId, (int) $id, true, true);
-                    if (array_key_exists('comment', $data)) {
-                        DB::table('inventories')->where('id', $document->id)->update([
-                            'comment' => $data['comment'], 'updated_at' => DB::raw('clock_timestamp()::timestamp'),
-                        ]);
+                DB::transaction(function () use ($clinicId, $filialId, $id, $data, $service) {
+                    // Зберігаємо HTTP 404/409 для чужого або проведеного документа.
+                    $this->document($filialId, (int) $id, true, true);
+                    if (isset($data['store_id'])) {
+                        Store::query()->where('filial_id', $filialId)->findOrFail($data['store_id']);
                     }
+                    $service->updateHeader($clinicId, $filialId, (int) $id, $data);
                 });
             }
             // Створення не надає автоматично права редагування.
@@ -241,6 +264,34 @@ class InventoryController extends Controller
             $this->document($filialId, $id, true);
             // Сервіс повторно перевіряє статус під блокуванням у транзакції.
             return response()->json(['id' => $id, 'result' => $callback($clinicId, $filialId)]);
+        });
+    }
+
+    public function searchMaterials(Request $request, int $id)
+    {
+        return $this->authorized($request, 'inventory-edit', function ($clinicId, $filialId) use ($request, $id) {
+            $this->document($filialId, $id, true);
+            $data = $request->validate(['searchName' => ['nullable', 'string', 'max:255']]);
+            $name = trim($data['searchName'] ?? '');
+            if (mb_strlen($name) < 2) {
+                return response()->json(['items' => []]);
+            }
+            $pattern = '%' . strtr($name, ['\\' => '\\\\', '%' => '\\%', '_' => '\\_']) . '%';
+            $items = DB::table('materials as m')
+                ->leftJoin('units as u', 'u.id', '=', 'm.unit_id')
+                ->leftJoin('units as wu', 'wu.id', '=', 'm.weightunit_id')
+                ->leftJoin('producers as p', 'p.id', '=', 'm.producer_id')
+                ->where('m.is_kit', false)
+                ->where(function ($query) use ($pattern) {
+                    $query->where('m.name', 'ILIKE', $pattern)
+                        ->orWhere('m.articul', 'ILIKE', $pattern);
+                })
+                ->orderBy('m.name')->orderBy('m.id')->limit(50)
+                ->get(['m.id', 'm.name', 'm.articul', 'm.weight', 'm.unit_id',
+                    'm.weightunit_id', 'm.is_instrument', 'm.expected_uses',
+                    'm.producer_id', 'p.name as producer_name', 'u.name as unit_name',
+                    'wu.name as fact_unit_name']);
+            return response()->json(['items' => $items]);
         });
     }
 
