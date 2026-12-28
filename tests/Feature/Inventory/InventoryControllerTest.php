@@ -31,6 +31,7 @@ final class InventoryControllerTest extends StoreReportTestCase
     {
         return [
             ['POST', 'inventory.updated', [], ['id' => $id, 'comment' => 'changed']],
+            ['POST', 'inventory.updated', [], ['id' => $id, 'inventory_type' => 'full', 'reset_snapshot' => true]],
             ['POST', 'inventory.materials.add', [$id], ['material_ids' => [$material]]],
             ['DELETE', 'inventory.materials.remove', [$id], ['material_ids' => [$material]]],
             ['POST', 'inventory.counts.save', [$id], ['items' => [['id' => $item, 'actual_fact_qty' => '0']]]],
@@ -108,7 +109,7 @@ final class InventoryControllerTest extends StoreReportTestCase
         $payload = $this->context();
         $id = $this->createDraft($payload);
         $before = $this->stockSnapshot();
-        foreach (['store_id' => $payload['store_id'], 'inventory_type' => 'full', 'status' => 'posted', 'document_date' => '2020-01-01', 'document_number' => 'FORGED'] as $field => $value) {
+        foreach (['store_id' => 0, 'inventory_type' => 'invalid', 'reset_snapshot' => 'invalid', 'status' => 'posted', 'document_date' => '2020-01-01', 'document_number' => 'FORGED'] as $field => $value) {
             $this->postJson(route('inventory.updated'), ['id' => $id, $field => $value])->assertUnprocessable()->assertJsonValidationErrors($field);
         }
         $this->postJson(route('inventory.counts.save', $id), ['items' => []])->assertUnprocessable();
@@ -120,6 +121,169 @@ final class InventoryControllerTest extends StoreReportTestCase
         $this->assertStockUnchanged($before);
     }
 
+    private function draftRows(int $id): array
+    {
+        return [
+            DB::table($this->clinicTable('inventory_items'))->where('inventory_id', $id)
+                ->orderBy('id')->get()->map(fn ($row) => (array) $row)->all(),
+            DB::table($this->clinicTable('inventory_materials'))->where('inventory_id', $id)
+                ->orderBy('material_id')->get()->map(fn ($row) => (array) $row)->all(),
+        ];
+    }
+
+    private function anotherStore(int $filialId): int
+    {
+        return (int) DB::table($this->clinicTable('stores'))->insertGetId([
+            'name' => 'Inventory Store ' . \Illuminate\Support\Str::uuid(),
+            'clinic_id' => $this->clinicId,
+            'filial_id' => $filialId,
+            'user_id' => $this->clinicUser->id,
+            'is_main' => false,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+    }
+
+    public function test_header_comment_and_unchanged_context_preserve_draft_rows(): void
+    {
+        $payload = $this->context();
+        $id = $this->createDraft($payload);
+        $material = (int) $payload['rows'][0]['product_id'];
+        $this->postJson(route('inventory.materials.add', $id), ['material_ids' => [$material]])->assertOk();
+        $this->postJson(route('inventory.surplus.save', $id), ['items' => [[
+            'material_id' => $material, 'actual_qty' => '2', 'actual_fact_qty' => '20', 'cost_amount' => '400',
+        ]]])->assertOk();
+        $before = $this->stockSnapshot();
+        $rows = $this->draftRows($id);
+        $header = (array) $this->header($id);
+
+        $this->postJson(route('inventory.updated'), [
+            'id' => $id, 'store_id' => $payload['store_id'], 'inventory_type' => 'partial',
+            'comment' => 'New comment', 'reset_snapshot' => true,
+        ])->assertOk()->assertJsonPath('id', $id);
+
+        $after = (array) $this->header($id);
+        $this->assertSame('New comment', $after['comment']);
+        unset($header['comment'], $header['updated_at'], $after['comment'], $after['updated_at']);
+        $this->assertSame($header, $after);
+        $this->assertSame($rows, $this->draftRows($id));
+        $this->assertStockUnchanged($before);
+
+        $this->postJson(route('inventory.updated'), ['id' => $id, 'comment' => null])->assertOk();
+        $this->assertNull($this->header($id)->comment);
+        $this->assertSame($rows, $this->draftRows($id));
+        $this->assertStockUnchanged($before);
+    }
+
+    public function test_type_change_requires_confirmation_and_rebuilds_snapshot(): void
+    {
+        $payload = $this->context();
+        $payload['status'] = 'posted';
+        $this->saveInvoice($payload);
+        $id = $this->createDraft($payload);
+        $material = (int) $payload['rows'][0]['product_id'];
+        $this->postJson(route('inventory.materials.add', $id), ['material_ids' => [$material]])->assertOk();
+        $items = DB::table($this->clinicTable('inventory_items'))->where('inventory_id', $id);
+        $item = (clone $items)->sole();
+        $this->postJson(route('inventory.counts.save', $id), ['items' => [[
+            'id' => $item->id, 'actual_fact_qty' => '0',
+        ]]])->assertOk();
+        $surplus = (int) $this->postJson(route('inventory.surplus.save', $id), ['items' => [[
+            'material_id' => $material, 'actual_qty' => '1', 'actual_fact_qty' => '10', 'cost_amount' => '100',
+        ]]])->assertOk()->json('result.0');
+
+        $before = $this->stockSnapshot();
+        $rows = $this->draftRows($id);
+        $header = (array) $this->header($id);
+        foreach ([[], ['reset_snapshot' => false]] as $confirmation) {
+            $this->postJson(route('inventory.updated'), [
+                'id' => $id, 'inventory_type' => 'full', 'comment' => 'Must not persist',
+            ] + $confirmation)->assertUnprocessable()->assertJsonValidationErrors('reset_snapshot');
+            $this->assertSame($header, (array) $this->header($id));
+            $this->assertSame($rows, $this->draftRows($id));
+            $this->assertStockUnchanged($before);
+        }
+
+        $this->postJson(route('inventory.updated'), [
+            'id' => $id, 'inventory_type' => 'full', 'reset_snapshot' => true, 'comment' => 'Reconfigured',
+        ])->assertOk()->assertJsonPath('id', $id);
+        $full = $this->header($id);
+        $this->assertSame('full', $full->inventory_type);
+        $this->assertSame('Reconfigured', $full->comment);
+        $this->assertNotNull($full->snapshot_at);
+        $this->assertEquals(DB::table($this->clinicTable('store_movements'))->where('store_id', $payload['store_id'])->max('id'), $full->snapshot_movement_id);
+        $this->assertNull($full->empty_confirmed_at);
+        foreach (['id', 'filial_id', 'store_id', 'document_number', 'document_date', 'status', 'created_at', 'created_by'] as $field) {
+            $this->assertSame($header[$field], $full->$field, $field);
+        }
+        $fresh = (clone $items)->sole();
+        $this->assertEquals($item->batch_id, $fresh->batch_id);
+        $this->assertNotContains((int) $fresh->id, [(int) $item->id, $surplus]);
+        $this->assertNull($fresh->actual_qty);
+        $this->assertNull($fresh->actual_fact_qty);
+        $this->assertEquals('0.00', $fresh->cost_amount);
+        $this->assertSame([], $this->draftRows($id)[1]);
+        $this->assertStockUnchanged($before);
+
+        $this->postJson(route('inventory.updated'), [
+            'id' => $id, 'inventory_type' => 'partial', 'reset_snapshot' => true,
+        ])->assertOk();
+        $partial = $this->header($id);
+        $this->assertSame('partial', $partial->inventory_type);
+        $this->assertNull($partial->snapshot_at);
+        $this->assertNull($partial->snapshot_movement_id);
+        $this->assertNull($partial->empty_confirmed_at);
+        $this->assertSame([[], []], $this->draftRows($id));
+        $this->assertStockUnchanged($before);
+    }
+
+    public function test_store_change_rebuilds_full_and_rejects_foreign_store(): void
+    {
+        $payload = $this->context();
+        $payload['status'] = 'posted';
+        $this->saveInvoice($payload);
+        $id = $this->createDraft($payload, 'full');
+        $newStore = $this->anotherStore($this->filialId);
+        $foreignFilial = (int) DB::table($this->clinicTable('clinic_filials'))->insertGetId([
+            'name' => 'Foreign Filial ' . \Illuminate\Support\Str::uuid(),
+            'clinic_id' => $this->clinicId, 'created_at' => now(), 'updated_at' => now(),
+        ]);
+        $foreignStore = $this->anotherStore($foreignFilial);
+        $before = $this->stockSnapshot();
+        $header = (array) $this->header($id);
+        $rows = $this->draftRows($id);
+        $this->postJson(route('inventory.updated'), [
+            'id' => $id, 'store_id' => $foreignStore, 'reset_snapshot' => true,
+        ])->assertNotFound();
+        $this->postJson(route('inventory.updated'), [
+            'id' => $id, 'store_id' => $newStore,
+        ])->assertUnprocessable()->assertJsonValidationErrors('reset_snapshot');
+        $this->assertSame($header, (array) $this->header($id));
+        $this->assertSame($rows, $this->draftRows($id));
+        $this->assertStockUnchanged($before);
+
+        $this->postJson(route('inventory.updated'), [
+            'id' => $id, 'store_id' => $newStore, 'reset_snapshot' => true,
+        ])->assertOk();
+        $empty = $this->header($id);
+        $this->assertEquals($newStore, $empty->store_id);
+        $this->assertSame('full', $empty->inventory_type);
+        $this->assertNotNull($empty->snapshot_at);
+        $this->assertEquals(0, $empty->snapshot_movement_id);
+        $this->assertSame([[], []], $this->draftRows($id));
+        $this->postJson(route('inventory.confirm-empty', $id))->assertOk();
+        $this->assertNotNull($this->header($id)->empty_confirmed_at);
+
+        $this->postJson(route('inventory.updated'), [
+            'id' => $id, 'store_id' => $payload['store_id'], 'reset_snapshot' => true,
+        ])->assertOk();
+        $this->assertEquals($payload['store_id'], $this->header($id)->store_id);
+        $this->assertNull($this->header($id)->empty_confirmed_at);
+        $this->assertCount(1, $this->draftRows($id)[0]);
+        $this->assertEquals($rows[0][0]['batch_id'], $this->draftRows($id)[0][0]['batch_id']);
+        $this->assertStockUnchanged($before);
+    }
+
     public function test_inventory_pages_and_posted_view(): void
     {
         config(['inertia.testing.ensure_pages_exist' => false]);
@@ -128,13 +292,15 @@ final class InventoryControllerTest extends StoreReportTestCase
             ->component('Inventory/Create')->where('formData.status', 'draft')->where('formData.id', null));
         $id = $this->createDraft($payload, 'full');
         $this->get(route('inventory.edit', $id))->assertOk()->assertInertia(fn ($page) => $page
-            ->component('Inventory/Edit')->where('formData.id', $id)->where('formData.status', 'draft'));
+            ->component('Inventory/Edit')->where('formData.id', $id)->where('formData.status', 'draft')
+            ->where('permissions.post', true)->where('permissions.view', true));
         $this->get(route('inventory.view', $id))->assertOk()->assertInertia(fn ($page) => $page
             ->component('Inventory/View')->where('formData.id', $id));
         $this->postJson(route('inventory.confirm-empty', $id))->assertOk();
         $this->postJson(route('inventory.post', $id))->assertOk();
         $this->get(route('inventory.view', $id))->assertOk()->assertInertia(fn ($page) => $page
-            ->component('Inventory/View')->where('formData.status', 'posted'));
+            ->component('Inventory/View')->where('formData.status', 'posted')
+            ->where('permissions.post', false)->where('permissions.view', true));
         $this->getJson(route('inventory.edit', $id))->assertStatus(409);
     }
 
@@ -193,7 +359,8 @@ final class InventoryControllerTest extends StoreReportTestCase
         config(['inertia.testing.ensure_pages_exist' => false]);
         $payload = $this->context(['inventory-create', 'inventory-edit']);
         $id = $this->createDraft($payload, 'full');
-        $this->get(route('inventory.edit', $id))->assertOk();
+        $this->get(route('inventory.edit', $id))->assertOk()->assertInertia(fn ($page) => $page
+            ->component('Inventory/Edit')->where('permissions.post', false)->where('permissions.view', false));
         $this->postJson(route('inventory.confirm-empty', $id))->assertOk();
         $this->getJson(route('inventory.view', $id))->assertForbidden();
         $this->getJson(route('inventory.index'))->assertForbidden();
