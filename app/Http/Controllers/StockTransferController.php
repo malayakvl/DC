@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use App\Services\StockTransfer\StockTransferDraftService;
 use App\Services\StockTransfer\StockTransferPostingService;
+use App\Services\StockTransfer\StockTransferStoreAccess;
 use Closure;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Http\JsonResponse;
@@ -122,42 +123,51 @@ class StockTransferController extends Controller
     private function availableStores(
         User $user,
         int $clinicId,
+        int $filialId,
         string $permission
     ): Collection {
         $stores = DB::table('stores')
             ->where('clinic_id', $clinicId)
-            ->where('filial_id', '>', 0)
+            ->where(function (Builder $query) {
+                $query->where('filial_id', '>', 0)
+                    ->orWhere(function (Builder $main) {
+                        $main->whereNull('filial_id')->where('is_main', true);
+                    });
+            })
             ->orderBy('name')
             ->orderBy('id')
             ->get(['id', 'name', 'clinic_id', 'filial_id', 'is_main']);
 
+        $owner = StockTransferStoreAccess::isOwner($user, $clinicId);
         $allowed = [];
 
-        foreach ($stores->pluck('filial_id')->unique() as $filialId) {
-            $allowed[(int) $filialId] = $user->canClinicFilial(
-                $permission,
-                $clinicId,
-                (int) $filialId
-            );
-        }
+        return $stores->filter(function ($store) use (
+            $user, $clinicId, $filialId, $permission, $owner, &$allowed
+        ) {
+            if (StockTransferStoreAccess::isMain($store) && !$owner) {
+                return false;
+            }
 
-        return $stores
-            ->filter(fn ($store) => $allowed[(int) $store->filial_id] ?? false)
-            ->values();
+            $target = StockTransferStoreAccess::permissionFilial($store, $filialId);
+
+            return $allowed[$target] ??= $user->canClinicFilial(
+                $permission, $clinicId, $target
+            );
+        })->values();
     }
 
     private function storeProps(Collection $stores, int $filialId): array
     {
         return [
             'storeFromData' => $stores
-                ->filter(fn ($store) => (int) $store->filial_id === $filialId)
+                ->filter(fn ($store) => StockTransferStoreAccess::isSource($store, $filialId))
                 ->values(),
             'storeToData' => $stores,
         ];
     }
 
     /**
-     * Документ належить філії відправлення.
+     * Документ належить поточній філії (включно з видачею з головного складу).
      * Посилання на нього не надає доступу до інших філій.
      */
     private function document(
@@ -187,27 +197,26 @@ class StockTransferController extends Controller
                 $document->store_from_id,
                 $document->store_to_id,
             ])
-            ->get(['id', 'name', 'filial_id'])
+            ->get(['id', 'name', 'filial_id', 'is_main'])
             ->keyBy('id');
 
         $source = $stores->get($document->store_from_id);
         $destination = $stores->get($document->store_to_id);
 
         abort_unless(
-            $source && $destination
-            && (int) $source->filial_id === $filialId
-            && (int) $destination->filial_id > 0,
+            StockTransferStoreAccess::isSource($source, $filialId)
+            && StockTransferStoreAccess::isDestination($source, $destination, $filialId),
             404,
             'Склади переміщення недоступні.'
         );
 
-        $this->authorizeFilial($user, $permission, $clinicId, $filialId);
-        $this->authorizeFilial(
-            $user,
-            $permission,
-            $clinicId,
-            (int) $destination->filial_id
-        );
+        foreach ([$source, $destination] as $store) {
+            abort_unless(
+                StockTransferStoreAccess::canUse($user, $clinicId, $filialId, $store, $permission),
+                403,
+                'Недостатньо прав.'
+            );
+        }
 
         abort_if(
             $draft && $document->status !== 'draft',
@@ -217,7 +226,7 @@ class StockTransferController extends Controller
 
         $document->store_from_name = $source->name;
         $document->store_to_name = $destination->name;
-        $document->destination_filial_id = (int) $destination->filial_id;
+        $document->destination_filial_id = $destination->filial_id;
 
         return $document;
     }
@@ -229,13 +238,10 @@ class StockTransferController extends Controller
         object $document
     ): array {
         $source = $this->filialPermissions($user, $clinicId, $filialId);
-        $destination = (int) $document->destination_filial_id === $filialId
+        $destinationFilialId = (int) ($document->destination_filial_id ?? $filialId);
+        $destination = $destinationFilialId === $filialId
             ? $source
-            : $this->filialPermissions(
-                $user,
-                $clinicId,
-                (int) $document->destination_filial_id
-            );
+            : $this->filialPermissions($user, $clinicId, $destinationFilialId);
 
         $draft = $document->status === 'draft';
 
@@ -257,9 +263,17 @@ class StockTransferController extends Controller
             ->join('stores as st', 'st.id', '=', 't.store_to_id')
             ->where('t.filial_id', $filialId)
             ->where('sf.clinic_id', $clinicId)
-            ->where('sf.filial_id', $filialId)
             ->where('st.clinic_id', $clinicId)
+            ->whereIn('sf.id', $stores->pluck('id')->all())
             ->whereIn('st.id', $stores->pluck('id')->all())
+            ->where(function (Builder $query) use ($filialId) {
+                $query->where('sf.filial_id', $filialId)
+                    ->orWhere(function (Builder $main) use ($filialId) {
+                        $main->whereNull('sf.filial_id')
+                            ->where('sf.is_main', true)
+                            ->where('st.filial_id', $filialId);
+                    });
+            })
             ->select(
                 't.*',
                 'sf.name as store_from_name',
@@ -290,7 +304,7 @@ class StockTransferController extends Controller
                     ]);
                 }
 
-                $stores = $this->availableStores($user, $clinicId, self::VIEW);
+                $stores = $this->availableStores($user, $clinicId, $filialId, self::VIEW);
                 $storeProps = $this->storeProps($stores, $filialId);
                 $query = $this->documentsQuery($clinicId, $filialId, $stores);
 
@@ -349,7 +363,7 @@ class StockTransferController extends Controller
                 $permissionCache[$filialId] = $sourcePermissions;
 
                 foreach ($list as $row) {
-                    $destination = (int) $row->destination_filial_id;
+                    $destination = (int) ($row->destination_filial_id ?? $filialId);
                     $permissionCache[$destination] ??= $this->filialPermissions(
                         $user,
                         $clinicId,
@@ -384,7 +398,7 @@ class StockTransferController extends Controller
             $request,
             self::CREATE,
             function (int $clinicId, int $filialId, User $user) {
-                $stores = $this->availableStores($user, $clinicId, self::CREATE);
+                $stores = $this->availableStores($user, $clinicId, $filialId, self::CREATE);
 
                 return Inertia::render('StockTransfer/Create', [
                     'clinicData' => $user->clinicByFilial($clinicId),
@@ -491,7 +505,7 @@ class StockTransferController extends Controller
                     $permissions['delete'] = false;
                 }
 
-                $stores = $this->availableStores($user, $clinicId, $permission);
+                $stores = $this->availableStores($user, $clinicId, $filialId, $permission);
 
                 return Inertia::render(
                     $edit ? 'StockTransfer/Edit' : 'StockTransfer/View',
@@ -518,8 +532,8 @@ class StockTransferController extends Controller
     }
 
     /**
-     * Спочатку створюємо заголовок. Рядки зберігаються
-     * окремо, за наявності права редагування обох складів.
+     * Створення заголовка та рядків — одна транзакція.
+     * Редагування вже збереженої чернетки потребує окремого права.
      */
     public function update(Request $request, StockTransferDraftService $service): JsonResponse
     {
@@ -540,7 +554,7 @@ class StockTransferController extends Controller
                     'store_to_id' => ['required', 'integer', 'min:1', 'different:store_from_id'],
                     'comment' => ['nullable', 'string', 'max:10000'],
                     'items' => $creating
-                        ? ['sometimes', 'array', 'max:0']
+                        ? ['sometimes', 'array']
                         : ['present', 'array'],
                     'status' => ['prohibited'],
                     'transfer_number' => ['prohibited'],
@@ -562,7 +576,8 @@ class StockTransferController extends Controller
                         (int) $data['store_from_id'],
                         (int) $data['store_to_id'],
                         $user,
-                        $data['comment'] ?? null
+                        $data['comment'] ?? null,
+                        $data['items'] ?? []
                     );
 
                     return response()->json(['id' => $id], 201);
@@ -680,56 +695,7 @@ class StockTransferController extends Controller
                     $clinicId, $filialId, $id, $user, self::EDIT, true
                 );
 
-                $data = $request->validate([
-                    'searchName' => ['nullable', 'string', 'max:255'],
-                ]);
-
-                $name = trim($data['searchName'] ?? '');
-
-                if (mb_strlen($name) < 2) {
-                    return response()->json(['items' => []]);
-                }
-
-                $pattern = '%' . strtr($name, [
-                    '\\' => '\\\\',
-                    '%' => '\\%',
-                    '_' => '\\_',
-                ]) . '%';
-
-                $stock = DB::table('store_batches')
-                    ->where('store_id', $document->store_from_id)
-                    ->where('fact_qty_left', '>', 0)
-                    ->groupBy('material_id')
-                    ->selectRaw(
-                        'material_id, SUM(fact_qty_left) AS fact_qty_left,
-                         COUNT(*) AS batches_count'
-                    );
-
-                $items = DB::table('materials as m')
-                    ->joinSub($stock, 'stock', 'stock.material_id', '=', 'm.id')
-                    ->leftJoin('units as u', 'u.id', '=', 'm.unit_id')
-                    ->leftJoin('units as wu', 'wu.id', '=', 'm.weightunit_id')
-                    ->leftJoin('producers as p', 'p.id', '=', 'm.producer_id')
-                    ->where('m.is_kit', false)
-                    ->where(function (Builder $query) use ($pattern) {
-                        $query->where('m.name', 'ILIKE', $pattern)
-                            ->orWhere('m.articul', 'ILIKE', $pattern);
-                    })
-                    ->orderBy('m.name')
-                    ->orderBy('m.id')
-                    ->limit(50)
-                    ->get([
-                        'm.id', 'm.name', 'm.articul', 'm.weight',
-                        'm.unit_id', 'm.weightunit_id', 'm.is_instrument',
-                        'm.expected_uses', 'm.producer_id',
-                        'p.name as producer_name',
-                        'u.name as unit_name',
-                        'wu.name as fact_unit_name',
-                        'stock.fact_qty_left',
-                        'stock.batches_count',
-                    ]);
-
-                return response()->json(['items' => $items]);
+                return $this->searchResults($request, (int) $document->store_from_id);
             }
         );
     }
@@ -744,35 +710,167 @@ class StockTransferController extends Controller
                     $clinicId, $filialId, $id, $user, self::EDIT, true
                 );
 
-                $data = $request->validate([
-                    'material_id' => ['required', 'integer', 'min:1'],
-                ]);
-
-                $items = DB::table('store_batches')
-                    ->where('store_id', $document->store_from_id)
-                    ->where('material_id', (int) $data['material_id'])
-                    ->where('fact_qty_left', '>', 0)
-                    ->orderByRaw('expiry_date ASC NULLS LAST')
-                    ->orderBy('arrived_at')
-                    ->orderBy('id')
-                    ->get([
-                        'id as batch_id',
-                        'material_id',
-                        'arrived_at',
-                        'expiry_date',
-                        'qty_left',
-                        'fact_qty_left',
-                        'cost_left',
-                        'price_per_unit',
-                        'uses_total',
-                        'uses_left',
-                        'instrument_history_unknown',
-                        'producer_id',
-                        'supplier_id',
-                    ]);
-
-                return response()->json(['items' => $items]);
+                return $this->batchResults($request, (int) $document->store_from_id);
             }
         );
+    }
+
+    /**
+     * Підбір для нової форми або зміненого заголовка чернетки.
+     * ID відсутній при створенні; при редагуванні перевіряємо стару
+     * чернетку та права на нову пару складів.
+     */
+    private function withSelectionContext(
+        Request $request,
+        StockTransferDraftService $service,
+        Closure $callback
+    ): JsonResponse {
+        return $this->withClinicSchema(
+            $request,
+            function (int $clinicId, int $filialId, User $user) use ($request, $service, $callback) {
+                $id = $request->validate([
+                    'id' => ['nullable', 'integer', 'min:1'],
+                ])['id'] ?? null;
+
+                $permission = $id === null ? self::CREATE : self::EDIT;
+                $this->authorizeFilial($user, $permission, $clinicId, $filialId);
+
+                return DB::transaction(function () use (
+                    $request, $service, $callback, $clinicId, $filialId, $user, $id
+                ): JsonResponse {
+                    if ($id !== null) {
+                        $this->document(
+                            $clinicId, $filialId, (int) $id, $user, self::EDIT, true, true
+                        );
+                    }
+
+                    $data = $request->validate([
+                        'store_from_id' => ['required', 'integer', 'min:1'],
+                        'store_to_id' => ['required', 'integer', 'min:1', 'different:store_from_id'],
+                        'clinic_id' => ['prohibited'],
+                        'filial_id' => ['prohibited'],
+                        'schema' => ['prohibited'],
+                    ]);
+
+                    $from = (int) $data['store_from_id'];
+                    $service->authorizeSelection(
+                        $clinicId,
+                        $filialId,
+                        $from,
+                        (int) $data['store_to_id'],
+                        $user,
+                        $id === null
+                    );
+
+                    return $callback($from);
+                });
+            }
+        );
+    }
+
+    public function searchSelectionMaterials(
+        Request $request,
+        StockTransferDraftService $service
+    ): JsonResponse {
+        return $this->withSelectionContext(
+            $request, $service,
+            fn (int $storeId) => $this->searchResults($request, $storeId)
+        );
+    }
+
+    public function selectionBatches(
+        Request $request,
+        StockTransferDraftService $service
+    ): JsonResponse {
+        return $this->withSelectionContext(
+            $request, $service,
+            fn (int $storeId) => $this->batchResults($request, $storeId)
+        );
+    }
+
+    private function searchResults(Request $request, int $storeId): JsonResponse
+    {
+        $data = $request->validate([
+            'searchName' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        $name = trim($data['searchName'] ?? '');
+
+        if (mb_strlen($name) < 2) {
+            return response()->json(['items' => []]);
+        }
+
+        $pattern = '%' . strtr($name, [
+            '\\' => '\\\\',
+            '%' => '\\%',
+            '_' => '\\_',
+        ]) . '%';
+
+        $stock = DB::table('store_batches')
+            ->where('store_id', $storeId)
+            ->where('fact_qty_left', '>', 0)
+            ->groupBy('material_id')
+            ->selectRaw(
+                'material_id, SUM(fact_qty_left) AS fact_qty_left,
+                 COUNT(*) AS batches_count'
+            );
+
+        $items = DB::table('materials as m')
+            ->joinSub($stock, 'stock', 'stock.material_id', '=', 'm.id')
+            ->leftJoin('units as u', 'u.id', '=', 'm.unit_id')
+            ->leftJoin('units as wu', 'wu.id', '=', 'm.weightunit_id')
+            ->leftJoin('producers as p', 'p.id', '=', 'm.producer_id')
+            ->where('m.is_kit', false)
+            ->where(function (Builder $query) use ($pattern) {
+                $query->where('m.name', 'ILIKE', $pattern)
+                    ->orWhere('m.articul', 'ILIKE', $pattern);
+            })
+            ->orderBy('m.name')
+            ->orderBy('m.id')
+            ->limit(50)
+            ->get([
+                'm.id', 'm.name', 'm.articul', 'm.weight',
+                'm.unit_id', 'm.weightunit_id', 'm.is_instrument',
+                'm.expected_uses', 'm.producer_id',
+                'p.name as producer_name',
+                'u.name as unit_name',
+                'wu.name as fact_unit_name',
+                'stock.fact_qty_left',
+                'stock.batches_count',
+            ]);
+
+        return response()->json(['items' => $items]);
+    }
+
+    private function batchResults(Request $request, int $storeId): JsonResponse
+    {
+        $data = $request->validate([
+            'material_id' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $items = DB::table('store_batches')
+            ->where('store_id', $storeId)
+            ->where('material_id', (int) $data['material_id'])
+            ->where('fact_qty_left', '>', 0)
+            ->orderByRaw('expiry_date ASC NULLS LAST')
+            ->orderBy('arrived_at')
+            ->orderBy('id')
+            ->get([
+                'id as batch_id',
+                'material_id',
+                'arrived_at',
+                'expiry_date',
+                'qty_left',
+                'fact_qty_left',
+                'cost_left',
+                'price_per_unit',
+                'uses_total',
+                'uses_left',
+                'instrument_history_unknown',
+                'producer_id',
+                'supplier_id',
+            ]);
+
+        return response()->json(['items' => $items]);
     }
 }

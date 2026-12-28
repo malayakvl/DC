@@ -64,12 +64,12 @@ export default function NavInvoices() {
               {permissions['invoice-incoming-all'] && (
                 <MenuItem>
                   <Link
-                    href={'/opening-balance'}
+                    href={'/inventory'}
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div
                       className={`mt-0.5 w-9 h-9 rounded-lg flex items-center justify-center shrink-0 group-hover:scale-105 group-hover:bg-gradient-to-br from-teal-800 to-teal-950 group-hover:text-white transition-all shadow-xs ${
-                        url.startsWith('/opening-balance')
+                        url.startsWith('/inventory')
                           ? 'bg-gradient-to-br from-teal-800 to-teal-950 text-white'
                           : 'bg-slate-100 text-black'
                       }`}
@@ -173,10 +173,10 @@ export default function NavInvoices() {
                   </Link>
                 </MenuItem>
               )}
-              {permissions['invoice-outgoing-all'] && (
+              {permissions['stock-transfer-view'] && (
                 <MenuItem>
                   <Link
-                    href={'/invoice-exchange'}
+                    href={'/stock-transfer'}
                     className="group flex items-start gap-3 p-2.5 rounded-xl hover:bg-teal-50/70 transition-colors"
                   >
                     <div

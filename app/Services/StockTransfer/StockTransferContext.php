@@ -83,37 +83,28 @@ trait StockTransferContext
         $source = $stores->get($storeFromId);
         $destination = $stores->get($storeToId);
 
-        if (
-            !$source
-            || (int) $source->filial_id !== $filialId
-        ) {
+        if (!StockTransferStoreAccess::isSource($source, $filialId)) {
             throw ValidationException::withMessages([
                 'store_from_id' =>
                     'Склад відправлення не належить поточному філіалу.',
             ]);
         }
 
-        if (
-            !$destination
-            || (int) $destination->filial_id <= 0
-        ) {
+        if (!StockTransferStoreAccess::isDestination($source, $destination, $filialId)) {
             throw ValidationException::withMessages([
                 'store_to_id' =>
                     'Склад отримання недоступний.',
             ]);
         }
 
-        $filialIds = array_unique([
-            (int) $source->filial_id,
-            (int) $destination->filial_id,
-        ]);
-
-        foreach ($filialIds as $id) {
+        foreach ([$source, $destination] as $store) {
             abort_unless(
-                $user->canClinicFilial(
-                    $permission,
+                StockTransferStoreAccess::canUse(
+                    $user,
                     $clinicId,
-                    $id
+                    $filialId,
+                    $store,
+                    $permission
                 ),
                 403,
                 'Недостатньо прав для переміщення між складами.'

@@ -65,7 +65,8 @@ class StockTransferDraftService
         int $storeFromId,
         int $storeToId,
         User $user,
-        ?string $comment = null
+        ?string $comment = null,
+        array $items = []
     ): int {
         return DB::transaction(function () use (
             $clinicId,
@@ -73,7 +74,8 @@ class StockTransferDraftService
             $storeFromId,
             $storeToId,
             $user,
-            $comment
+            $comment,
+            $items
         ): int {
             $schema = $this->ensureClinicContext(
                 $clinicId
@@ -87,6 +89,14 @@ class StockTransferDraftService
                 $user,
                 'stock-transfer-create'
             );
+
+            $validated = $this->validateDraftData([
+                'store_from_id' => $storeFromId,
+                'store_to_id' => $storeToId,
+                'comment' => $comment,
+                'items' => $items,
+            ]);
+            $this->validateItems($storeFromId, $validated['items']);
 
             $transferId = $this->nextTransferId(
                 $schema
@@ -113,6 +123,8 @@ class StockTransferDraftService
                 'created_at' => $timestamp,
                 'updated_at' => $timestamp,
             ]);
+
+            $this->insertItems($transferId, $validated['items'], $timestamp);
 
             return $transferId;
         });
@@ -149,49 +161,7 @@ class StockTransferDraftService
                 'stock-transfer-edit'
             );
 
-            $validated = Validator::make($data, [
-                'store_from_id' => [
-                    'required', 'integer', 'min:1',
-                ],
-                'store_to_id' => [
-                    'required', 'integer', 'min:1',
-                ],
-                'comment' => [
-                    'nullable', 'string',
-                ],
-                'items' => [
-                    'present', 'array',
-                ],
-
-                // NEW: перевірка структури рядка матеріалу.
-                'items.*' => [
-                    'required', 'array',
-                ],
-
-                'items.*.material_id' => [
-                    'required', 'integer', 'min:1',
-                ],
-                'items.*.fact_qty' => [
-                    'required',
-                    'regex:/^\d{1,8}(?:\.\d{1,4})?$/D',
-                ],
-                'items.*.batches' => [
-                    'sometimes', 'array',
-                ],
-
-                // NEW: перевірка структури рядка партії.
-                'items.*.batches.*' => [
-                    'required', 'array',
-                ],
-
-                'items.*.batches.*.batch_id' => [
-                    'required', 'integer', 'min:1',
-                ],
-                'items.*.batches.*.fact_qty' => [
-                    'required',
-                    'regex:/^\d{1,8}(?:\.\d{1,4})?$/D',
-                ],
-            ])->validate();
+            $validated = $this->validateDraftData($data);
 
             $storeFromId = (int) $validated['store_from_id'];
             $storeToId = (int) $validated['store_to_id'];
@@ -229,18 +199,110 @@ class StockTransferDraftService
                 ->where('transfer_id', $transferId)
                 ->delete();
 
-            foreach ($validated['items'] as $item) {
-                $itemId = DB::table('stock_transfer_items')
-                    ->insertGetId([
-                        'transfer_id' => $transferId,
-                        'material_id' => (int) $item['material_id'],
+            $this->insertItems($transferId, $validated['items'], $timestamp);
+        });
+    }
 
-                        // Розраховуються при проведенні.
-                        'qty' => '0.0000',
-                        'cost_amount' => '0.00',
+    /**
+     * Перевірка обраних складів для пошуку без збереження документа.
+     * Викликається контролером у транзакції після перевірки поточного
+     * документа (якщо редагується вже створена чернетка).
+     */
+    public function authorizeSelection(
+        int $clinicId,
+        int $filialId,
+        int $storeFromId,
+        int $storeToId,
+        User $user,
+        bool $creating
+    ): void {
+        $this->ensureStoresContext(
+            $clinicId,
+            $filialId,
+            $storeFromId,
+            $storeToId,
+            $user,
+            $creating ? 'stock-transfer-create' : 'stock-transfer-edit'
+        );
+    }
+
+    private function validateDraftData(array $data): array
+    {
+        return Validator::make($data, [
+            'store_from_id' => [
+                'required', 'integer', 'min:1',
+            ],
+            'store_to_id' => [
+                'required', 'integer', 'min:1',
+            ],
+            'comment' => [
+                'nullable', 'string',
+            ],
+            'items' => [
+                'present', 'array',
+            ],
+
+            // NEW: перевірка структури рядка матеріалу.
+            'items.*' => [
+                'required', 'array',
+            ],
+
+            'items.*.material_id' => [
+                'required', 'integer', 'min:1',
+            ],
+            'items.*.fact_qty' => [
+                'required',
+                'regex:/^\d{1,8}(?:\.\d{1,4})?$/D',
+            ],
+            'items.*.batches' => [
+                'sometimes', 'array',
+            ],
+
+            // NEW: перевірка структури рядка партії.
+            'items.*.batches.*' => [
+                'required', 'array',
+            ],
+
+            'items.*.batches.*.batch_id' => [
+                'required', 'integer', 'min:1',
+            ],
+            'items.*.batches.*.fact_qty' => [
+                'required',
+                'regex:/^\d{1,8}(?:\.\d{1,4})?$/D',
+            ],
+        ])->validate();
+    }
+
+    private function insertItems(int $transferId, array $items, string $timestamp): void
+    {
+        foreach ($items as $item) {
+            $itemId = DB::table('stock_transfer_items')
+                ->insertGetId([
+                    'transfer_id' => $transferId,
+                    'material_id' => (int) $item['material_id'],
+
+                    // Розраховуються при проведенні.
+                    'qty' => '0.0000',
+                    'cost_amount' => '0.00',
+
+                    'fact_qty' => bcadd(
+                        (string) $item['fact_qty'],
+                        '0',
+                        4
+                    ),
+
+                    'created_at' => $timestamp,
+                    'updated_at' => $timestamp,
+                ]);
+
+            foreach ($item['batches'] ?? [] as $batch) {
+                DB::table('stock_transfer_item_batches')
+                    ->insert([
+                        'transfer_item_id' => $itemId,
+                        'batch_id' => (int) $batch['batch_id'],
 
                         'fact_qty' => bcadd(
-                            (string) $item['fact_qty'],
+                            (string) $batch['fact_qty'],
                             '0',
                             4
                         ),
@@ -248,25 +310,8 @@ class StockTransferDraftService
                         'created_at' => $timestamp,
                         'updated_at' => $timestamp,
                     ]);
-
-                foreach ($item['batches'] ?? [] as $batch) {
-                    DB::table('stock_transfer_item_batches')
-                        ->insert([
-                            'transfer_item_id' => $itemId,
-                            'batch_id' => (int) $batch['batch_id'],
-
-                            'fact_qty' => bcadd(
-                                (string) $batch['fact_qty'],
-                                '0',
-                                4
-                            ),
-
-                            'created_at' => $timestamp,
-                            'updated_at' => $timestamp,
-                        ]);
-                }
             }
-        });
+        }
     }
 
     private function validateItems(

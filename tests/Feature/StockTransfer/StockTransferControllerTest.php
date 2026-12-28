@@ -393,45 +393,188 @@ class StockTransferControllerTest extends StoreReportTestCase
         $this->assertSame($before, $this->snapshot());
     }
 
-    public function test_create_only_creates_header_and_protects_server_fields(): void
+    public function test_create_saves_header_and_items_atomically_with_create_permission_only(): void
     {
-        [$from, $to, $material] = $this->fixture();
+        [$from, $to, $material, $batch] = $this->fixture();
         $before = $this->snapshot();
 
-        $this->postJson($this->url('update'), $this->payload($from, $to, $material, '5'))
-            ->assertUnprocessable()
-            ->assertJsonValidationErrors('items');
-
+        // Дані, які не можна передавати з клієнта.
         $this->postJson($this->url('update'), [
-            'store_from_id' => $from,
-            'store_to_id' => $to,
+            ...$this->payload($from, $to, $material, '5'),
             'status' => 'posted',
         ])->assertUnprocessable()->assertJsonValidationErrors('status');
 
         $this->postJson($this->url('update'), [
-            'store_from_id' => $from,
-            'store_to_id' => $to,
+            ...$this->payload($from, $to, $material, '5'),
             'filial_id' => $this->filialId,
         ])->assertUnprocessable()->assertJsonValidationErrors('filial_id');
+
+        $this->postJson($this->url('update'), $this->payload($from, $to, $material, '0'))
+            ->assertUnprocessable()->assertJsonValidationErrors('items');
+
+        // Другий рядок помилковий: навіть перший рядок і шапка не мають зберегтись.
+        $invalid = $this->payload($from, $to, $material, '5');
+        $invalid['items'][] = [
+            'material_id' => $material,
+            'fact_qty' => '4',
+            'batches' => [['batch_id' => $batch, 'fact_qty' => '3']],
+        ];
+        $this->postJson($this->url('update'), $invalid)
+            ->assertUnprocessable()->assertJsonValidationErrors('items');
 
         $this->assertSame($before, $this->snapshot());
 
         $this->revoke($this->roleId, 'stock-transfer-edit');
 
-        $result = $this->postJson($this->url('update'), [
-            'store_from_id' => $from,
-            'store_to_id' => $to,
-            'items' => [],
-        ])->assertCreated();
-
+        $data = $this->payload($from, $to, $material, '5');
+        $data['items'][0]['batches'] = [['batch_id' => $batch, 'fact_qty' => '5']];
+        $result = $this->postJson($this->url('update'), $data)->assertCreated();
         $id = (int) $result->json('id');
 
         $this->assertSame('draft', $this->transferStatus($id));
 
+        $item = DB::table($this->clinicTable('stock_transfer_items'))
+            ->where('transfer_id', $id)->sole();
+        $this->assertSame($material, (int) $item->material_id);
+        $this->decimal('5', $item->fact_qty);
+        $this->decimal('0', $item->cost_amount, 2);
+
+        $selection = DB::table($this->clinicTable('stock_transfer_item_batches'))
+            ->where('transfer_item_id', $item->id)->sole();
+        $this->assertSame($batch, (int) $selection->batch_id);
+        $this->decimal('5', $selection->fact_qty);
+
+        $after = $this->snapshot();
+        foreach (['store_batches', 'store_movements', 'store_balances', 'supplier_movements'] as $table) {
+            $this->assertSame($before[$table], $after[$table]);
+        }
+
         $this->postJson(
             $this->url('update'),
-            ['id' => $id, ...$this->payload($from, $to, $material, '5')]
+            ['id' => $id, ...$this->payload($from, $to, $material, '6')]
         )->assertForbidden();
+    }
+
+    public function test_unsaved_form_can_search_and_select_batches_without_creating_document(): void
+    {
+        [$from, $to, $material, $batch] = $this->fixture();
+        $prefix = 'Transfer unsaved ' . Str::random(10);
+        DB::table($this->clinicTable('materials'))->where('id', $material)
+            ->update(['name' => $prefix]);
+
+        $this->revoke($this->roleId, 'stock-transfer-edit');
+        $before = $this->snapshot();
+        $pair = ['store_from_id' => $from, 'store_to_id' => $to];
+
+        $result = $this->postJson($this->url('selection.materials'), [
+            ...$pair, 'searchName' => $prefix,
+        ])->assertOk()->assertJsonCount(1, 'items');
+        $this->assertSame($material, (int) $result->json('items.0.id'));
+
+        $result = $this->getJson($this->url('selection.batches', [
+            ...$pair, 'material_id' => $material,
+        ]))->assertOk()->assertJsonCount(1, 'items');
+        $this->assertSame($batch, (int) $result->json('items.0.batch_id'));
+
+        $this->assertSame($before, $this->snapshot());
+
+        $this->revoke($this->roleId, 'stock-transfer-create');
+        $this->postJson($this->url('selection.materials'), [
+            ...$pair, 'searchName' => $prefix,
+        ])->assertForbidden();
+        $this->getJson($this->url('selection.batches', [
+            ...$pair, 'material_id' => $material,
+        ]))->assertForbidden();
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_unsaved_selection_requires_permissions_for_both_stores(): void
+    {
+        [$from, , $material] = $this->fixture();
+        [, $to, $roleId] = $this->secondFilial();
+        $this->revoke($roleId, 'stock-transfer-create');
+
+        $before = $this->snapshot();
+        $pair = ['store_from_id' => $from, 'store_to_id' => $to];
+        $this->postJson($this->url('selection.materials'), [
+            ...$pair, 'searchName' => 'test',
+        ])->assertForbidden();
+        $this->getJson($this->url('selection.batches', [
+            ...$pair, 'material_id' => $material,
+        ]))->assertForbidden();
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_main_warehouse_selection_is_available_only_to_owner(): void
+    {
+        [$from, $main, $material] = $this->fixture();
+        DB::table($this->clinicTable('stores'))->where('id', $main)
+            ->update(['filial_id' => null, 'is_main' => true]);
+
+        $pair = ['store_from_id' => $from, 'store_to_id' => $main];
+        $before = $this->snapshot();
+
+        $this->postJson($this->url('selection.materials'), [
+            ...$pair, 'searchName' => 'test',
+        ])->assertForbidden();
+        $this->getJson($this->url('selection.batches', [
+            ...$pair, 'material_id' => $material,
+        ]))->assertForbidden();
+
+        DB::table('core.clinics')->where('id', $this->clinicId)
+            ->update(['user_id' => $this->clinicUser->id]);
+
+        $this->getJson($this->url('selection.batches', [
+            ...$pair, 'material_id' => $material,
+        ]))->assertOk()->assertJsonCount(1, 'items');
+
+        $this->getJson($this->url('selection.batches', [
+            'store_from_id' => $main,
+            'store_to_id' => $from,
+            'material_id' => $material,
+        ]))->assertOk()->assertJsonCount(0, 'items');
+
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    public function test_existing_draft_can_select_from_changed_source_before_saving_header(): void
+    {
+        [$from, $to, $material] = $this->fixture();
+        $next = $this->createPostedInvoice();
+        $newSource = (int) $next['store_id'];
+        $newMaterial = (int) $next['rows'][0]['product_id'];
+        $prefix = 'Changed source ' . Str::random(10);
+        DB::table($this->clinicTable('materials'))->where('id', $newMaterial)
+            ->update(['name' => $prefix]);
+
+        $id = $this->draft($from, $to, $material);
+        $pair = ['id' => $id, 'store_from_id' => $newSource, 'store_to_id' => $to];
+        $this->revoke($this->roleId, 'stock-transfer-create');
+        $before = $this->snapshot();
+
+        $result = $this->postJson($this->url('selection.materials'), [
+            ...$pair, 'searchName' => $prefix,
+        ])->assertOk()->assertJsonCount(1, 'items');
+        $this->assertSame($newMaterial, (int) $result->json('items.0.id'));
+
+        $this->getJson($this->url('selection.batches', [
+            ...$pair, 'material_id' => $material,
+        ]))->assertOk()->assertJsonCount(0, 'items');
+        $this->getJson($this->url('selection.batches', [
+            ...$pair, 'material_id' => $newMaterial,
+        ]))->assertOk()->assertJsonCount(1, 'items');
+
+        $this->assertSame($before, $this->snapshot());
+
+        $this->postJson($this->url('post', ['id' => $id]))->assertOk();
+        $after = $this->snapshot();
+        $this->postJson($this->url('selection.materials'), [
+            ...$pair, 'searchName' => $prefix,
+        ])->assertConflict();
+        $this->getJson($this->url('selection.batches', [
+            ...$pair, 'material_id' => $newMaterial,
+        ]))->assertConflict();
+        $this->assertSame($after, $this->snapshot());
     }
 
     public function test_posted_document_cannot_be_changed_through_any_endpoint(): void

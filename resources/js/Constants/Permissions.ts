@@ -46,6 +46,7 @@ export const DEFAULT_PERMISSIONS = [
   'store-edit',
   'store-delete',
   'store-all',
+
   'invoice-incoming-create',
   'invoice-incoming-view',
   'invoice-incoming-edit',
@@ -57,11 +58,7 @@ export const DEFAULT_PERMISSIONS = [
   'invoice-outgoing-edit',
   'invoice-outgoing-delete',
   'invoice-outgoing-all',
-  'invoice-change-create',
-  'invoice-change-view',
-  'invoice-change-edit',
-  'invoice-change-delete',
-  'invoice-change-all',
+
   'material-create',
   'material-view',
   'material-edit',
@@ -118,6 +115,7 @@ export const DEFAULT_PERMISSIONS = [
   'stock-transfer-edit',
   'stock-transfer-delete',
   'stock-transfer-post',
+  'stock-transfer-all',
 
   // новые для RoleController
   'role-list',
