@@ -20,6 +20,7 @@ class MaterialSaveRequest extends FormRequest
         $this->merge([
             'is_instrument' => $this->input('is_instrument', false),
             'is_kit' => $this->input('is_kit', false),
+            'is_retail' => $this->input('is_retail', false),
         ]);
     }
 
@@ -113,6 +114,11 @@ class MaterialSaveRequest extends FormRequest
                 'boolean',
             ],
 
+            'is_retail' => [
+                'required',
+                'boolean',
+            ],
+
             'expected_uses' => [
                 Rule::requiredIf($isInstrument),
                 Rule::prohibitedIf(!$isInstrument),
@@ -163,11 +169,21 @@ class MaterialSaveRequest extends FormRequest
 
                 $isInstrument = $this->boolean('is_instrument');
                 $isKit = $this->boolean('is_kit');
+                $isRetail = $this->boolean('is_retail');
 
                 if ($isInstrument && $isKit) {
                     $validator->errors()->add(
                         'is_kit',
                         'Матеріал не може одночасно бути інструментом та комплектом.'
+                    );
+
+                    return;
+                }
+
+                if ($isRetail && ($isInstrument || $isKit)) {
+                    $validator->errors()->add(
+                        'is_retail',
+                        'Роздрібний товар не може бути інструментом або комплектом.'
                     );
 
                     return;
@@ -191,18 +207,42 @@ class MaterialSaveRequest extends FormRequest
 
                     if ($itemId > 0) {
                         if (isset($seen[$itemId])) {
-                            $validator->errors()->add("$prefix.material_id", 'Матеріал вже є у комплекті.');
+                            $validator->errors()->add(
+                                "$prefix.material_id",
+                                'Матеріал вже є у комплекті.'
+                            );
                         }
+
                         $seen[$itemId] = true;
+
                         if ($itemId === $materialId) {
-                            $validator->errors()->add("$prefix.material_id", 'Комплект не може містити сам себе.');
+                            $validator->errors()->add(
+                                "$prefix.material_id",
+                                'Комплект не може містити сам себе.'
+                            );
                         }
+
                         $material = $materials->get($itemId);
+
                         if (!$material || $material->is_kit) {
-                            $validator->errors()->add("$prefix.material_id", 'Матеріал не знайдено або він є комплектом.');
+                            $validator->errors()->add(
+                                "$prefix.material_id",
+                                'Матеріал не знайдено або він є комплектом.'
+                            );
                         }
+
                         if ($material && (bool) $material->is_instrument !== $instrument) {
-                            $validator->errors()->add("$prefix.is_instrument", 'Тип існуючого матеріалу не можна змінювати у складі комплекту.');
+                            $validator->errors()->add(
+                                "$prefix.is_instrument",
+                                'Тип існуючого матеріалу не можна змінювати у складі комплекту.'
+                            );
+                        }
+
+                        if ($material && $material->is_retail) {
+                            $validator->errors()->add(
+                                "$prefix.material_id",
+                                'Роздрібний товар не може входити до складу комплекту.'
+                            );
                         }
                     }
 

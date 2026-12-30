@@ -23,6 +23,7 @@ class Material extends Model
         'is_instrument',
         'expected_uses',
         'is_kit',
+        'is_retail',
     ];
 
     protected function casts(): array
@@ -30,6 +31,7 @@ class Material extends Model
         return [
             'is_instrument' => 'boolean',
             'is_kit' => 'boolean',
+            'is_retail' => 'boolean',
             'expected_uses' => 'integer',
         ];
     }

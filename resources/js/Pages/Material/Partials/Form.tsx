@@ -61,6 +61,7 @@ export default function Form({
     articul: formData.articul || '',
     is_instrument: [true, 1, '1', 'true'].includes(formData.is_instrument),
     is_kit: [true, 1, '1', 'true'].includes(formData.is_kit),
+    is_retail: [true, 1, '1', 'true'].includes(formData.is_retail),
     expected_uses: formData.expected_uses ?? '',
     kit_items: (formData.kit_items ?? []).map((item: any, index: number): KitItem => ({
       client_id: `existing-${item.material_id ?? index}-${index}`,
@@ -80,13 +81,16 @@ export default function Form({
     ? 'kit'
     : data.is_instrument
       ? 'instrument'
-      : 'material';
+      : data.is_retail
+        ? 'retail'
+        : 'material';
 
   const handleMaterialTypeChange = (type: MaterialType) => {
     setData({
       ...data,
       is_instrument: type === 'instrument',
       is_kit: type === 'kit',
+      is_retail: type === 'retail',
       expected_uses: type === 'instrument' ? data.expected_uses : '',
       kit_items: type === 'kit' ? data.kit_items : [],
     });
@@ -424,6 +428,18 @@ export default function Form({
                     : 'grid grid-cols-1 sm:grid-cols-3 gap-3'
               }
             >
+              {materialType === 'retail' && (
+                <InputSelect
+                  translatable={false}
+                  name="unit_id"
+                  values={data}
+                  value={data.unit_id}
+                  options={unitsData}
+                  onChange={handleChangeSelect}
+                  required
+                  label={msg.get('material.unit_buy')}
+                />
+              )}
               {materialType !== 'kit' && (
                 <>
                   <div className="relative">

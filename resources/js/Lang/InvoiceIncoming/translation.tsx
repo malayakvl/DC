@@ -122,6 +122,9 @@ const lngInvoiceIncoming = {
     doc_cancel: 'Скасувати',
     doc_pay: 'Оприбуткувати',
     view: 'Переглянути',
+    position_cost: 'Вартість позиції',
+    unit_price: 'Ціна за од.',
+    position_cost_hint: 'За всю кількість без ПДВ',
   },
 };
 export default lngInvoiceIncoming;

@@ -2,6 +2,10 @@ import React, { useState, useEffect } from 'react';
 import InputTreeSelect from '../../../Components/Form/InputTreeSelect';
 import { router } from '@inertiajs/react';
 import { Search, ListFilterIcon, RefreshCcwDotIcon } from 'lucide-react';
+import { useSelector } from 'react-redux';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import lngMaterial from '@/Lang/Material/translation';
 
 export const Filters = ({
   filters = {
@@ -36,20 +40,29 @@ export const Filters = ({
   });
 
   useEffect(() => {
-    setLocalFilters({ search: filters.search || '', category_id: filters.category_id || '', supplier_id: filters.supplier_id || '' });
+    setLocalFilters({
+      search: filters.search || '',
+      category_id: filters.category_id || '',
+      supplier_id: filters.supplier_id || '',
+    });
   }, [filters.search, filters.category_id, filters.supplier_id]);
 
   const tabs = [
-    { id: 'all', label: 'Всі' },
-    { id: 'material', label: 'Витратні матеріали' },
-    { id: 'instrument', label: 'Інструменти' },
-    { id: 'kit', label: 'Комплекти' },
+    { id: 'all', label: msg.get('material.type_all') },
+    { id: 'material', label: msg.get('material.type_material') },
+    { id: 'instrument', label: msg.get('material.type_instrument') },
+    { id: 'kit', label: msg.get('material.type_kit') },
+    { id: 'retail', label: msg.get('material.type_retail') },
   ];
 
   // Универсальный обработчик изменений
   const handleChange = (key: string, value: any) => {
     const actualValue =
-      value && typeof value === 'object' && 'target' in value ? value.target.value : value && typeof value === 'object' && 'id' in value ? value.id : value;
+      value && typeof value === 'object' && 'target' in value
+        ? value.target.value
+        : value && typeof value === 'object' && 'id' in value
+          ? value.id
+          : value;
 
     // Якщо це ID постачальника чи категорії, спробуємо перевести в число (або залиште рядок, залежно від ваших `supplierData`)
     const finalValue =

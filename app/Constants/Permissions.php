@@ -59,6 +59,7 @@ class Permissions
         'invoice-outgoing-view',
         'invoice-outgoing-edit',
         'invoice-outgoing-delete',
+        'invoice-outgoing-post',
         'invoice-outgoing-all',
         'invoice-change-create',
         'invoice-change-view',

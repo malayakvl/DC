@@ -40,15 +40,26 @@ class MaterialTenantIsolationTest extends TestCase
         $clinic = (array) DB::table('core.clinics')->where('id', 1)->first();
         $clinic['id'] = $this->clinicId;
         $clinic['name'] = $this->tag;
+        $clinic['name'] = $this->tag;
         DB::table('core.clinics')->insert($clinic);
+
         DB::statement('CREATE SCHEMA '.$this->schema);
+
         foreach (['clinic_filials','clinic_filial_user','roles','permissions','role_has_permissions','materials','material_categories','producers','units','material_kit_items','store_batches','audit_logs','currencies'] as $table) {
             DB::statement("CREATE TABLE {$this->schema}.{$table} (LIKE clinic_1.{$table} INCLUDING ALL EXCLUDING DEFAULTS)");
         }
+
+// Restore retail accounting default.
+        DB::statement("
+    ALTER TABLE {$this->schema}.materials
+    ALTER COLUMN is_retail SET DEFAULT false
+");
+
         foreach (['audit_logs','materials','producers'] as $table) {
             DB::statement("CREATE SEQUENCE {$this->schema}.{$table}_fixture_seq");
             DB::statement("ALTER TABLE {$this->schema}.{$table} ALTER COLUMN id SET DEFAULT nextval('{$this->schema}.{$table}_fixture_seq'::regclass)");
         }
+
         foreach (['roles','permissions','role_has_permissions','material_categories','producers','units','currencies'] as $table) {
             DB::statement("INSERT INTO {$this->schema}.{$table} SELECT * FROM clinic_1.{$table}");
         }

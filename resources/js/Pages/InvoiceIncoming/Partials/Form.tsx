@@ -404,10 +404,10 @@ export default function Form({
                       {msg.get('invoice_incoming.expire')}
                     </th>
                     <th className="text-slate-400 text-xs uppercase tracking-wider border-b border-slate-100 text-center pb-3">
-                      {msg.get('invoice_incoming.price')}
+                      {msg.get('invoice_incoming.position_cost')}
                     </th>
                     <th className="text-slate-400 text-xs uppercase tracking-wider border-b border-slate-100 text-center pb-3">
-                      {msg.get('invoice_incoming.total')}
+                      {msg.get('invoice_incoming.unit_price')}
                     </th>
                     <th className="text-slate-400 text-xs uppercase tracking-wider border-b border-slate-100 w-btn pb-3">
                       {msg.get('invoice_incoming.actions')}

@@ -567,6 +567,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/stock-transfer/create', [StockTransferController::class, 'create'])
             ->name('stock-transfer.create');
 
+        Route::post('/stock-transfer/selection/materials/search', [
+            StockTransferController::class,
+            'searchSelectionMaterials'
+        ])->name('stock-transfer.selection.materials');
+
+        Route::get('/stock-transfer/selection/batches', [
+            StockTransferController::class,
+            'selectionBatches'
+        ])->name('stock-transfer.selection.batches');
+
         Route::get('/stock-transfer/edit/{id}', [StockTransferController::class, 'edit'])
             ->whereNumber('id')
             ->name('stock-transfer.edit');

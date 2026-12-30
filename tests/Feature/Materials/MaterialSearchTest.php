@@ -57,7 +57,7 @@ class MaterialSearchTest extends TestCase
             'category_id' => $category, 'producer_id' => $producer,
             'unit_id' => $unit, 'weightunit_id' => $unit, 'weight' => 5,
             'price' => 100, 'retail_price' => 125, 'percent' => 25,
-            'is_kit' => false, 'is_instrument' => false, 'expected_uses' => null,
+            'is_kit' => false, 'is_instrument' => false, 'is_retail' => false, 'expected_uses' => null,
         ], $overrides));
         return DB::table('clinic_1.materials')->where('id', $id)->first();
     }
@@ -111,14 +111,174 @@ class MaterialSearchTest extends TestCase
     public function test_type_filters(): void
     {
         $this->authenticateViewer();
+
         $tag = (string) Str::uuid();
-        $a = $this->fixture(['name' => $tag.' A']);
-        $b = $this->fixture(['name' => $tag.' B', 'is_instrument' => true, 'expected_uses' => 50]);
-        $c = $this->fixture(['name' => $tag.' C', 'is_kit' => true, 'weight' => null, 'weightunit_id' => null]);
-        foreach (['material' => $a, 'instrument' => $b, 'kit' => $c] as $type => $m) {
-            $this->assertSame([(int) $m->id], $this->ids($this->listing(['search' => $tag, 'type' => $type])['data']));
+
+        $a = $this->fixture([
+            'name' => $tag.' A',
+        ]);
+
+        $b = $this->fixture([
+            'name' => $tag.' B',
+            'is_instrument' => true,
+            'expected_uses' => 50,
+        ]);
+
+        $c = $this->fixture([
+            'name' => $tag.' C',
+            'is_kit' => true,
+            'weight' => null,
+            'weightunit_id' => null,
+        ]);
+
+        $d = $this->fixture([
+            'name' => $tag.' D',
+            'is_retail' => true,
+            'weight' => 1,
+        ]);
+
+        foreach ([
+                     'material' => $a,
+                     'instrument' => $b,
+                     'kit' => $c,
+                     'retail' => $d,
+                 ] as $type => $m) {
+            $this->assertSame(
+                [(int) $m->id],
+                $this->ids($this->listing([
+                    'search' => $tag,
+                    'type' => $type,
+                ])['data'])
+            );
         }
-        $this->assertSame([(int) $a->id, (int) $b->id, (int) $c->id], $this->ids($this->listing(['search' => $tag, 'type' => 'invalid'])['data']));
+
+        $expected = [
+            (int) $a->id,
+            (int) $b->id,
+            (int) $c->id,
+            (int) $d->id,
+        ];
+
+        foreach (['all', 'invalid'] as $type) {
+            $this->assertSame(
+                $expected,
+                $this->ids($this->listing([
+                    'search' => $tag,
+                    'type' => $type,
+                ])['data'])
+            );
+        }
+    }
+
+    public function test_calculation_excludes_retail_products(): void
+    {
+        $this->authenticateViewer();
+
+        $tag = (string) Str::uuid();
+
+        $material = $this->fixture([
+            'name' => $tag.' A',
+        ]);
+
+        $retail = $this->fixture([
+            'name' => $tag.' B',
+            'is_retail' => true,
+            'weight' => 1,
+        ]);
+
+        $this->assertSame(
+            [(int) $material->id],
+            $this->ids(
+                $this->lookup('material.findMaterialCalc', $tag)
+            )
+        );
+
+        $this->assertSame(
+            [],
+            $this->lookup(
+                'material.findMaterialCalc',
+                $retail->articul
+            )
+        );
+    }
+
+    public function test_incoming_lookup_includes_retail_products(): void
+    {
+        $this->authenticateViewer();
+
+        $retail = $this->fixture([
+            'is_retail' => true,
+            'weight' => 1,
+        ]);
+
+        foreach ([
+                     strtoupper($retail->name),
+                     strtolower($retail->articul),
+                 ] as $search) {
+            $rows = $this->lookup(
+                'material.findMaterial',
+                $search
+            );
+
+            $this->assertSame(
+                [(int) $retail->id],
+                $this->ids($rows)
+            );
+        }
+    }
+
+    public function test_retail_combined_filters(): void
+    {
+        $this->authenticateViewer();
+
+        $tag = (string) Str::uuid();
+
+        $retail = $this->fixture([
+            'name' => $tag.' A',
+            'is_retail' => true,
+            'weight' => 1,
+        ]);
+
+        $this->fixture([
+            'name' => $tag.' B',
+            'category_id' => $retail->category_id,
+            'producer_id' => $retail->producer_id,
+        ]);
+
+        $otherCategory = DB::table('clinic_1.material_categories')
+            ->where('id', '<>', $retail->category_id)
+            ->value('id');
+
+        $otherProducer = DB::table('clinic_1.producers')
+            ->where('id', '<>', $retail->producer_id)
+            ->value('id');
+
+        $this->assertNotNull($otherCategory);
+        $this->assertNotNull($otherProducer);
+
+        $this->fixture([
+            'name' => $tag.' C',
+            'is_retail' => true,
+            'category_id' => $otherCategory,
+            'weight' => 1,
+        ]);
+
+        $this->fixture([
+            'name' => $tag.' D',
+            'is_retail' => true,
+            'producer_id' => $otherProducer,
+            'weight' => 1,
+        ]);
+
+        $this->assertSame(
+            [(int) $retail->id],
+            $this->ids($this->listing([
+                'search' => $tag,
+                'type' => 'retail',
+                'category_id' => $retail->category_id,
+                'supplier_id' => $retail->producer_id,
+            ])['data'])
+        );
     }
 
     public function test_components_hidden_in_default_list_but_searchable(): void
