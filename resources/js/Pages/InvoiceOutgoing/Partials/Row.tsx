@@ -1,224 +1,89 @@
-import React, { useEffect, useState } from 'react';
-import InputText from '../../../Components/Form/InputText';
-import { emptyProducersAutocompleteAction, findProducersAction } from '../../../Redux/Clinic';
-import { useDispatch, useSelector } from 'react-redux';
-import { userSearchResultsSelector } from '../../../Redux/Clinic/selectors';
-import { findMaterialAction } from '../../../Redux/Clinic/actions';
-import { setInvoiceItems, setShowTableError } from '../../../Redux/Incominginvoice';
-import { invoiceTaxSelector } from '../../../Redux/Incominginvoice/selectors';
+import React, { useState } from 'react';
+import { ChevronDown, ChevronRight, Trash2 } from 'lucide-react';
+import QuantityControl from '@/Components/QuantityControl';
+import { calculateLine, quantityStep, wholeQuantity, formatDate, type EditableRow, type SavedRow, type PreviewRow, type Errors } from './model';
 
-export default function AddDynamicInputFields({ formRowData = null, lastRow = null }) {
-  const [inputs, setInputs] = useState(formRowData);
-  const dispatch = useDispatch();
-  const [hideFields, setHideFields] = useState(false);
-  const serchResults = useSelector(userSearchResultsSelector);
-  const [numRow, setNumRow] = useState(0);
-  const documentTax = useSelector(invoiceTaxSelector);
-  const [taxPercent, setTaxPercent] = useState(0);
+const field = 'h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-700 focus:border-teal-500 focus:ring-1 focus:ring-teal-500';
 
-  const handleAddInput = () => {
-    setInputs([
-      ...inputs,
-      {
-        product_id: '',
-        product: '',
-        quantity: 0,
-        price: 0,
-        tax: 0,
-        total: 0,
-      },
-    ]);
-  };
-
-  // if (rowData)
-
-  const handleChange = (event, index, type = '') => {
-    dispatch(setShowTableError(false));
-    const { name, value } = event.target;
-    const onChangeValue = [...inputs];
-    onChangeValue[index][name] = value;
-    setNumRow(index);
-    if (name === 'product') {
-      if (value.length > 3) {
-        dispatch(findMaterialAction(value));
-      } else {
-        dispatch(emptyProducersAutocompleteAction());
-        setHideFields(false);
-      }
-    } else if (name === 'plusBtn') {
-      inputs[index].quantity = inputs[index].quantity + 1;
-      inputs[index].total =
-        parseFloat(String(inputs[index].quantity)) * parseFloat(String(inputs[index].price));
-    } else if (name === 'minusBtn') {
-      inputs[index].quantity = inputs[index].quantity > 1 ? inputs[index].quantity - 1 : 1;
-      inputs[index].total =
-        parseFloat(String(inputs[index].quantity)) * parseFloat(String(inputs[index].price));
-    }
-    setInputs(onChangeValue);
-  };
-
-  useEffect(() => {
-    const taxData = documentTax.split('_');
-    inputs.map((_input) => {
-      _input.tax_amount = taxData[1] ? (_input.price * taxData[1]) / 100 : 0;
-    });
-    setTaxPercent(parseInt(taxData[1]));
-  }, [documentTax]);
-
-  useEffect(() => {
-    console.log('reaclculate nds', taxPercent);
-  }, [taxPercent]);
-
-  const handleDeleteInput = (index) => {
-    const newArray = [...inputs];
-    newArray.splice(index, 1);
-    setInputs(newArray);
-  };
-
-  useEffect(() => {
-    dispatch(setInvoiceItems(inputs));
-  }, [inputs]);
-
-  const renderSearchProducerResult = (index) => {
-    if (serchResults.length > 0) {
-      return (
-        <div
-          className="absolute autocomplete"
-          style={{ top: index * 50 + 75 + 'px', width: '500px' }}
-        >
-          <ul>
-            {serchResults.map((_res) => (
-              <li
-                className="cursor-pointer py-1"
-                onClick={() => {
-                  setHideFields(true);
-                  dispatch(emptyProducersAutocompleteAction());
-                  const taxData = documentTax.split('_');
-                  inputs[index].product = _res.name;
-                  inputs[index].product_id = _res.id;
-                  inputs[index].price = _res.retail_price;
-                  inputs[index].tax_amount = documentTax
-                    ? (_res.retail_price * taxData[1]) / 100
-                    : 0;
-                  inputs[index].quantity = 1;
-                  inputs[index].total = parseFloat(String(inputs[index].price));
-                }}
-              >
-                {_res.name}
-              </li>
-            ))}
-          </ul>
+export default function Row({ row, saved, index, rate, preview, errors, editable, disabled, posted, showCost, onChange, onRemove }: {
+  row: EditableRow;
+  saved?: SavedRow;
+  index: number;
+  rate: string | number | null;
+  preview?: PreviewRow;
+  errors: Errors;
+  editable: boolean;
+  disabled: boolean;
+  posted: boolean;
+  showCost: boolean;
+  onChange: (field: 'fact_qty' | 'price' | 'discount_amount', value: string) => void;
+  onRemove: () => void;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  const sums = editable || !saved ? calculateLine(row, rate) : null;
+  const line = editable || !saved ? sums : { net: saved.net_amount, tax: saved.tax_amount, total: saved.total };
+  const batches = posted ? saved?.batches ?? [] : preview?.batches ?? [];
+  const cost = posted ? saved?.cost_amount : preview?.cost_amount;
+  const error = (key: string) => errors[`items.${index}.${key}`]?.[0];
+  return <>
+    <tr>
+      <td className="min-w-[220px]" style={{ paddingLeft: '15px' }}>
+        <div className="flex items-start gap-2">
+          {batches.length > 0 && <button type="button" className="actn-btns shrink-0" aria-expanded={expanded}
+            aria-label="Партії" onClick={() => setExpanded(v => !v)}>
+            {expanded ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+          </button>}
+          <div className="min-w-0">
+            <div className="font-medium break-words">{row.material_name}</div>
+            {row.articul && <div className="text-xs text-slate-500 mt-1">{row.articul}</div>}
+            {preview?.has_shortage && <p className="text-xs text-rose-600 mt-1">Недостатньо: {wholeQuantity(preview.shortage_qty)}</p>}
+            {error('material_id') && <p className="text-xs text-rose-600">{error('material_id')}</p>}
+          </div>
         </div>
-      );
-    } else {
-      return <></>;
-    }
-  };
-  return (
-    <>
-      {inputs.map((item, index) => (
-        <tr key={index}>
-          <td className="w-product  pb-2">
-            <div className="relative">
-              <input
-                name="product"
-                className="input-text"
-                type="text"
-                value={item.product}
-                onChange={(event) => handleChange(event, index)}
-              />
-            </div>
-          </td>
-          <td className="w-qty pb-2 mx-auto">
-            <div className="row flex ml-[40px]">
-              <button
-                name="minusBtn"
-                onClick={(event) => {
-                  handleChange(event, index, 'minus');
-                }}
-                className="btn-qty-minus"
-                type="button"
-              >
-                -
-              </button>
-              <input
-                className="qty text-center"
-                name="qty"
-                type="text"
-                value={item.quantity}
-                onChange={(event) => handleChange(event, index)}
-              />
-
-              <button
-                name="plusBtn"
-                onClick={(event) => {
-                  handleChange(event, index, 'plus');
-                }}
-                className="btn-qty-plus"
-                type="button"
-              >
-                +
-              </button>
-            </div>
-          </td>
-          <td className="w-price text-center pb-2">
-            <input
-              className="input-text price text-center"
-              name="price"
-              type="text"
-              value={item.price}
-              onChange={(event) => handleChange(event, index)}
-            />
-          </td>
-          <td className="w-price text-center pb-2">
-            <input
-              className="input-text price text-center"
-              name="total"
-              type="text"
-              value={item.tax_amount}
-              // onChange={(event) => handleChange(event, index)}
-            />
-          </td>
-          <td className="w-price text-center pb-2">
-            <input
-              className="input-text price text-center"
-              name="total"
-              type="text"
-              value={item.total}
-              // onChange={(event) => handleChange(event, index)}
-            />
-          </td>
-          <td className="w-btn pb-2">
-            {inputs.length > 1 && (
-              <button onClick={() => handleDeleteInput(index)} className="btn-delete" />
-            )}
-          </td>
-          <td className="w-btn pb-2">
-            {index === inputs.length - 1 && !lastRow && (
-              <button onClick={() => handleAddInput()} className="btn-plus" />
-            )}
-          </td>
-          {/*<td className="w-btn pb-2">*/}
-          {/*    {inputs.length > 1 && (*/}
-          {/*        <button onClick={() => handleDeleteInput(index)} className="btn-delete" />*/}
-          {/*    )}*/}
-          {/*</td>*/}
-          {/*<td className="w-btn pb-2">*/}
-          {/*    {(index === inputs.length - 1) && (*/}
-          {/*        <button onClick={() => handleAddInput()} className="btn-plus" />*/}
-          {/*    )}*/}
-          {/*    /!*{(item.product_id && lastRow != 2) && (*!/*/}
-          {/*    /!*    <button onClick={() => handleAddInput()} className="btn-plus" />*!/*/}
-          {/*    /!*)}*!/*/}
-          {/*</td>*/}
-        </tr>
-      ))}
-      <tr>
-        <td colSpan={6}>
-          <div className="body hidden"> {JSON.stringify(inputs)} </div>
-          <div className="text-left">{renderSearchProducerResult(numRow)}</div>
-        </td>
-      </tr>
-    </>
-  );
+      </td>
+      <td className="py-3 px-3 align-top w-[160px] min-w-[160px]">
+        {editable ? (
+          <QuantityControl
+            inputMode="numeric"
+            value={row.fact_qty}
+            disabled={disabled}
+            minusDisabled={row.fact_qty === '1'}
+            onChange={e => onChange('fact_qty', e.target.value)}
+            onMinus={() => onChange('fact_qty', quantityStep(row.fact_qty, -1))}
+            onPlus={() => onChange('fact_qty', quantityStep(row.fact_qty, 1))}
+          />
+        ) : <span className="tabular-nums">{wholeQuantity(row.fact_qty)}</span>}
+        {error('fact_qty') && <p className="text-xs text-rose-600">{error('fact_qty')}</p>}
+      </td>
+      <td>{row.unit_name || '—'}</td>
+      <td className="w-[140px] min-w-[140px]">
+        {editable ? <input className={field + ' text-right tabular-nums'} inputMode="decimal" value={row.price} disabled={disabled}
+          aria-label="Ціна без ПДВ" onChange={e => onChange('price',e.target.value.replace(',','.'))} /> : row.price}
+        {error('price') && <p className="text-xs text-rose-600">{error('price')}</p>}
+      </td>
+      <td className="w-[130px] min-w-[130px]">
+        {editable ? <input className={field + ' text-right tabular-nums'} inputMode="decimal" value={row.discount_amount} disabled={disabled}
+          aria-label="Знижка" onChange={e => onChange('discount_amount',e.target.value.replace(',','.'))} /> : row.discount_amount}
+        {error('discount_amount') && <p className="text-xs text-rose-600">{error('discount_amount')}</p>}
+      </td>
+      <td className="w-[120px] min-w-[120px] whitespace-nowrap text-right tabular-nums">{line?.net ?? '—'}</td>
+      <td className="w-[120px] min-w-[120px] whitespace-nowrap text-right tabular-nums">{line?.tax ?? '—'}</td>
+      <td className="w-[120px] min-w-[120px] whitespace-nowrap text-right tabular-nums font-medium">{line?.total ?? '—'}</td>
+      {showCost && <td className="w-[120px] min-w-[120px] whitespace-nowrap text-right tabular-nums">{cost ?? '—'}</td>}
+      {editable && <td><button type="button" title="Видалити" aria-label="Видалити" disabled={disabled}
+        className="actn-btns hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40" onClick={onRemove}><Trash2 size={16} /></button></td>}
+    </tr>
+    {expanded && batches.length > 0 && <tr className="bg-slate-50">
+      <td className="p-3" colSpan={8 + Number(showCost) + Number(editable)}>
+        <div className="ml-4 rounded-lg bg-white border border-slate-200 overflow-x-auto">
+          <table className="data-table">
+            <thead><tr><th>Партія</th><th>Кількість</th><th>Кількість упаковок</th><th>Придатний до</th><th>Собівартість</th></tr></thead>
+            <tbody>{batches.map(b => <tr key={b.movement_id ?? b.batch_id}>
+              <td>#{b.batch_id}</td><td>{wholeQuantity(b.fact_qty)}</td><td>{b.qty}</td><td>{formatDate(b.expiry_date) || '—'}</td><td>{b.cost_amount} ₴</td>
+            </tr>)}</tbody>
+          </table>
+        </div>
+      </td>
+    </tr>}
+  </>;
 }

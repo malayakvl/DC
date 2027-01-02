@@ -1,41 +1,14 @@
-import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
+import React from 'react';
 import { Head } from '@inertiajs/react';
+import AuthenticatedLayout from '../../Layouts/AuthenticatedLayout';
 import Form from './Partials/Form';
+import type { FormProps } from './Partials/model';
 
-export default function Edit({
-  clinicData,
-  statusData,
-  typeData,
-  customerData,
-  producerData,
-  storeData,
-  formData,
-  formRowData,
-  currencyData,
-  taxData,
-}) {
+export default function Edit(props: FormProps) {
   return (
-    <AuthenticatedLayout header={<Head title="Invoice" />}>
-      <Head title="Invoice" />
-      <div className="py-0">
-        <div>
-          <div className="p-4 sm:p-4 mb-8 content-data bg-content">
-            <Form
-              clinicData={clinicData}
-              statusData={statusData}
-              typeData={typeData}
-              customerData={customerData}
-              producerData={producerData}
-              storeData={storeData}
-              formData={formData}
-              formRowData={formRowData}
-              currencyData={currencyData}
-              taxData={taxData}
-              className="w-full"
-            />
-          </div>
-        </div>
-      </div>
+    <AuthenticatedLayout header={<Head />}>
+      <Head title="Видаткова накладна" />
+      <Form {...props} mode="edit" />
     </AuthenticatedLayout>
   );
 }

@@ -5,7 +5,6 @@ import Form from './Partials/Form';
 export default function Create({
   clinicData,
   statusData,
-  typeData,
   customerData,
   producerData,
   storeData,
@@ -13,6 +12,16 @@ export default function Create({
   currencyData,
   unitsData,
   taxData,
+}: {
+  clinicData: any;
+  statusData: any;
+  customerData: any;
+  producerData: any;
+  storeData: any;
+  formData: any;
+  currencyData: any;
+  unitsData: any;
+  taxData: any;
 }) {
   return (
     <AuthenticatedLayout header={<Head title="Invoice" />}>
@@ -23,7 +32,6 @@ export default function Create({
             <Form
               clinicData={clinicData}
               statusData={statusData}
-              typeData={typeData}
               customerData={customerData}
               producerData={producerData}
               storeData={storeData}
@@ -31,7 +39,6 @@ export default function Create({
               currencyData={currencyData}
               unitsData={unitsData}
               taxData={taxData}
-              className="w-full"
             />
           </div>
         </div>

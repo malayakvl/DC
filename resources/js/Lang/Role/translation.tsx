@@ -43,6 +43,7 @@ const lngRole = {
     'invoice-outgoing-edit': 'InvoiceIncoming Outgoing Edit',
     'invoice-outgoing-delete': 'InvoiceIncoming Outgoing Delete',
     'invoice-outgoing-view': 'InvoiceIncoming Outgoing View',
+    'invoice-outgoing-post': 'Post Outgoing Invoice',
 
     'schedule-all': 'Scheduler',
     'schedule-create': 'Scheduler Create',
@@ -137,6 +138,7 @@ const lngRole = {
     'invoice-outgoing-edit': 'Редагувати видаткову',
     'invoice-outgoing-delete': 'Видалити видаткову',
     'invoice-outgoing-view': 'Переглянути видаткову',
+    'invoice-outgoing-post': 'Провести видаткову накладну',
 
     'invoice-change-all': 'Накладні переміщення',
     'invoice-change-create': 'Створити переміщення',

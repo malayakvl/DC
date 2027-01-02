@@ -67,7 +67,7 @@ class MaterialController extends Controller
             $categoryId = $request->query('category_id');
             $search = trim((string) $request->query('search', ''));
             $type = $request->query('type', 'all');
-            if (!in_array($type, ['all', 'material', 'instrument', 'kit'], true)) {
+            if (!in_array($type, ['all', 'material', 'instrument', 'kit', 'retail'], true)) {
                 $type = 'all';
             }
 
@@ -111,12 +111,18 @@ class MaterialController extends Controller
             if ($type === 'kit') {
                 $query->where('materials.is_kit', true);
             } elseif ($type === 'instrument') {
-                $query->where('materials.is_instrument', true)->where('materials.is_kit', false);
+                $query->where('materials.is_instrument', true)
+                    ->where('materials.is_kit', false);
             } elseif ($type === 'material') {
-                $query->where('materials.is_instrument', false)->where('materials.is_kit', false);
+                $query->where('materials.is_instrument', false)
+                    ->where('materials.is_kit', false)
+                    ->where('materials.is_retail', false);
+            } elseif ($type === 'retail') {
+                $query->where('materials.is_retail', true);
             } elseif ($search === '') {
                 $query->whereNotExists(function ($q) {
-                    $q->selectRaw('1')->from('material_kit_items as k')
+                    $q->selectRaw('1')
+                        ->from('material_kit_items as k')
                         ->whereColumn('k.material_id', 'materials.id');
                 });
             }
@@ -418,6 +424,7 @@ class MaterialController extends Controller
                     ')
                     )
                     ->where('m.is_kit', false)
+                    ->where('m.is_retail', false)
                     ->where(function ($query) use ($search) {
                         $query
                             ->where('m.name', 'ILIKE', $search)

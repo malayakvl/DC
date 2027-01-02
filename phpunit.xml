@@ -43,6 +43,10 @@
             <directory>tests/Feature/StockTransfer</directory>
         </testsuite>
 
+        <testsuite name="OutgoingInvoice">
+            <directory>tests/Feature/OutgoingInvoice</directory>
+        </testsuite>
+
     </testsuites>
 
     <source>

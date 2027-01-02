@@ -116,6 +116,7 @@ class MaterialService
 
             $kit = (bool) $data['is_kit'];
             $instrument = (bool) $data['is_instrument'];
+            $retail = (bool) ($data['is_retail'] ?? false);
             $attributes = [
                 'name' => trim($data['name']),
                 'articul' => $this->article($data['articul'] ?? null),
@@ -130,15 +131,33 @@ class MaterialService
                 'price_per_unit' => $kit ? 0 : ($data['price_per_unit'] ?? 0),
                 'is_kit' => $kit,
                 'is_instrument' => $instrument,
+                'is_retail' => $retail,
                 'expected_uses' => $instrument ? $data['expected_uses'] : null,
             ];
 
             if ($material->exists) {
-                $used = DB::table('store_batches')->where('material_id', $material->id)->exists();
-                $linked = DB::table('material_kit_items')->where('material_id', $material->id)->exists();
-                foreach (['is_kit', 'is_instrument', 'unit_id', 'weightunit_id', 'weight', 'expected_uses'] as $field) {
+                $used = DB::table('store_batches')
+                    ->where('material_id', $material->id)
+                    ->exists();
+
+                $linked = DB::table('material_kit_items')
+                    ->where('material_id', $material->id)
+                    ->exists();
+
+                foreach ([
+                             'is_kit',
+                             'is_instrument',
+                             'is_retail',
+                             'unit_id',
+                             'weightunit_id',
+                             'weight',
+                             'expected_uses',
+                         ] as $field) {
                     if (($used || $linked) && $material->{$field} != $attributes[$field]) {
-                        $this->fail($field, 'Не можна змінити облікові характеристики матеріалу з історією надходжень або у складі комплекту.');
+                        $this->fail(
+                            $field,
+                            'Не можна змінити облікові характеристики матеріалу з історією надходжень або у складі комплекту.'
+                        );
                     }
                 }
             }
@@ -196,6 +215,12 @@ class MaterialService
             if ($child->id == $kit->id || $child->is_kit) {
                 $this->fail("$prefix.name", 'Комплект не може містити себе або інший комплект.');
             }
+            if ($child->is_retail) {
+                $this->fail(
+                    "$prefix.name",
+                    'Роздрібний товар не може входити до складу комплекту.'
+                );
+            }
             if ((bool) $child->is_instrument !== $instrument
                 || (int) $child->weightunit_id !== (int) $item['unit_id']
                 || ($instrument && (int) $child->expected_uses !== $resource)
@@ -212,6 +237,7 @@ class MaterialService
             'producer_id' => $kit->producer_id, 'category_id' => $kit->category_id,
             'unit_id' => $item['unit_id'], 'weightunit_id' => $item['unit_id'], 'weight' => 1,
             'is_kit' => false, 'is_instrument' => $instrument, 'expected_uses' => $resource,
+            'is_retail' => false,
             'price' => 0, 'retail_price' => 0, 'price_per_unit' => 0, 'percent' => null,
         ])->save();
         return $child;

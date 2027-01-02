@@ -1,16 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import InputText from '../../../Components/Form/InputText';
-import { emptyProducersAutocompleteAction, findProducersAction } from '../../../Redux/Clinic';
+import { emptyProducersAutocompleteAction } from '@/Redux/Clinic';
 import { useDispatch, useSelector } from 'react-redux';
-import { userSearchResultsSelector } from '../../../Redux/Clinic/selectors';
-import { findMaterialAction } from '../../../Redux/Clinic/actions';
-import { setInvoiceItems, setShowTableError } from '../../../Redux/Incominginvoice';
-import { invoiceTaxSelector } from '../../../Redux/Incominginvoice/selectors';
+import { userSearchResultsSelector } from '@/Redux/Clinic/selectors';
+import { findMaterialAction } from '@/Redux/Clinic/actions';
+import { setInvoiceItems, setShowTableError } from '@/Redux/Incominginvoice';
+import { invoiceTaxSelector } from '@/Redux/Incominginvoice/selectors';
 
 export default function AddDynamicInputFields({ formRowData = null, lastRow = null }) {
-  const [inputs, setInputs] = useState(formRowData);
+  const [inputs, setInputs] = useState<any>(formRowData);
   const dispatch = useDispatch();
-  const [hideFields, setHideFields] = useState(false);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [_, setHideFields] = useState(false);
   const serchResults = useSelector(userSearchResultsSelector);
   const [numRow, setNumRow] = useState(0);
   const documentTax = useSelector(invoiceTaxSelector);
@@ -32,7 +32,9 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
 
   // if (rowData)
 
-  const handleChange = (event, index, type = '') => {
+  const handleChange = (event: any, index: any, p0: string) => {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     dispatch(setShowTableError(false));
     const { name, value } = event.target;
     const onChangeValue = [...inputs];
@@ -42,6 +44,8 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
       if (value.length > 3) {
         dispatch(findMaterialAction(value));
       } else {
+        // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+        // @ts-expect-error
         dispatch(emptyProducersAutocompleteAction());
         setHideFields(false);
       }
@@ -59,7 +63,7 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
 
   useEffect(() => {
     const taxData = documentTax.split('_');
-    inputs.map((_input) => {
+    inputs.map((_input: { tax_amount: number; price: number }) => {
       _input.tax_amount = taxData[1] ? (_input.price * taxData[1]) / 100 : 0;
     });
     setTaxPercent(parseInt(taxData[1]));
@@ -69,17 +73,19 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
     console.log('reaclculate nds', taxPercent);
   }, [taxPercent]);
 
-  const handleDeleteInput = (index) => {
+  const handleDeleteInput = (index: number) => {
     const newArray = [...inputs];
     newArray.splice(index, 1);
     setInputs(newArray);
   };
 
   useEffect(() => {
+    // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+    // @ts-expect-error
     dispatch(setInvoiceItems(inputs));
   }, [inputs]);
 
-  const renderSearchProducerResult = (index) => {
+  const renderSearchProducerResult = (index: any) => {
     if (serchResults.length > 0) {
       return (
         <div
@@ -87,11 +93,14 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
           style={{ top: index * 50 + 75 + 'px', width: '500px' }}
         >
           <ul>
-            {serchResults.map((_res) => (
+            {serchResults.map((_res: any) => (
+              // eslint-disable-next-line react/jsx-key
               <li
                 className="cursor-pointer py-1"
                 onClick={() => {
                   setHideFields(true);
+                  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
+                  // @ts-expect-error
                   dispatch(emptyProducersAutocompleteAction());
                   const taxData = documentTax.split('_');
                   inputs[index].product = _res.name;
@@ -116,7 +125,7 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
   };
   return (
     <>
-      {inputs.map((item, index) => (
+      {inputs.map((item: any, index: number) => (
         <tr key={index}>
           <td className="w-product  pb-2">
             <div className="relative">
@@ -125,7 +134,7 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
                 className="input-text"
                 type="text"
                 value={item.product}
-                onChange={(event) => handleChange(event, index)}
+                onChange={(event) => handleChange(event, index, 'minus')}
               />
             </div>
           </td>
@@ -146,13 +155,13 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
                 name="qty"
                 type="text"
                 value={item.quantity}
-                onChange={(event) => handleChange(event, index)}
+                onChange={(event) => handleChange(event, index, 'minus')}
               />
 
               <button
                 name="plusBtn"
                 onClick={(event) => {
-                  handleChange(event, index, 'plus');
+                  handleChange(event, index, 'minus');
                 }}
                 className="btn-qty-plus"
                 type="button"
@@ -167,7 +176,7 @@ export default function AddDynamicInputFields({ formRowData = null, lastRow = nu
               name="price"
               type="text"
               value={item.price}
-              onChange={(event) => handleChange(event, index)}
+              onChange={(event) => handleChange(event, index, 'minus')}
             />
           </td>
           <td className="w-price text-center pb-2">
