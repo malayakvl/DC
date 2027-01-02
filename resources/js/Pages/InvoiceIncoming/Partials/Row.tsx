@@ -5,11 +5,16 @@ import { setInvoiceItems, setShowTableError } from '@/Redux/Incominginvoice';
 import { invoiceTaxSelector } from '@/Redux/Incominginvoice/selectors';
 import { searchResultMaterialsSelector } from '@/Redux/Material/selectors';
 
+import { Trash2 } from 'lucide-react';
+import QuantityControl from '@/Components/QuantityControl';
+
 import KitRow, { allocateKitCost } from './KitRow';
 
 export interface AddDynamicInputFieldsRef {
   addRow: () => void;
 }
+
+const field = 'h-10 w-full min-w-0 rounded-lg border border-slate-200 bg-white px-3 text-sm font-normal text-slate-700 focus:border-teal-500 focus:ring-1 focus:ring-teal-500';
 
 let nextRowKey = 0;
 
@@ -264,11 +269,11 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
               className="border-b border-slate-100 hover:bg-slate-50/50 transition-colors"
             >
               {/* Назва матеріалу / Пошук */}
-              <td className="py-3 px-3 relative w-[500px]">
+              <td className="py-3 px-3 relative min-w-[220px] align-top">
                 <div className="flex flex-col gap-1">
                   <input
                     name="product"
-                    className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-sm font-semibold text-slate-800 focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/20 transition-all"
+                    className={field}
                     type="text"
                     placeholder="Почніть введення матеріалу..."
                     value={item.product || ''}
@@ -286,42 +291,24 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
               </td>
 
               {/* Кількість */}
-              <td className="py-3 px-3 align-top">
-                <div className="flex items-center justify-center">
-                  <div className="flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200">
-                    <button
-                      type="button"
-                      onClick={() => handleQuantityChange(index, -1)}
-                      className="w-7 h-7 rounded-lg bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors text-xs font-bold shadow-sm"
-                    >
-                      -
-                    </button>
-                    <input
-                      name="quantity"
-                      inputMode="decimal"
-                      className="w-14 text-center bg-transparent font-bold border-0 text-slate-900 text-xs focus:outline-none"
-                      type="text"
-                      value={item.quantity ?? ''}
-                      onChange={(event) => handleChange(event, index)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => handleQuantityChange(index, 1)}
-                      className="w-7 h-7 rounded-lg bg-white flex items-center justify-center text-slate-600 hover:bg-slate-50 transition-colors text-xs font-bold shadow-sm"
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
+              <td className="py-3 px-3 align-top w-[160px] min-w-[160px]">
+                <QuantityControl
+                  name="quantity"
+                  inputMode="decimal"
+                  value={item.quantity ?? ''}
+                  onChange={(event) => handleChange(event, index)}
+                  onMinus={() => handleQuantityChange(index, -1)}
+                  onPlus={() => handleQuantityChange(index, 1)}
+                />
               </td>
 
               {/* Одиниця виміру */}
-              <td className="py-3 px-3 whitespace-nowrap align-top">
+              <td className="py-3 px-3 whitespace-nowrap align-top w-[140px] min-w-[140px]">
                 <select
                   name="unit_id"
                   value={item.unit_id || ''}
                   onChange={(event) => handleChange(event, index)}
-                  className="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white focus:ring-2 focus:ring-teal-500/20 cursor-pointer"
+                  className={field + " cursor-pointer"}
                 >
                   <option value="">Одиниця...</option>
                   {unitsData?.map((unit: any) => (
@@ -333,10 +320,10 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
               </td>
 
               {/* Фактична кількість */}
-              <td className="py-3 px-3 text-center align-top pt-3">
+              <td className="py-3 px-3 text-center align-top pt-3 w-[170px] min-w-[170px]">
                 <div className="flex items-center justify-center gap-1">
                   <input
-                    className="w-20 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white"
+                    className={field + " text-right tabular-nums"}
                     name="fact_qty"
                     inputMode="decimal"
                     title="Загальна фактична кількість отриманого матеріалу"
@@ -351,9 +338,9 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
               </td>
 
               {/* Термін придатності (Expiry Date) */}
-              <td className="py-3 px-3 text-center align-top pt-3">
+              <td className="py-3 px-3 text-center align-top pt-3 w-[160px] min-w-[160px]">
                 <input
-                  className="w-32 px-2 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white"
+                  className={field + " tabular-nums"}
                   name="expiry_date"
                   type="date"
                   value={item.expiry_date || ''}
@@ -363,7 +350,7 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
               <td className="py-3 px-3 text-center align-top">
                 <div className="flex flex-col items-center gap-1">
                   <input
-                    className="w-28 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white"
+                    className={field + " text-right tabular-nums"}
                     name="price"
                     inputMode="decimal"
                     type="text"
@@ -377,52 +364,23 @@ const AddDynamicInputFields = forwardRef<AddDynamicInputFieldsRef, any>(
               </td>
 
               {/* Розрахункова ціна за одиницю закупівлі */}
-              <td className="py-3 px-3 text-center align-top">
-                <input
-                  className="w-28 px-3 py-2 rounded-xl bg-teal-50/50 border border-teal-100 text-center text-xs font-bold text-teal-800 focus:outline-none"
-                  type="text"
-                  value={calculateUnitPrice(item)}
-                  readOnly
-                />
+              <td className="py-3 px-3 text-center align-top w-[140px] min-w-[140px]">
+                <div className="flex h-10 items-center justify-end text-sm font-medium tabular-nums text-slate-700">
+                  {calculateUnitPrice(item) || '—'}
+                </div>
                 <div className="mt-1 text-[10px] text-slate-400">{unitName(item.unit_id)}</div>
               </td>
 
-              {/* Закупівельна вартість усієї позиції */}
-              {/*<td className="py-3 px-3 text-center align-top pt-3">*/}
-              {/*  <input*/}
-              {/*    className="w-24 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-semibold text-slate-700 focus:outline-none focus:bg-white"*/}
-              {/*    name="price"*/}
-              {/*    inputMode="decimal"*/}
-              {/*    title="Закупівельна вартість усієї позиції"*/}
-              {/*    type="text"*/}
-              {/*    value={item.price ?? ''}*/}
-              {/*    onChange={(event) => handleChange(event, index)}*/}
-              {/*  />*/}
-              {/*</td>*/}
-
-              {/*/!* Усього *!/*/}
-              {/*<td className="py-3 px-3 text-center align-top pt-3">*/}
-              {/*  <input*/}
-              {/*    className="w-28 px-3 py-2 rounded-xl bg-teal-50/50 border border-teal-100 text-center text-xs font-bold text-teal-800 focus:outline-none"*/}
-              {/*    name="total"*/}
-              {/*    type="text"*/}
-              {/*    value={*/}
-              {/*      item.price === '' ? '' : calculateRowValues(item, taxRate).total.toFixed(2)*/}
-              {/*    }*/}
-              {/*    readOnly*/}
-              {/*  />*/}
-              {/*</td>*/}
-
               {/* Дії */}
-              <td className="py-3 px-3 text-center align-top pt-3">
+              <td className="py-3 px-3 text-center align-top pt-3 w-[64px] min-w-[64px]">
                 {inputs.length > 1 && (
                   <button
                     type="button"
                     onClick={() => handleDeleteInput(index)}
-                    className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-600 text-xs font-semibold hover:bg-rose-100 transition-colors"
+                    className="actn-btns hover:bg-rose-50 hover:text-rose-600"
                     title="Видалити"
                   >
-                    ✕
+                    <Trash2 size={16} />
                   </button>
                 )}
               </td>

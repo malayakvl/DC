@@ -434,3 +434,6 @@
     border-color: #0e524e !important;
     background: #f0fdfa;
 }
+.btn-add-row {
+    @apply flex items-center gap-1.5 px-4 py-2 rounded-md bg-teal-100 text-teal-700 text-xs font-bold hover:bg-teal-100 transition-colors;
+}

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Store;
 use App\Models\User;
 use App\Services\OutgoingInvoice\OutgoingInvoiceDraftService;
 use App\Services\OutgoingInvoice\OutgoingInvoicePostingService;
@@ -230,6 +231,22 @@ class OutgoingInvoiceController extends Controller
                 if (isset($data['date_from'], $data['date_to'])) {
                     $request->validate(['date_to' => ['after_or_equal:date_from']]);
                 }
+                $schema = 'clinic_'.$clinicId;
+
+                $paymentMethods = DB::select("
+                    SELECT 
+                        pm.id,
+                        pm.name,
+                        c.name as currency_name,
+                        COALESCE(SUM(mm.direction * mm.amount), 0) as balance
+                    FROM {$schema}.payment_methods pm
+                    LEFT JOIN {$schema}.money_movements mm 
+                        ON mm.account_id = pm.id
+                    LEFT JOIN {$schema}.currencies c 
+                        ON c.id = pm.currency_id
+                    GROUP BY pm.id, pm.name, c.name
+                    ORDER BY pm.name
+                ");
 
                 $stores = $this->availableStores($clinicId, $filialId);
                 $query = $this->documentsQuery($clinicId, $filialId);
@@ -281,6 +298,7 @@ class OutgoingInvoiceController extends Controller
                 return Inertia::render('InvoiceOutgoing/List', [
                     'clinicData' => $user->clinicByFilial($clinicId),
                     'storeData' => $stores,
+                    'paymentMethods' => $paymentMethods,
                     'listData' => $list,
                     'total' => $total,
                     'filters' => [

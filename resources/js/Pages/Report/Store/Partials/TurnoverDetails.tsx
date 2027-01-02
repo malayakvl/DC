@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import { useSelector } from 'react-redux';
+import { appLangSelector } from '@/Redux/Layout/selectors';
+import Lang from 'lang.js';
+import lngReport from '@/Lang/Report/translation';
 
 import {
   ArrowDownLeft,
@@ -29,10 +33,13 @@ interface Props {
 
 const DETAILS_URL = '/reports/store/turnover/details';
 
-const documentLabels: Record<string, string> = {
-  income: 'Прибуткова накладна',
-  act: 'Акт виконаних робіт',
-};
+const documentTypes = new Map<string, { label: string; routeName?: string }>([
+  ['income', { label: 'turnover_document_income', routeName: 'invoice.incoming.view' }],
+  ['outgoing_invoice', { label: 'turnover_document_outgoing_invoice', routeName: 'invoice.view' }],
+  ['inventory', { label: 'turnover_document_inventory', routeName: 'inventory.view' }],
+  ['stock_transfer', { label: 'turnover_document_stock_transfer', routeName: 'stock-transfer.view' }],
+  ['act', { label: 'turnover_document_act' }],
+]);
 
 const thClass = `
   px-3 py-2.5 text-xs font-semibold
@@ -75,19 +82,19 @@ const balanceClass = (value: number) =>
 // Document
 // --------------------------------------------------
 
-function DocumentCell({ row }: { row: TurnoverMovementRow }) {
-  const label = row.document_type
-    ? (documentLabels[row.document_type] ?? row.document_type)
-    : 'Документ';
+function DocumentCell({ row, msg }: { row: TurnoverMovementRow; msg: Lang }) {
+  const document = row.document_type ? documentTypes.get(row.document_type) : undefined;
+  const label = document
+    ? msg.get(`report.${document.label}`)
+    : row.document_type || msg.get('report.turnover_document_default');
 
   const title = row.document_id !== null ? `${label} #${row.document_id}` : label;
+  const routeName = document?.routeName;
 
-  if (row.document_type === 'income' && row.document_id !== null) {
+  if (routeName && row.document_id !== null && route().has(routeName)) {
     return (
       <a
-        href={route('invoice.incoming.view', {
-          id: row.document_id,
-        })}
+        href={route(routeName, { id: row.document_id })}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1
@@ -95,7 +102,6 @@ function DocumentCell({ row }: { row: TurnoverMovementRow }) {
                    hover:text-teal-900 hover:underline"
       >
         {title}
-
         <ExternalLink className="w-3 h-3 shrink-0" />
       </a>
     );
@@ -158,6 +164,9 @@ function RunningValue({ value, unit, formatter = formatQty }: RunningValueProps)
 // --------------------------------------------------
 
 export default function TurnoverDetails({ storeId, material, period, currency = 'UAH' }: Props) {
+  const appLang = useSelector(appLangSelector);
+  const msg = new Lang({ messages: lngReport, locale: appLang });
+
   const [report, setReport] = useState<TurnoverDetailsReport | null>(null);
 
   const [page, setPage] = useState(1);
@@ -505,7 +514,7 @@ export default function TurnoverDetails({ storeId, material, period, currency = 
                           </div>
 
                           <div>
-                            <DocumentCell row={row} />
+                            <DocumentCell row={row} msg={msg} />
 
                             <div className="mt-1 text-slate-400">
                               {income ? 'Надходження' : 'Вибуття'}

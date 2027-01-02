@@ -125,6 +125,7 @@ const lngInvoiceIncoming = {
     position_cost: 'Вартість позиції',
     unit_price: 'Ціна за од.',
     position_cost_hint: 'За всю кількість без ПДВ',
+    partly: 'Частково',
   },
 };
 export default lngInvoiceIncoming;

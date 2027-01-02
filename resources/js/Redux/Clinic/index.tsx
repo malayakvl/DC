@@ -20,44 +20,44 @@ const initialState = {
 // Action Handlers
 // ------------------------------------
 const ACTION_HANDLERS = {
-  [addUploadedFile]: {
-    next: (state, action) => ({
+  [addUploadedFile.toString()]: {
+    next: (state: any, action: any) => ({
       ...state,
       uploadedFiles: [...state.uploadedFiles, action.payload],
     }),
   },
-  [findUserByEmailAction]: {
-    next: (state, action) => ({
+  [findUserByEmailAction.toString()]: {
+    next: (state: any, action: any) => ({
       ...state,
       searchItems: action.payload,
     }),
   },
-  [findProducersAction]: {
-    next: (state, action) => ({
+  [findProducersAction.toString()]: {
+    next: (state: any, action: any) => ({
       ...state,
       searchItems: action.payload,
     }),
   },
-  [findMaterialAction]: {
-    next: (state, action) => ({
+  [findMaterialAction.toString()]: {
+    next: (state: any, action: any) => ({
       ...state,
       searchItems: action.payload,
     }),
   },
-  [emptyUserAutocompleteAction]: {
-    next: (state, action) => ({
+  [emptyUserAutocompleteAction.toString()]: {
+    next: (state: any) => ({
       ...state,
       searchItems: [],
     }),
   },
-  [emptyProducersAutocompleteAction]: {
-    next: (state, action) => ({
+  [emptyProducersAutocompleteAction.toString()]: {
+    next: (state: any) => ({
       ...state,
       searchItems: [],
     }),
   },
-  [emptyMaterialsAutocompleteAction]: {
-    next: (state, action) => ({
+  [emptyMaterialsAutocompleteAction.toString()]: {
+    next: (state: any) => ({
       ...state,
       searchItems: [],
     }),

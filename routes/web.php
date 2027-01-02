@@ -636,6 +636,17 @@ Route::middleware('auth')->group(function () {
         Route::get('/invoice-outgoing/create', [OutgoingInvoiceController::class, 'create'])->name('invoice.create');
         Route::get('/invoice-outgoing/edit/{id}', [OutgoingInvoiceController::class, 'edit'])->name('invoice.edit');
         Route::post('/invoice-outgoing/update', [OutgoingInvoiceController::class, 'update'])->name('invoice.updated');
+        Route::get('/invoice-outgoing/view/{id}', [OutgoingInvoiceController::class, 'view'])
+            ->name('invoice.view');
+
+        Route::post('/invoice-outgoing/preview/{id}', [OutgoingInvoiceController::class, 'preview'])
+            ->name('invoice.preview');
+
+        Route::post('/invoice-outgoing/post/{id}', [OutgoingInvoiceController::class, 'post'])
+            ->name('invoice.post');
+
+        Route::delete('/invoice-outgoing/delete/{id}', [OutgoingInvoiceController::class, 'destroy'])
+            ->name('invoice.destroy');
 
         Route::post('/service-category/update', [ServiceController::class, 'updateServiceCategory'])->name('service.categories.parent.update');
         Route::get('/services', [ServiceController::class, 'index'])->name('service.index');

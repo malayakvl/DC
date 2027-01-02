@@ -12,26 +12,26 @@ const initialState = {
 // Action Handlers
 // ------------------------------------
 const ACTION_HANDLERS = {
-  [setInvoiceItems]: {
-    next: (state, action) => ({
+  [setInvoiceItems.toString()]: {
+    next: (state: any, action: any) => ({
       ...state,
       invoiceItems: action.payload,
     }),
   },
-  [setWarehouse]: {
-    next: (state, action) => ({
+  [setWarehouse.toString()]: {
+    next: (state: any, action: any) => ({
       ...state,
       storeFromId: action.payload,
     }),
   },
-  [setInvoiceCurrency]: {
-    next: (state, action) => ({
+  [setInvoiceCurrency.toString()]: {
+    next: (state: any, action: any) => ({
       ...state,
       curreny: action.payload,
     }),
   },
-  [setShowTableError]: {
-    next: (state, action) => ({
+  [setShowTableError.toString()]: {
+    next: (state: any, action: any) => ({
       ...state,
       showTableError: action.payload,
     }),

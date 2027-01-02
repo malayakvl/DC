@@ -107,6 +107,15 @@ export default function List({
     }
   };
 
+  const formatShortName = (name?: string) => {
+    if (!name) return '';
+
+    const [surname, ...rest] = name.trim().split(/\s+/);
+    const initials = rest.map((part) => `${part.charAt(0)}.`).join(' ');
+
+    return initials ? `${surname} ${initials}` : surname;
+  };
+
   return (
     <AuthenticatedLayout header={<Head />}>
       <Head title={'Invoice Incoming'} />
@@ -195,7 +204,7 @@ export default function List({
                             : 'Невідомий статус'}
                       </span>
                     </td>
-                    <td className="" style={{ textAlign: 'right' }}>
+                    <td className="" style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                       {(() => {
                         const parts = Number(item.total_amount || 0)
                           .toFixed(2)
@@ -267,7 +276,8 @@ export default function List({
                             >
                               <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
                               <span>
-                                Частково: {paid} / {total} {item.currency_name}
+                                {msg.get('invoice_incoming.partly')}: {paid} / {total}{' '}
+                                {item.currency_name}
                               </span>
                             </a>
                           );
@@ -312,7 +322,7 @@ export default function List({
                     </td>
                     <td className="">{item.store_name}</td>
                     <td className="">{item.supplier_name}</td>
-                    <td className="">{item.customer_name}</td>
+                    <td className="">{formatShortName(item.customer_name)}</td>
                     <td>
                       <div className="tbl-actions-block">
                         {item.document_status === 'draft' ? (
