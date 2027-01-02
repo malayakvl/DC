@@ -4,7 +4,7 @@ import Lang from 'lang.js';
 import lngMaterial from '../../../Lang/Material/translation';
 import { useSelector } from 'react-redux';
 
-export type MaterialType = 'material' | 'instrument' | 'kit';
+export type MaterialType = 'material' | 'instrument' | 'kit' | 'retail';
 
 interface Props {
   type: MaterialType;
@@ -12,6 +12,7 @@ interface Props {
   errors?: {
     is_instrument?: string;
     is_kit?: string;
+    is_retail?: string;
     expected_uses?: string;
   };
 }
@@ -43,6 +44,11 @@ export default function MaterialAccounting({ type, onTypeChange, errors }: Props
       label: msg.get('material.type3_label'),
       description: msg.get('material.type3_description'),
     },
+    {
+      value: 'retail',
+      label: msg.get('material.type4_label'),
+      description: msg.get('material.type4_description'),
+    },
   ];
 
   return (
@@ -51,7 +57,7 @@ export default function MaterialAccounting({ type, onTypeChange, errors }: Props
         {msg.get('material.accounting_head_type')}
       </h2>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
         {options.map((option) => (
           <label
             key={option.value}
@@ -83,8 +89,10 @@ export default function MaterialAccounting({ type, onTypeChange, errors }: Props
         ))}
       </div>
 
-      {(errors?.is_instrument || errors?.is_kit) && (
-        <p className="text-xs text-red-600">{errors.is_instrument || errors.is_kit}</p>
+      {(errors?.is_instrument || errors?.is_kit || errors?.is_retail) && (
+        <p className="text-xs text-red-600">
+          {errors.is_instrument || errors.is_kit || errors?.is_retail}
+        </p>
       )}
     </div>
   );

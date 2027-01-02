@@ -194,20 +194,20 @@ export default function Filters({
         </div>
 
         {/* 4. Відповідальна особа */}
-        <div>
-          <select
-            value={localFilters.customer_id || ''}
-            onChange={(e) => handleChange('customer_id', e.target.value)}
-            className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-teal-500 transition-colors cursor-pointer text-slate-700"
-          >
-            <option value="">{msg.get('invoice_incoming.person') || 'Всі особи'}</option>
-            {customerData.map((item: any) => (
-              <option key={item.id} value={item.id}>
-                {item.name || `${item.first_name || ''} ${item.last_name || ''}`.trim()}
-              </option>
-            ))}
-          </select>
-        </div>
+        {/*<div>*/}
+        {/*  <select*/}
+        {/*    value={localFilters.customer_id || ''}*/}
+        {/*    onChange={(e) => handleChange('customer_id', e.target.value)}*/}
+        {/*    className="w-full px-3 py-2 text-xs rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-teal-500 transition-colors cursor-pointer text-slate-700"*/}
+        {/*  >*/}
+        {/*    <option value="">{msg.get('invoice_incoming.person') || 'Всі особи'}</option>*/}
+        {/*    {customerData.map((item: any) => (*/}
+        {/*      <option key={item.id} value={item.id}>*/}
+        {/*        {item.name || `${item.first_name || ''} ${item.last_name || ''}`.trim()}*/}
+        {/*      </option>*/}
+        {/*    ))}*/}
+        {/*  </select>*/}
+        {/*</div>*/}
 
         {/* Кнопка применения фильтров */}
         <div className="flex items-end">

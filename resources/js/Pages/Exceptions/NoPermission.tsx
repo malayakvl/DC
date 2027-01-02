@@ -3,7 +3,7 @@ import { Head } from '@inertiajs/react';
 import Lang from 'lang.js';
 import lngDashboard from '@/Lang/Dashboard/translation.tsx';
 import { useSelector, useDispatch } from 'react-redux';
-import { changeLangAction } from '@/Redux/Layout/index.ts';
+import { changeLangAction } from '@/Redux/Layout';
 import { appLangSelector } from '@/Redux/Layout/selectors.tsx';
 
 export default function Dashboard() {

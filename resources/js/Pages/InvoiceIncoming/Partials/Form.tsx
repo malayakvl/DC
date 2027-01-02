@@ -404,10 +404,10 @@ export default function Form({
                       {msg.get('invoice_incoming.expire')}
                     </th>
                     <th className="text-slate-400 text-xs uppercase tracking-wider border-b border-slate-100 text-center pb-3">
-                      {msg.get('invoice_incoming.price')}
+                      {msg.get('invoice_incoming.position_cost')}
                     </th>
                     <th className="text-slate-400 text-xs uppercase tracking-wider border-b border-slate-100 text-center pb-3">
-                      {msg.get('invoice_incoming.total')}
+                      {msg.get('invoice_incoming.unit_price')}
                     </th>
                     <th className="text-slate-400 text-xs uppercase tracking-wider border-b border-slate-100 w-btn pb-3">
                       {msg.get('invoice_incoming.actions')}
@@ -449,7 +449,7 @@ export default function Form({
                       <td colSpan={8} className="pt-3">
                         <button
                           type="button"
-                          className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-teal-50 text-teal-700 text-xs font-bold hover:bg-teal-100 transition-colors"
+                          className="btn-add-row"
                           onClick={() => rowRef.current?.addRow()}
                         >
                           + {msg.get('invoice_incoming.add_position')}
@@ -461,7 +461,7 @@ export default function Form({
               </table>
 
               {/* Блок итогов документа в стиле 1С */}
-              <div className="flex justify-end items-center gap-6 pt-4 border-t border-slate-200 text-xs font-semibold text-slate-700">
+              <div className="flex flex-wrap justify-end items-center gap-x-7 gap-y-2 p-4 border-t border-slate-200 text-sm text-slate-700 tabular-nums">
                 <div>
                   Всього без ПДВ:{' '}
                   <span className="font-bold text-slate-900">{totalWithoutTax.toFixed(2)} ₴</span>

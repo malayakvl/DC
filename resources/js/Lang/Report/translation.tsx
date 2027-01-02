@@ -1,5 +1,11 @@
 const lngReport = {
   'en.report': {
+    turnover_document_income: 'Incoming invoice',
+    turnover_document_outgoing_invoice: 'Outgoing invoice',
+    turnover_document_inventory: 'Inventory count',
+    turnover_document_stock_transfer: 'Stock transfer',
+    turnover_document_act: 'Service act',
+    turnover_document_default: 'Document',
     'title.create': 'New Material',
     'title.list': 'Materials',
     'title.edit': 'New Material',
@@ -21,6 +27,12 @@ const lngReport = {
     'report.error.store': 'Please select a store',
   },
   'uk.report': {
+    turnover_document_income: 'Прибуткова накладна',
+    turnover_document_outgoing_invoice: 'Видаткова накладна',
+    turnover_document_inventory: 'Інвентаризація',
+    turnover_document_stock_transfer: 'Переміщення',
+    turnover_document_act: 'Акт виконаних робіт',
+    turnover_document_default: 'Документ',
     'title.balance': 'Баланс по пацієнтам',
     'title.filial': 'Філіал',
     'title.patient': 'Пацієнт',

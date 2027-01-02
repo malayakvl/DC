@@ -67,6 +67,7 @@ class MaterialProtectionTest extends TestCase
             'price_per_unit' => 25,
             'is_instrument' => false,
             'is_kit' => false,
+            'is_retail' => false,
             'kit_items' => [],
         ], $overrides);
     }
@@ -114,7 +115,9 @@ class MaterialProtectionTest extends TestCase
     {
         $row = DB::table('clinic_1.materials as m')
             ->join('clinic_1.producers as p', 'p.id', '=', 'm.producer_id')
-            ->where('m.is_kit', false)->where('m.is_instrument', $instrument)
+            ->where('m.is_kit', false)
+            ->where('m.is_instrument', $instrument)
+            ->where('m.is_retail', false)
             ->where('m.weight', '>', 0)->whereNotNull('m.weightunit_id')
             ->whereExists(fn ($q) => $q->selectRaw('1')->from('clinic_1.store_batches as b')->whereColumn('b.material_id', 'm.id'))
             ->orderBy('m.id')->first(['m.*', 'p.name as producer']);
@@ -140,6 +143,9 @@ class MaterialProtectionTest extends TestCase
                 $p['is_instrument'] = true;
                 $p['expected_uses'] = 50;
                 break;
+            case 'is_retail':
+                $p['is_retail'] = true;
+                break;
             case 'unit_id':
             case 'weightunit_id':
                 $p[$field] = DB::table('clinic_1.units')->where('id', '<>', $p[$field])->orderBy('id')->value('id');
@@ -153,7 +159,110 @@ class MaterialProtectionTest extends TestCase
 
     public static function protectedFields(): array
     {
-        return array_combine($fields = ['is_kit', 'is_instrument', 'unit_id', 'weightunit_id', 'weight', 'expected_uses'], array_map(fn ($f) => [$f], $fields));
+        $fields = [
+            'is_kit',
+            'is_instrument',
+            'is_retail',
+            'unit_id',
+            'weightunit_id',
+            'weight',
+            'expected_uses',
+        ];
+
+        return array_combine(
+            $fields,
+            array_map(fn ($f) => [$f], $fields)
+        );
+    }
+
+    public function test_unused_material_can_change_retail_type(): void
+    {
+        $this->authenticateEditor();
+
+        $p = $this->payload([
+            'weight' => 1,
+            'price_per_unit' => 125,
+        ]);
+
+        $p['id'] = $this->save($p);
+
+        $before = $this->stock();
+
+        foreach ([true, false] as $isRetail) {
+            $p['is_retail'] = $isRetail;
+
+            $this->assertSame(
+                $p['id'],
+                $this->save($p)
+            );
+
+            $this->assertDatabaseHas('clinic_1.materials', [
+                'id' => $p['id'],
+                'is_retail' => $isRetail,
+                'is_instrument' => false,
+                'is_kit' => false,
+            ]);
+
+            $this->assertSame($before, $this->stock());
+        }
+    }
+
+    public function test_historical_retail_cannot_become_material(): void
+    {
+        $this->authenticateEditor();
+
+        $p = $this->payload([
+            'is_retail' => true,
+            'weight' => 1,
+            'price_per_unit' => 125,
+        ]);
+
+        $p['id'] = $this->save($p);
+
+        $storeId = DB::table('clinic_1.stores')
+            ->insertGetId([
+                'name' => 'Retail Protection Store '.Str::uuid(),
+                'clinic_id' => 1,
+                'filial_id' => 1,
+                'user_id' => auth()->id(),
+                'is_main' => false,
+            ]);
+
+        DB::table('clinic_1.store_batches')->insertGetId([
+            'store_id' => $storeId,
+            'material_id' => $p['id'],
+            'arrived_at' => now()->toDateString(),
+            'expiry_date' => null,
+            'qty' => 5,
+            'qty_left' => 5,
+            'fact_qty' => 5,
+            'fact_qty_left' => 5,
+            'price_per_unit' => 100,
+            'uses_total' => null,
+            'uses_left' => null,
+            'cost_total' => 500,
+            'cost_left' => 500,
+        ]);
+
+        $this->assertDatabaseHas('clinic_1.materials', [
+            'id' => $p['id'],
+            'is_retail' => true,
+        ]);
+
+        $before = $this->snapshot();
+
+        $p['is_retail'] = false;
+
+        $this->postJson(route('material.update'), $p)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('is_retail');
+
+        $this->assertSame($before, $this->snapshot());
+
+        $this->assertDatabaseHas('clinic_1.materials', [
+            'id' => $p['id'],
+            'is_retail' => true,
+        ]);
     }
 
     #[DataProvider('protectedFields')]

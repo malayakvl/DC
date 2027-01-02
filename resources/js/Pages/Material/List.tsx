@@ -110,10 +110,12 @@ export default function List({
                               </div>
                               <div className="text-xs text-teal-700">
                                 {item.is_kit
-                                  ? `Комплект · ${item.kit_items?.length ?? 0} складових`
+                                  ? `${msg.get('material.list_kit')} ${item.kit_items?.length ?? 0} ${msg.get('material.list_kit_cnt')}`
                                   : item.is_instrument
-                                    ? `Інструмент · Ресурс: ${item.expected_uses ?? '—'}`
-                                    : 'Витратний матеріал'}
+                                    ? `${msg.get('material.list_instrument')}: ${item.expected_uses ?? '—'}`
+                                    : item.is_retail
+                                      ? msg.get('material.list_retail')
+                                      : msg.get('material.list_marerial')}
                                 {item.articul && ` · ${item.articul}`}
                               </div>
                               <div className="flex items-center gap-2 mt-0.5 text-xs text-slate-500">

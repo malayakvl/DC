@@ -280,19 +280,35 @@ class DentalClinicSeeder extends Seeder
             ]);
         }
     }
-    
-    private function createTaxes()
+
+
+    private function createTaxes(): void
     {
-        $taxes = [
-            ['name' => 'VAT', 'value' => 20.00], // Fixed column name and removed timestamps
-            ['name' => 'Service Tax', 'value' => 5.00], // Fixed column name and removed timestamps
-        ];
-        
-        foreach ($taxes as $tax) {
-            DB::table('taxes')->insert($tax);
-        }
+        $timestamp = now();
+
+        DB::table('taxes')->insert([
+            [
+                'name' => 'Без ПДВ',
+                'rate' => 0,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'name' => 'ПДВ 20%',
+                'rate' => 20,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'name' => 'ПДВ 7%',
+                'rate' => 7,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+        ]);
     }
-    
+
+
     private function createVatRates()
     {
         $vatRates = [

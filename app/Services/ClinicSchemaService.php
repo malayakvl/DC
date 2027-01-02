@@ -1142,38 +1142,37 @@ class ClinicSchemaService
      *
      * @return void
      */
+
     protected function seedDefaultTaxes(): void
     {
-        $taxes = [
-            // VAT taxes
-            ['name' => 'Без ПДВ', 'rate' => 0],
-            ['name' => 'ПДВ 20%', 'rate' => 20],
-            ['name' => 'ПДВ 7%', 'rate' => 7],
-            
-            // Single taxes
-            ['name' => 'Єдиний податок 5%', 'rate' => 5],
-            ['name' => 'Єдиний податок 3%', 'rate' => 3],
-            
-            // Other taxes
-            ['name' => 'Страховий збір 2%', 'rate' => 2],
-            ['name' => 'Сервісний збір 1.5%', 'rate' => 1.5],
-        ];
-
-        // Check if we already have taxes to avoid duplicates
-        $existingTaxes = DB::table('taxes')->count();
-        
-        if ($existingTaxes > 0) {
-            // Taxes already exist, don't insert duplicates
+        if (DB::table('taxes')->exists()) {
             return;
         }
 
-        // Insert default taxes
-        foreach ($taxes as $tax) {
-            $tax['created_at'] = now();
-            $tax['updated_at'] = now();
-            DB::table('taxes')->insert($tax);
-        }
+        $timestamp = now();
+
+        DB::table('taxes')->insert([
+            [
+                'name' => 'Без ПДВ',
+                'rate' => 0,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'name' => 'ПДВ 20%',
+                'rate' => 20,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+            [
+                'name' => 'ПДВ 7%',
+                'rate' => 7,
+                'created_at' => $timestamp,
+                'updated_at' => $timestamp,
+            ],
+        ]);
     }
+
 
     /**
     * Create all document-related tables inside clinic schema

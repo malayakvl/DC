@@ -1,4 +1,3 @@
-// import { handleActions } from 'redux-actions';
 import { Action, handleActions } from 'redux-actions';
 import {
   changeLangAction,
@@ -8,10 +7,9 @@ import {
   showOverlayAction,
   setDataLoadingAction,
 } from './actions';
-import { PaginationType } from '../../Constants';
+import { PaginationType } from '@/Constants';
 const initPagination = { limit: 25, offset: 0, sort: 'DESC', column: 'created_at', query: '' };
 
-// @ts-ignore
 const initialState: State.Layouts = {
   pagination: {
     [PaginationType.FILIALS]: { ...initPagination },
